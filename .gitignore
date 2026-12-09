@@ -1,5 +1,16 @@
 # Dependencies
 node_modules/
+/.pnp
+.pnp.*
+
+# Next.js website build output
+/.next/
+/out/
+/build
+next-env.d.ts
+.vercel
+*.pem
+.pnpm-debug.log*
 
 # Optional browser-test and benchmark output
 test-results/
@@ -24,3 +35,6 @@ coverage/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Graphify output (local, regenerated)
+graphify-out/

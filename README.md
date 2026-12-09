@@ -80,6 +80,30 @@ skills/liquid-glass-design/
 - A modern browser with ES modules and WebGL2 for GPU rendering.
 - No runtime dependencies. Optional Playwright is used only by the validation scripts.
 
+## Website
+
+The repository root also holds the skill's official website: a Next.js static export for GitHub Pages that renders glass through the skill's shared engine in place, without copying it. Website files (`src/`, `public/`, `package.json` and configuration) are separate from `skills/`; installing the skill does not include them.
+
+Run it with Node.js 24 and pnpm:
+
+```bash
+pnpm install
+pnpm dev     # local development
+pnpm check   # lint, types, rules, tests and static build
+```
+
+Website documentation:
+
+- [Product and scope](PRODUCT.md)
+- [Local preparation](docs/onboarding.md)
+- [Structure and technical decisions](docs/architecture.md)
+- [Design and accessibility](docs/design.md)
+- [Quality checks](docs/quality.md)
+- [Agent instructions](AGENTS.md)
+- [Setup and evidence](docs/setup.md)
+
+Next delivery: the home page hero, a live refractive surface mounted through the shared engine with its fallback, plus the value proposition and install command.
+
 ## License
 
 [MIT](LICENSE) © Raul Semicek Coelho
