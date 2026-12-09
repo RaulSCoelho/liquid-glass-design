@@ -84,6 +84,10 @@ skills/liquid-glass-design/
 
 The repository root also holds the skill's official website: a Next.js static export for GitHub Pages that renders glass through the skill's shared engine in place, without copying it. Website files (`src/`, `public/`, `package.json` and configuration) are separate from `skills/`; installing the skill does not include them.
 
+**Public URL:** https://raulscoelho.github.io/liquid-glass-design/
+
+The site is deployed by `.github/workflows/deploy-website.yml` after every push to `main` (or manually), with `PAGES_BASE_PATH=/liquid-glass-design`.
+
 Run it with Node.js 24 and pnpm:
 
 ```bash

@@ -88,8 +88,8 @@ Temporary resources: toolkit checkout and scaffold directories in the session sc
 
 ## Pending work and next delivery
 
-- Owner decision: enable GitHub Pages with GitHub Actions as the source, and decide on a custom domain (changes `PAGES_BASE_PATH`).
-- Add the GitHub Pages deploy workflow (build with `PAGES_BASE_PATH`, upload `out/`) as its own task; it publishes on push, so it needs explicit authorization.
+- Deploy: `.github/workflows/deploy-website.yml` builds with `PAGES_BASE_PATH=/liquid-glass-design`, runs `pnpm check`, validates `out/` and publishes it with the official Pages actions on every push to `main`. Public URL: https://raulscoelho.github.io/liquid-glass-design/. Requires GitHub Pages source set to GitHub Actions.
+- Open decision: whether to use a custom domain (would change `PAGES_BASE_PATH`).
 - Machine preparation: install `agent-browser` 0.31.1+ (`npm i -g agent-browser`, then `agent-browser install`) to enable the `next-dev-loop` browser step.
 - Run `/impeccable init` before the first visual work (it reads `PRODUCT.md`; merge, do not overwrite).
 - Open Claude Code at the repository root to confirm project skill discovery.

@@ -6,6 +6,8 @@ const basePath = process.env.PAGES_BASE_PATH || undefined;
 const nextConfig: NextConfig = {
   output: "export",
   basePath,
+  // next/image does not prefix static src strings with basePath in export mode.
+  env: { NEXT_PUBLIC_BASE_PATH: basePath ?? "" },
   turbopack: {
     rules: {
       "*.css": {

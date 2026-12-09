@@ -34,7 +34,7 @@
 - **Skill boundary.** `skills/liquid-glass-design/` is owned by the skill. Website changes never edit it. Lint (`globalIgnores(["skills/**"])`), TypeScript (`exclude`) and Vitest (`include: src/**/*.test.ts`) skip it, so its scripts and tests stay under the skill's own runners.
 - **Engine access (decision, not yet exercised by a page).** Website client components will import the shared engine (`liquid-glass.mjs`, `liquid-glass.css` and the modules it needs) directly from `skills/liquid-glass-design/assets/vanilla/`. Because the Next.js app sits at the repository root, that folder is inside Turbopack's project root and needs no extra resolution configuration. The first page that mounts glass validates this path.
 - **Build time vs. browser.** Server Components run only during `next build`. `src/lib/env.ts` and `src/lib/logger.ts` import `server-only`; Client Components must not import them. Browser APIs, the engine and its fallback run in client effects with cleanup on unmount.
-- **Base path.** `next.config.ts` reads `PAGES_BASE_PATH` (for example `/liquid-glass-design`). Local development leaves it empty.
+- **Base path.** `next.config.ts` reads `PAGES_BASE_PATH` (for example `/liquid-glass-design`). Local development leaves it empty. `next.config.ts` also exposes it as `NEXT_PUBLIC_BASE_PATH`, because `next/image` does not prefix static `src` strings with the base path in export mode; use that variable for any absolute asset path in `src/`.
 
 ## Data and migrations
 
