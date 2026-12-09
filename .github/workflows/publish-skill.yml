@@ -1,0 +1,66 @@
+name: Validate skill discovery and install
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "skills/**"
+      - ".github/workflows/publish-skill.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-skill-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate skills.sh discovery and install
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # Telemetry stays enabled: DISABLE_TELEMETRY and DO_NOT_TRACK are unset for every skills call.
+      - name: Verify skill discovery
+        env:
+          CI: "true"
+        run: |
+          set -euo pipefail
+          out="$(env -u DISABLE_TELEMETRY -u DO_NOT_TRACK npx --yes skills@latest add RaulSCoelho/liquid-glass-design --list)"
+          echo "$out"
+          grep -q "liquid-glass-design" <<< "$out"
+
+      - name: Install skill non-interactively
+        env:
+          CI: "true"
+        run: |
+          set -euo pipefail
+          env -u DISABLE_TELEMETRY -u DO_NOT_TRACK npx --yes skills@latest add RaulSCoelho/liquid-glass-design \
+            --skill liquid-glass-design \
+            --global \
+            --yes \
+            --copy
+
+      - name: Verify installed files
+        run: |
+          set -euo pipefail
+          found=0
+          for dir in "$HOME/.agents/skills/liquid-glass-design" "$HOME/.claude/skills/liquid-glass-design"; do
+            if [ -f "$dir/SKILL.md" ]; then
+              echo "Installed: $dir/SKILL.md"
+              found=$((found + 1))
+            fi
+          done
+          test "$found" -gt 0
+          # Discovery and install are validated here; skills.sh reindexing is not guaranteed immediately.
