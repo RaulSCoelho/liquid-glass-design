@@ -86,7 +86,7 @@ The repository root also holds the skill's official website: a Next.js static ex
 
 **Public URL:** https://raulscoelho.github.io/liquid-glass-design/
 
-The site is deployed by `.github/workflows/deploy-website.yml` after every push to `main` (or manually), with `PAGES_BASE_PATH=/liquid-glass-design`.
+The site is deployed by `.github/workflows/deploy-website.yml` after every push to `main` (or manually). The base path comes from the `base_path` output of `actions/configure-pages`, so custom domains need no code change.
 
 Run it with Node.js 24 and pnpm:
 
