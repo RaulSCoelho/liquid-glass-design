@@ -1,0 +1,39 @@
+# Playground e editor
+
+Ferramenta de desenvolvimento opcional em `playground/`. Usa só a API pública (`mountGlass`, componentes, `glassStats`, `gpuStats`, `motionStats`); não existe motor de demonstração. Nada nesse diretório é importado pelo runtime, então o peso de produção não muda.
+
+~~~sh
+node scripts/serve.mjs 4173   # http://127.0.0.1:4173/playground/index.html
+~~~
+
+## O que permite
+
+- **Material**: preset, perfil, refração, índice, espessura, relevo, bisel, magnificação, reflexo, luz, saturação, blur, transparência, dispersão, fresnel, brilho, contraste ("Valores do preset" restaura).
+- **Cor**: tokens semânticos, cor personalizada, tint, transmissão.
+- **Geometria**: pill, círculo, rounded (raio), elipse, path personalizado; largura/altura; elástico; stretch ao vivo.
+- **Componentes**: tabs com Hover Echo (intensidade), fusão (suavidade), morph (spring).
+- **Fundos**: sólido, gradiente, fotografia, ilustração, alto contraste, interface DOM real, texto, vídeo, canvas, dinâmico.
+- **Backends e comparações** lado a lado: backdrop × WebGL2, backdrop × SVG Scene, refração ligada × desligada.
+- **Tema** claro/escuro; **Backdrop verificado** (o mesmo `configureGlass` de um app).
+- **Estresse**: 1–100 superfícies, animação de posição.
+- **Diagnóstico**: capacidades (backdrop url, blur, color-mix, cor relativa, WebGL2, WebGPU, DPR, preferências), frame times (p50/p95/máx), mapas gerados, hits/misses, deduplicação, máscaras, filtros, cenas, GPU (draws, uploads, texturas, perda), motion; inspeção da superfície principal (modo, backend, tamanho dos mapas, tempo de geração, thread).
+
+## Formato exportado
+
+~~~json
+{
+  "format": "liquid-glass/config", "version": 1,
+  "surface": { "geometry": { "type": "rounded", "radius": 22 }, "material": { "preset": "clear", "thickness": 40 },
+               "color": "success", "tint": 0.5, "transmit": 0.5, "elastic": true, "size": { "width": 220, "height": 96 } },
+  "components": { "tabs": { "echoStrength": 0.42 }, "group": { "smoothness": 18 }, "motion": { "spring": "smooth" } },
+  "scene": { "background": "gradient", "backend": "auto", "verified": true },
+  "view": { "theme": "light", "count": 1 },
+  "usage": "mountGlass(element, {\"geometry\":{…},\"material\":{\"preset\":\"clear\",\"thickness\":40},…});"
+}
+~~~
+
+- `surface` (sem `size`) é literalmente o objeto de opções de `mountGlass`; `material` contém só o que difere do preset.
+- `components` mapeia para as opções de `glassTabs`, `glassGroup` e `springs[...]`.
+- Importar aceita apenas `format: "liquid-glass/config"`.
+
+Para o agente: copie `surface` para a montagem central do app (ou para tokens de material), nunca reimplemente a óptica a partir dos números.

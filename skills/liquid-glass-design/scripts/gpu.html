@@ -1,0 +1,56 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Liquid Glass GPU scene fixture</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="../assets/vanilla/components.css">
+<style>
+  body { margin: 0; background: #222; }
+  .abs { position: absolute; display: block; }
+  #img { left: 0; top: 0; width: 600px; height: 300px; }
+  #svg-glass { left: 40px; top: 60px; width: 220px; height: 100px; }
+  #gpu-glass { left: 340px; top: 60px; width: 220px; height: 100px; }
+  #canvas { left: 0; top: 320px; width: 600px; height: 200px; }
+  #canvas-glass { left: 60px; top: 360px; width: 200px; height: 100px; }
+  #video { left: 0; top: 540px; width: 600px; height: 200px; object-fit: fill; }
+  #video-glass { left: 60px; top: 580px; width: 200px; height: 100px; }
+  #group { left: 300px; top: 360px; width: 280px; height: 120px; }
+  #group > i { position: absolute; top: 20px; width: 80px; height: 80px; border-radius: 40px; display: block; }
+</style>
+<img id="img" class="abs" alt="">
+<div id="svg-glass" class="abs"></div>
+<div id="gpu-glass" class="abs"></div>
+<canvas id="canvas" class="abs" width="600" height="200"></canvas>
+<div id="canvas-glass" class="abs"></div>
+<video id="video" class="abs" muted playsinline autoplay></video>
+<div id="video-glass" class="abs"></div>
+<div id="group" class="abs"><i style="left:20px"></i><i style="left:180px"></i></div>
+<script type="module">
+  import { mountGlass, glassStats, gpuStats } from '../assets/vanilla/liquid-glass.mjs';
+  import { glassGroup } from '../assets/vanilla/components.mjs';
+  const $ = id => document.getElementById(id);
+  // A static striped image, identical under both glass samples (period divides the offset).
+  const stripes = document.createElement('canvas'); stripes.width = 600; stripes.height = 300;
+  const s = stripes.getContext('2d');
+  for (let x = 0; x < 600; x += 10) { s.fillStyle = '#f4f4f4'; s.fillRect(x, 0, 6, 300); s.fillStyle = '#16205a'; s.fillRect(x + 6, 0, 4, 300); }
+  $('img').src = stripes.toDataURL();
+  await $('img').decode();
+  // Animated canvas source and a live video made from it (captureStream), no media files.
+  const c = $('canvas').getContext('2d');
+  let t = 0;
+  (function paint() { t++; for (let x = -20; x < 620; x += 12) { c.fillStyle = (Math.floor((x + t) / 12) % 2) ? '#ffcf3f' : '#0b3d91'; c.fillRect(x + (t % 12), 0, 12, 200); } requestAnimationFrame(paint); })();
+  // Playwright WebKit on Windows has no captureStream: the video case is then skipped and reported.
+  const live = 'captureStream' in HTMLCanvasElement.prototype;
+  if (live) $('video').srcObject = $('canvas').captureStream(30);
+  const material = { tintOpacity: 0, specular: 0, saturation: 1, blur: 0, thickness: 32 };
+  const geometry = { type: 'rounded', radius: 30 };
+  const surfaces = {
+    svg: mountGlass($('svg-glass'), { geometry, scene: $('img'), backend: 'svg', material }),
+    gpu: mountGlass($('gpu-glass'), { geometry, scene: $('img'), backend: 'webgl', material }),
+    canvas: mountGlass($('canvas-glass'), { geometry, scene: $('canvas'), material: 'clear' }),
+    ...live && { video: mountGlass($('video-glass'), { geometry: 'pill', scene: $('video'), material: 'clear', color: 'primary' }) }
+  };
+  const group = glassGroup($('group'), { members: ':scope > i', smoothness: 24, scene: $('canvas'), material: 'clear' });
+  window.gx = { surfaces, group, glassStats, gpuStats,
+    async lose() { const m = await import('../assets/vanilla/webgl.mjs'); return m.loseContextForTest(); },
+    destroyAll() { for (const x of Object.values(surfaces)) x.destroy(); group.destroy(); } };
+</script>

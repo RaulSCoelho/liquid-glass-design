@@ -1,0 +1,105 @@
+.lg-definitions {
+  position: absolute;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lg-host {
+  position: relative;
+  z-index: 0;
+  background-color: transparent;
+  --lg-solid: #f0f2fa;
+  --lg-tint: white;
+  --lg-ink: #101827;
+  --lg-focus: #2b56c3;
+  color: var(--lg-ink);
+}
+.lg-layer, .lg-highlight {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.lg-layer {
+  z-index: -1;
+  overflow: hidden;
+  background-color: var(--lg-solid);
+}
+.lg-layer[data-lg-mode="blur"], .lg-layer[data-lg-mode="optical"] {
+  background-color: color-mix(in srgb, var(--lg-tint) calc(var(--lg-tint-opacity, .18) * 100%), transparent);
+}
+.lg-layer[data-lg-mode="blur"] {
+  background-color: color-mix(in srgb, var(--lg-solid) 74%, transparent);
+  -webkit-backdrop-filter: blur(max(5px, var(--lg-blur, 6px))) saturate(var(--lg-saturation, 1));
+  backdrop-filter: blur(max(5px, var(--lg-blur, 6px))) saturate(var(--lg-saturation, 1));
+}
+.lg-layer[data-lg-mode="optical"] { backdrop-filter: var(--lg-filter); }
+.lg-highlight {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  display: block;
+}
+.lg-host:focus-visible, .lg-host:focus-within:has(:focus-visible) {
+  outline: 3px solid var(--lg-focus);
+  outline-offset: 3px;
+}
+/* Semantic glass colors are plain custom properties: an app maps them to its own tokens,
+   or adds any name (--lg-color-brand) and passes color: 'brand'. Zero specificity on purpose. */
+:where(:root) {
+  --lg-color-primary: #2f6bff; --lg-color-secondary: #7a5cff; --lg-color-success: #16a46c;
+  --lg-color-warning: #f2a516; --lg-color-danger: #e5484d; --lg-color-info: #0b9bd8;
+  --lg-color-accent: #ff4f9a;
+}
+.lg-host[data-lg-color] { --lg-tint: var(--lg-color); --lg-glaze: .5; }
+/* Track token and theme changes: a computed color change fires transitionrun for the
+   optional filter transmission, without polling. */
+.lg-layer[data-lg-colored] { color: var(--lg-color); transition: color 1ms step-end; }
+.lg-host[data-lg-color] .lg-layer[data-lg-mode="optical"],
+.lg-host[data-lg-color] .lg-layer[data-lg-mode="scene"] .lg-highlight {
+  background-color: color-mix(in oklab, var(--lg-color) calc(var(--lg-glaze) * 100%), transparent);
+}
+.lg-host[data-lg-color] .lg-layer[data-lg-mode="blur"] {
+  background-color: color-mix(in oklab, var(--lg-color) calc(var(--lg-glaze) * 100% + 16%),
+    color-mix(in srgb, var(--lg-solid) 60%, transparent));
+}
+.lg-host[data-lg-color] .lg-layer[data-lg-mode="solid"] {
+  background-color: color-mix(in oklab, var(--lg-color) 74%, var(--lg-solid));
+}
+@supports (color: oklch(from red l c h)) {
+  .lg-host[data-lg-color][data-lg-ink="auto"] { --lg-ink: oklch(from var(--lg-color) clamp(0, (0.72 - l) * 1000, 1) 0 0); }
+}
+.lg-layer[data-lg-mode="scene"] { background-color: transparent; }
+.lg-layer[data-lg-mode="scene"] .lg-highlight {
+  background-color: color-mix(in srgb, var(--lg-tint) calc(var(--lg-tint-opacity, .18) * 100%), transparent);
+}
+.lg-scene { position: absolute; overflow: hidden; pointer-events: none; }
+/* GPU scene: tint and rim are evaluated in the shader, so the CSS decorators step aside. */
+.lg-layer[data-lg-mode="webgl"] { background-color: transparent; }
+.lg-layer[data-lg-mode="webgl"] .lg-highlight { display: none; }
+.lg-gpu { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.lg-progressive {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none; box-sizing: border-box;
+  -webkit-backdrop-filter: blur(var(--lg-progressive-blur, 12px));
+  backdrop-filter: blur(var(--lg-progressive-blur, 12px));
+  -webkit-mask-image: var(--lg-progressive-mask); mask-image: var(--lg-progressive-mask);
+}
+@media (prefers-color-scheme: dark) {
+  .lg-host { --lg-solid: #202536; --lg-tint: #1d2642; --lg-ink: #f5f7ff; --lg-focus: #aac2ff; }
+}
+/* App-controlled theme (<html data-theme="dark|light">) wins over the system preference.
+   Same specificity as the rules above, so source order decides and forced colors below still win. */
+:where([data-theme="dark"]) .lg-host { --lg-solid: #202536; --lg-tint: #1d2642; --lg-ink: #f5f7ff; --lg-focus: #aac2ff; }
+:where([data-theme="light"]) .lg-host { --lg-solid: #f0f2fa; --lg-tint: white; --lg-ink: #101827; --lg-focus: #2b56c3; }
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .lg-layer[data-lg-mode] {
+    background-color: var(--lg-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .lg-host[data-lg-color] .lg-layer[data-lg-mode] { background-color: color-mix(in oklab, var(--lg-color) 74%, var(--lg-solid)); }
+  .lg-highlight, .lg-scene, .lg-progressive { display: none; }
+}
+@media (forced-colors: active) {
+  .lg-host { --lg-solid: Canvas; --lg-ink: CanvasText; --lg-focus: Highlight; border: 1px solid CanvasText; }
+}
+

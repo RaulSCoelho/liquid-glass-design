@@ -1,0 +1,4 @@
+interface:
+  display_name: "Liquid Glass Design"
+  short_description: "Superfícies Liquid Glass com óptica, cores, movimento e backends compartilhados"
+  default_prompt: "Use $liquid-glass-design para implementar ou revisar esta interface web."

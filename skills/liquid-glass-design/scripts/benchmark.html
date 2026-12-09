@@ -1,0 +1,172 @@
+<!doctype html><meta charset="utf-8"><title>Liquid Glass benchmark</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<style>
+*{box-sizing:border-box}html{scroll-behavior:auto}body{margin:0;font:14px system-ui;background:#eef0ff}
+#stage{display:grid; grid-template-columns:repeat(10,1fr); grid-auto-rows:58px; align-items:center; padding:8px; margin:0; width:100%; min-height:620px; align-content:start; position:relative;
+background:repeating-linear-gradient(110deg,#f5edfc 0 10px,#748bb5 10px 13px)}
+#stage[data-bg=solid]{background:#b4cdcc}
+#stage[data-bg=gradient]{background:linear-gradient(110deg,#dcad88,#7fa8cb,#bd9fc7)}
+#stage[data-bg=image]{background:url('../assets/vanilla/test-scene.svg') center/cover}
+#stage[data-bg=photo]{background:url('./photo.jpg') center/cover}
+#stage[data-bg=dynamic]{background:repeating-linear-gradient(110deg,#aae3e2 0 12px,#695780 12px 15px)}
+#stage.large{grid-template-columns: repeat(3,1fr);grid-auto-rows:160px;min-height:640px}
+#far{margin-top:1450px;min-height:400px;display:grid;grid-template-columns:repeat(10,1fr)}
+.glass{border:0; margin-left:2px; justify-self:start; padding:0; font-weight:600; white-space:nowrap}
+</style>
+<div id="stage"></div><div id="far"></div>
+<script type="module">
+import { mountGlass, glassStats } from '../assets/vanilla/liquid-glass.mjs';
+const stage=document.querySelector('#stage'), far=document.querySelector('#far');
+const shapes=['circle','pill',{type:'rounded',radius:[14,9,12,4]},'ellipse',
+  {type:'path',fillRule:'evenodd',d:'M.04 .12 Q.1 .01 .5 .06 L.94 .02 L.88 .43 L.72 .6 L.96 .88 Q.99 .97 .45 .98 L.02 .92 Z M.36 .32 H.63 V.64 H.36 Z'}];
+const presets=['clear','frost','clear','lens','lip'];
+const tasks=[], animationFrames=[];
+for (const [type, entries] of [['longtask',tasks],['long-animation-frame',animationFrames]]) {
+  if (PerformanceObserver.supportedEntryTypes.includes(type)) {
+    new PerformanceObserver(list=>entries.push(...list.getEntries().map(e=>[e.startTime,e.duration]))).observe({type});
+  }
+}
+let nodes=[];
+const frame=()=>new Promise(requestAnimationFrame);
+const until=async predicate=>{
+  const end=performance.now()+18000;
+  while (!predicate()) {
+    if(performance.now()>end) throw Error('Timeout: '+JSON.stringify(nodes.map(n=>n.glass.inspect().mode))+' '+JSON.stringify(glassStats()));
+    await frame();
+  }
+};
+function mount(count,{outside=false,large=false,variant=0}={}) {
+  stage.classList.toggle('large',large);
+  const container=outside?far:stage;
+  for(let i=0;i<count;i++){
+    const j=outside?i+100:i, type=j%shapes.length;
+    const host=document.createElement('button'); host.className='glass'; host.type='button';
+    host.textContent=type === 4 ? '' : String(i+1);
+    const width=large?[38,210,244,112,274][type]+variant:40+(j%23);
+    const height=large?[38,60,112,72,106][type]:30+(j%13);
+    host.style.width=width+'px';host.style.height=height+'px'; container.append(host);
+    const material={preset:presets[type],refraction:1,lightAngle:-65};
+    const glass=mountGlass(host,{geometry:shapes[type],material,backdropVerified:true});
+    nodes.push({host,glass,material,width,outside});
+  }
+}
+function destroy(){
+  for(const {glass,host} of nodes){glass.destroy();host.remove();}
+  nodes=[];
+}
+const optical=(visible=true)=>nodes.filter(n=>visible?!n.outside:n.outside)
+  .every(n=>n.host.querySelector('.lg-layer').dataset.lgMode==='optical');
+const statsDiff=(after,before)=>Object.fromEntries(Object.keys(after).filter(k=>typeof after[k]==='number').map(k=>[k,after[k]-(before[k]??0)]));
+const measure=async(fn,ready)=>{
+  const before=glassStats(), start=performance.now(); fn();
+  if(ready)await until(ready);
+  await frame();
+  const end=performance.now(), after=glassStats();
+  return {ms:end-start,delta:statsDiff(after,before),
+    long:tasks.filter(([t])=>t>=start&&t<end).map(e=>e[1]),
+    loaf:animationFrames.filter(([t])=>t>=start&&t<end).map(e=>e[1])};
+};
+async function animate(kind,duration){
+  const begin=performance.now(), times=[]; let previous=begin;
+  while(performance.now()-begin<duration){
+    const t=await frame(); times.push(t-previous);previous=t;
+    const step=Math.round(10*Math.sin((t-begin)/90));
+    if(kind==='one') nodes[0].host.style.transform='translateX('+step+'px)';
+    if(kind==='all') for(const n of nodes)n.host.style.transform='translateX('+step+'px)';
+    if(kind==='dynamic')stage.style.backgroundPosition=step+'px 0px';
+    if(kind==='scroll') window.scrollTo(0,(t-begin)*1.45);
+    if(kind==='resize')for(const n of nodes.slice(0,8))n.host.style.width=(n.width+step)+'px';
+  }
+  return times;
+}
+window.bench={
+ async run(count,duration){
+  const cold=await measure(()=>mount(count),()=>optical());
+  const generations=nodes.map(n=>{const m=n.glass.inspect().maps;return m&&[m.generationMs,m.encodeMs,m.decodeMs,m.thread];}).filter(Boolean);
+  const captured=glassStats();
+  const firstTeardown=await measure(destroy);
+  const replay=await measure(()=>mount(count),()=>optical());
+  const inspect=(key,value)=>nodes.every(n=>n.glass.inspect().material?.[key]===value&&n.host.querySelector('.lg-layer').dataset.lgMode==='optical');
+  const gain=await measure(()=>nodes.forEach(n=>n.glass.update({material:{...n.material,refraction:.75}})),()=>inspect('refraction',.75));
+  const light=await measure(()=>nodes.forEach(n=>n.glass.update({material:{...n.material,lightAngle:25}})),()=>inspect('lightAngle',25));
+  const physics=await measure(()=>nodes.forEach(n=>n.glass.update({material:{...n.material,thickness:32}})),()=>inspect('thickness',32));
+  const animateStats={}, frames={};
+  for(const kind of ['static','one','all','dynamic','resize']){
+    stage.dataset.bg=kind==='dynamic'?'dynamic':'lines';
+    animateStats[kind]=await measure(()=>{},null);
+    const before=glassStats();frames[kind]=await animate(kind,duration);
+    if(kind==='resize') {for(const n of nodes)n.host.style.width=n.width+'px';await until(()=>optical());}
+    animateStats[kind]=statsDiff(glassStats(),before);
+  }
+  const teardown=await measure(destroy);
+  const residual=document.querySelectorAll('.lg-definitions,.lg-layer').length;
+
+  return {count,cold,replay,gain,light,physics,firstTeardown,teardown,residual,generations,captured,frames,animateStats};
+ },
+ async viewport(){
+  const active=await measure(()=>mount(10),()=>optical());
+  const off=await measure(()=>mount(50,{outside:true}));
+  const ms=performance.now();await new Promise(r=>setTimeout(r,450));
+  const farActive=nodes.filter(n=>n.outside&&n.host.querySelector('[data-lg-mode=optical]')).length;
+  const settled=glassStats();
+  const frames=await animate('scroll',450);
+  const reveal=await measure(()=>far.scrollIntoView(),()=> optical(false));
+  await measure(()=>window.scrollTo(0,0),()=>optical());
+  destroy();window.scrollTo(0,0);
+  return {active,off,farActive,settled,reveal,frames,elapsed:performance.now()-ms,residual:document.querySelectorAll('.lg-layer,.lg-definitions').length};
+ },
+ async soak(ms){
+   mount(50);await until(()=>optical());
+   const start=performance.now(), initial=glassStats(), frames={}, snapshots=[];
+   let cycle=0;
+   const kinds=['one','all','dynamic','scroll','resize','static'];
+   while(performance.now()-start<ms){
+     const kind=kinds[cycle%kinds.length];
+     if(cycle%kinds.length===0){
+       for(const n of nodes)n.glass.update({material:{...n.material,refraction:cycle%2?.75:1}});
+       snapshots.push(glassStats());
+     }
+     stage.dataset.bg=kind==='dynamic'?'dynamic':'lines';
+     (frames[kind]??=[]).push(...await animate(kind,Math.min(1100,ms/6)));
+     window.scrollTo(0,0);
+     if(kind==='resize')for(const n of nodes)n.host.style.width=n.width+'px';
+     cycle++;
+   }
+   await until(()=>optical());
+   const end=performance.now(), final=glassStats();
+   destroy();await frame();await frame();
+   return {cycles:cycle,elapsed:end-start,initial,snapshots,final,after:glassStats(),frames,
+     long:tasks.filter(([t])=>t>=start&&t<end).map(e=>e[1]),
+     loaf:animationFrames.filter(([t])=>t>=start&&t<end).map(e=>e[1])};
+ },
+ async pressure(){
+   mount(3,{large:true});
+   await until(()=>optical());
+   const anchor=nodes[2].glass.inspect().maps.displacement;
+   const rounds=[];
+   for(let i=1;i<=6;i++){
+     const loaded=await measure(()=>mount(10,{large:true,variant:i*3}),()=>optical());
+     const stats=glassStats();
+     if(nodes[2].glass.inspect().maps.displacement!==anchor)throw Error('Active anchor changed under cache pressure');
+     for(const {glass,host} of nodes.splice(3)){glass.destroy();host.remove();}
+     const image=new Image();
+     image.src=anchor;
+     await image.decode();
+     rounds.push({loaded,stats,after:glassStats()});
+   }
+   destroy();await frame();await frame();
+   return {rounds,residual:document.querySelectorAll('.lg-layer,.lg-definitions').length,after:glassStats()};
+ },
+ async visual(bg){
+   if(!nodes.length)mount(5,{large:true});
+   stage.dataset.bg=bg;
+   if(bg==='dynamic')stage.style.backgroundPosition='7px 0px';
+   if(bg==='photo'){const i=new Image();i.src='./photo.jpg'; await i.decode();}
+   const dpr=devicePixelRatio;
+   await until(()=>optical()&&nodes.every(n=>n.glass.inspect().dpr===dpr));
+   await frame();await frame();
+   return nodes.map(n=>{const {maps}=n.glass.inspect(); return [maps.cols,maps.rows,maps.scale];});
+ },
+ destroy
+};
+</script>

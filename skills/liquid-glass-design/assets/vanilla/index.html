@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laboratório Liquid Glass</title>
+<link rel="stylesheet" href="./liquid-glass.css">
+<style>
+  :root { color-scheme: light dark; font: 16px/1.5 system-ui,sans-serif; }
+  body { max-width: 68rem; margin: auto; padding: 1.5rem; }
+  h1 { font-size: clamp(2rem,5vw,3.4rem); line-height: 1; }
+  .controls,.samples { display:flex; flex-wrap:wrap; gap: .8rem 1.4rem; align-items:center; }
+  .controls label { display:grid; gap:.2rem; }
+  .stage { margin-block:1.4rem; border-radius:1rem; overflow:hidden; padding:1.5rem; min-height:18rem; }
+  .stage[data-bg="lines"] { background:repeating-linear-gradient(110deg,#d9e6fa 0 11px,#9faecb 11px 13px); }
+  .stage[data-bg="gradient"] { background:linear-gradient(115deg,#9e6bd5,#ddbadc,#85cfe1); }
+  .stage[data-bg="solid"] { background:#bccbe4; }
+  .stage[data-bg="dark"] { background:repeating-linear-gradient(130deg,#111b31 0 12px,#3c5982 12px 15px); }
+  .stage[data-bg="image"] { background:url("./test-scene.svg") center / cover; }
+  [data-glass] { box-sizing:border-box; border:0; border-radius:1.3rem; padding:.65rem 1rem; font:inherit; }
+  [data-glass]:not(.lg-host) { background:#e8eefb; color:#101827; }
+  [data-shape="circle"] { width:3rem; aspect-ratio:1; padding:0; }
+  .card { width:min(100%,var(--width, 260px)); min-height:8rem; padding:1.3rem; }
+  .card strong { display:inline-block; padding:.1rem .45rem; border-radius:.45rem; color:#10203b; background:#edf2ff; }
+  .map { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:1rem; }
+  figure { margin:0; }
+  figure img { width:100%; height:6rem; object-fit:contain; background:#5d6271; }
+  pre { white-space:pre-wrap; }
+  .collections { margin-top:1rem; align-items:stretch; }
+  .collections > * { min-width:8rem; }
+  .tip { position:relative; display:inline-block; }
+  .tip [role="tooltip"] { position:absolute; bottom:100%; left:0; width:max-content; z-index:2; }
+  .floating { position:absolute; top:1rem; right:1rem; }
+  .stage { position:relative; }
+  .slider { --thumb:24px; position:relative; display:inline-block; width:9rem; height:var(--thumb); vertical-align:middle; }
+  .slider::before { content:""; position:absolute; inset:9px 0; border-radius:9px; background:#5472a9; }
+  .slider input { position:absolute; z-index:1; inset:0; margin:0; width:100%; height:100%; appearance:none; background:transparent; cursor:ew-resize; }
+  .slider input::-webkit-slider-thumb { appearance:none; width:var(--thumb); height:var(--thumb); background:transparent; }
+  .slider input::-moz-range-thumb { width:var(--thumb); height:var(--thumb); background:transparent; border:0; }
+  .slider .thumb { position:absolute; left:calc((100% - var(--thumb)) * var(--progress, .5)); top:0; width:var(--thumb); height:var(--thumb); padding:0; pointer-events:none; }
+  @media (forced-colors: active) {
+    .slider input { appearance:auto; }
+    .slider .thumb, .slider::before { display:none; }
+  }
+  dialog[data-glass] { position:fixed; z-index:auto; }
+  @media (max-width:480px) { body,.stage { padding:1rem; } }
+</style>
+<main>
+<h1>Laboratório Liquid Glass</h1>
+<div class="controls">
+  <label>Fundo <select id="bg"><option value="lines">Linhas</option><option value="gradient">Gradiente</option><option value="image">Ilustração</option><option value="solid">Sólido</option><option value="dark">Escuro</option></select></label>
+  <label>Renderização <select id="mode"><option value="optical">Testar SVG óptico</option><option value="blur">Fallback translúcido</option><option value="solid">Fallback opaco</option></select></label>
+  <label>Ganho <input id="gain" type="range" min="0" max="2" step=".05" value="1"></label>
+  <label>Luz <input id="light" type="range" min="-180" max="180" value="-65"></label>
+  <label>Largura do card <input id="width" type="range" min="130" max="420" value="260"></label>
+  <label>Cor <select id="color"><option value="">Neutra</option><option>primary</option><option>success</option><option>warning</option><option>danger</option><option>info</option><option>accent</option></select></label>
+  <a href="./components.html">Receitas de componentes</a> <a href="../../playground/index.html">Playground e editor</a>
+</div>
+<section class="stage" data-bg="lines" aria-label="Superfícies sobre fundo de teste">
+  <div class="samples">
+    <article class="card" id="sample" data-glass data-shape="rounded"><strong>Card responsivo</strong></article>
+    <div data-glass data-shape="ellipse" data-material="lens" style="width:9rem;height:6rem" aria-label="Lente de aumento"></div>
+    <div data-glass data-shape="path" style="width:9rem;height:6rem" aria-label="Forma irregular com recorte"></div>
+    <button type="button" data-glass data-shape="pill" aria-pressed="false" id="toggle">Salvar</button>
+    <button type="button" data-glass data-shape="circle" aria-label="Informações" popovertarget="details">i</button>
+    <span data-glass data-shape="pill">Disponível</span>
+    <label data-glass>E-mail <input type="email" size="12"></label>
+    <form role="search" data-glass data-shape="pill"><input type="search" aria-label="Buscar" placeholder="Buscar" size="10"><button>Ir</button></form>
+    <label data-glass data-material="lip"><input type="checkbox" role="switch"> Ativar som</label>
+    <label>Volume <span class="slider"><input type="range" id="volume" value="50"><span class="thumb" data-glass data-shape="circle" aria-hidden="true"></span></span></label>
+    <label data-glass>Categoria <select><option>Todos</option><option>Favoritos</option></select></label>
+    <button type="button" data-glass id="open">Abrir modal</button>
+    <div data-glass popover id="details">Painel de informações</div>
+    <dialog data-glass id="modal" aria-labelledby="modal-title"><h2 id="modal-title">Amostra modal</h2><form method="dialog"><button>Fechar</button></form></dialog>
+    <span class="tip"><button type="button" aria-describedby="tip">Ajuda</button><span data-glass role="tooltip" id="tip" hidden>Os controles alteram o material.</span></span>
+  </div>
+  <div class="samples collections">
+    <nav data-glass aria-label="Navegação da amostra"><a href="#status">Inspeção</a></nav>
+    <aside data-glass><a href="#bg">Selecionar fundo</a></aside>
+    <nav data-glass data-shape="pill" aria-label="Atalhos do dock"><button type="button" popovertarget="details">Detalhes</button></nav>
+    <div data-glass role="group" aria-label="Barra de ferramentas"><button type="button" id="reset">Redefinir ganho</button></div>
+    <section data-glass data-shape="squircle" data-material="frost" aria-label="Painel translúcido">Painel fosco</section>
+    <span data-glass class="floating" data-shape="pill" aria-hidden="true">Prévia</span>
+  </div>
+</section>
+<section aria-label="Inspeção dos mapas">
+<h2>Mapas do card</h2>
+<div class="map">
+  <figure><img id="displacement" alt="Mapa de deslocamento em vermelho e verde" hidden><figcaption>Deslocamento R/G</figcaption></figure>
+  <figure><img id="reflection" alt="Mapa de iluminação especular" hidden><figcaption>Reflexo especular</figcaption></figure>
+</div>
+<pre id="status" aria-label="Dados de renderização"></pre>
+</section>
+</main>
+<script type="module">
+  import { mountGlass, glassStats } from './liquid-glass.mjs';
+  const select = id => document.getElementById(id);
+  const irregular = { type:'path', fillRule:'evenodd',
+    d:'M .04 .15 Q .05 0 .48 .08 L .9 .02 Q 1 0 .97 .42 L .78 .57 L .94 .84 Q .91 1 .55 .97 L .15 .93 Q 0 .89 .08 .58 Z M .36 .42 A .12 .15 0 1 0 .6 .42 A .12 .15 0 1 0 .36 .42 Z' };
+  const instances = new Map(Array.from(document.querySelectorAll('[data-glass]'), host =>
+    [host, mountGlass(host, { geometry: host.dataset.shape === 'path' ? irregular : host.dataset.shape,
+      onRender: host.id === 'sample' ? inspect : undefined })]));
+  function inspect() {
+    const { maps, ...info } = instances.get(select('sample')).inspect();
+    for (const [id, value] of [['displacement', maps?.displacement], ['reflection', maps?.highlight]]) {
+      const img = select(id);
+      img.hidden = !value;
+      if (value && img.src !== value) img.src = value;
+    }
+    select('status').textContent = JSON.stringify({ ...info, maps: maps && {
+      width:maps.cols, height:maps.rows, geometryMode:maps.geometryMode, scale:maps.scale.toFixed(2),
+      generationMs:maps.generationMs.toFixed(2) }, cache:glassStats() }, null, 2);
+  }
+  function update() {
+    const mode = select('mode').value;
+    document.querySelector('.stage').dataset.bg = select('bg').value;
+    select('sample').style.setProperty('--width', select('width').value + 'px');
+    for (const [host, instance] of instances) instance.update({
+      mode: mode === 'optical' ? 'auto' : mode,
+      backdropVerified: mode === 'optical',
+      color: select('color').value || undefined,
+      material: { preset:host.dataset.material, refraction:+select('gain').value, lightAngle:+select('light').value }
+    });
+  }
+  document.querySelector('.controls').addEventListener('input', update);
+  select('open').onclick = () => select('modal').showModal();
+  select('volume').oninput = event => {
+    event.target.parentElement.style.setProperty('--progress', event.target.value / 100);
+  };
+  select('reset').onclick = () => { select('gain').value = 1; update(); };
+  const tooltip = select('tip');
+  const tipTrigger = tooltip.previousElementSibling;
+  for (const event of ['focus','pointerenter']) tipTrigger.addEventListener(event, () => { tooltip.hidden = false; });
+  for (const event of ['blur','pointerleave']) tipTrigger.addEventListener(event, () => { tooltip.hidden = true; });
+  tipTrigger.addEventListener('keydown', event => { if (event.key === 'Escape') tooltip.hidden = true; });
+  select('toggle').onclick = event => {
+    const button = event.currentTarget;
+    const saved = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', saved);
+    button.textContent = saved ? 'Salvo' : 'Salvar';
+  };
+  document.querySelector('form[role="search"]').onsubmit = event => event.preventDefault();
+  const preference = matchMedia('(prefers-reduced-transparency: reduce)');
+  preference.addEventListener('change', update);
+  update();
+  inspect();
+</script>
+</html>
+

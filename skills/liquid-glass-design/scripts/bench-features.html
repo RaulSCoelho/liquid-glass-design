@@ -1,0 +1,153 @@
+<!doctype html><meta charset="utf-8"><title>Liquid Glass feature benchmark</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="../assets/vanilla/components.css">
+<style>
+*{box-sizing:border-box}body{margin:0;font:13px system-ui;background:#eef0ff;min-height:3000px}
+#stage{position:relative;width:1000px;height:780px;background:repeating-linear-gradient(110deg,#f5edfc 0 10px,#748bb5 10px 13px)}
+#scene{position:absolute;left:0;top:0;width:1000px;height:780px}
+#canvas{position:absolute;left:0;top:0;width:1000px;height:780px}
+.cell{position:absolute;display:block;border:0;padding:0;background:none}
+.group{position:absolute;width:90px;height:40px}
+.group>i{position:absolute;top:4px;width:32px;height:32px;border-radius:16px;display:block}
+.tabs{position:absolute;display:flex;gap:2px;padding:3px;width:180px}
+.tabs>button{flex:1;border:0;background:none;padding:6px 0;font:inherit}
+</style>
+<div id="stage"></div>
+<script type="module">
+// Feature scenarios at 1-100 surfaces: map builds, frame intervals and wall time per change.
+import { mountGlass, glassStats, gpuStats } from '../assets/vanilla/liquid-glass.mjs';
+import { glassTabs, glassGroup, glassMorph } from '../assets/vanilla/components.mjs';
+import { motionStats } from '../assets/vanilla/motion.mjs';
+const stage = document.getElementById('stage');
+const frame = () => new Promise(requestAnimationFrame);
+const until = async (predicate, ms = 15000) => {
+  const end = performance.now() + ms;
+  while (!predicate()) { if (performance.now() > end) throw Error('Timeout ' + JSON.stringify(glassStats())); await frame(); }
+};
+const builds = () => { const s = glassStats(); return { generated: s.generated, masks: s.maskBuilds ?? 0 }; };
+const diff = (a, b) => ({ generated: a.generated - b.generated, masks: a.masks - b.masks });
+const summary = times => {
+  const sorted = times.slice(1).sort((a, b) => a - b);
+  const at = p => sorted.length ? +sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))].toFixed(2) : null;
+  return { frames: sorted.length, median: at(0.5), p95: at(0.95), max: at(1) };
+};
+// Run step(t) every frame for duration ms; report frame intervals and map builds.
+async function drive(duration, step) {
+  const b = builds(), times = [], begin = performance.now(); let previous = begin;
+  while (performance.now() - begin < duration) { const t = await frame(); times.push(t - previous); previous = t; step?.(t - begin); }
+  return { ...summary(times), builds: diff(builds(), b) };
+}
+// Wall time from a change until predicate holds, plus builds.
+async function change(fn, predicate) {
+  const b = builds(), start = performance.now(); fn();
+  if (predicate) await until(predicate);
+  await frame();
+  return { ms: +(performance.now() - start).toFixed(2), builds: diff(builds(), b) };
+}
+const place = (node, i, width = 60, height = 36) => {
+  node.style.left = 12 + (i % 10) * 98 + 'px'; node.style.top = 12 + Math.floor(i / 10) * 76 + 'px';
+  node.style.width = width + 'px'; node.style.height = height + 'px';
+};
+let teardown = [];
+function cells(count, options, width, height) {
+  return Array.from({ length: count }, (_, i) => {
+    const host = document.createElement('span'); host.className = 'cell'; place(host, i, width, height); stage.append(host);
+    const glass = mountGlass(host, { backdropVerified: true, ...options });
+    teardown.push(() => { glass.destroy(); host.remove(); });
+    return { host, glass };
+  });
+}
+async function reset() { for (const fn of teardown.splice(0)) fn(); stage.replaceChildren(); await frame(); await frame(); }
+const modes = (list, mode) => list.every(c => c.glass.inspect().mode === mode);
+const geometry = { type: 'rounded', radius: 14 };
+
+window.bench = {
+  async features(count, duration) {
+    const r = { count };
+    // Colour, tint and theme: CSS only, never a map build.
+    let list = cells(count, { geometry, material: 'clear' });
+    await until(() => modes(list, 'optical'));
+    r.color = await change(() => list.forEach(c => c.glass.update({ color: 'primary' })), () => list.every(c => c.glass.inspect().color?.name === 'primary'));
+    r.colorSwap = await change(() => list.forEach(c => c.glass.update({ color: 'danger' })), () => list.every(c => c.glass.inspect().color?.name === 'danger'));
+    r.tint = await change(() => list.forEach(c => c.glass.update({ tint: 0.8 })));
+    r.material = await change(() => list.forEach(c => c.glass.update({ material: 'frost' })), () => list.every(c => c.glass.inspect().material?.blur > 1 && c.glass.inspect().mode === 'optical'));
+    r.theme = await drive(Math.min(duration, 300), t => document.documentElement.style.setProperty('--lg-color-danger', t % 120 < 60 ? '#d33' : '#3a6'));
+    document.documentElement.style.removeProperty('--lg-color-danger');
+    await reset();
+    // Elastic stretch: every frame changes every size.
+    list = cells(count, { geometry: 'pill', elastic: true, material: 'clear' }, 60, 36);
+    await until(() => modes(list, 'optical'));
+    r.elastic = await drive(duration, t => { const w = 60 + Math.round(20 * Math.sin(t / 60)); for (const c of list) c.host.style.width = w + 'px'; });
+    await reset();
+    // Morph: spring-driven size and radius changes.
+    const morphs = Array.from({ length: count }, (_, i) => {
+      const host = document.createElement('span'); host.className = 'cell'; place(host, i, 40, 40); host.style.borderRadius = '20px'; stage.append(host);
+      const m = glassMorph(host, { material: 'clear', backdropVerified: true }); teardown.push(() => { m.destroy(); host.remove(); }); return m;
+    });
+    await until(() => morphs.every(m => m.surface.inspect().mode === 'optical'));
+    r.morph = await drive(duration, (t => { let flipped = false; return () => { if (!flipped) { flipped = true;
+      morphs.forEach(m => m.to({ width: 84, height: 50, radius: 12 })); } }; })());
+    await until(() => !motionStats().running, 4000).catch(() => {});
+    await reset();
+    // Fusion: pairs of capsules approach each other; union geometry streams.
+    const groups = Array.from({ length: Math.ceil(count / 2) }, (_, i) => {
+      const node = document.createElement('div'); node.className = 'group';
+      node.style.left = 12 + (i % 10) * 98 + 'px'; node.style.top = 12 + Math.floor(i / 10) * 76 + 'px';
+      node.innerHTML = '<i style="left:0"></i><i style="left:56px"></i>'; stage.append(node);
+      const g = glassGroup(node, { members: ':scope > i', smoothness: 16, material: 'clear', backdropVerified: true });
+      teardown.push(() => { g.destroy(); node.remove(); }); return { node, g };
+    });
+    await until(() => groups.every(x => x.g.surface?.inspect().mode === 'optical'));
+    r.fusion = await drive(duration, t => { const x = 40 + Math.round(16 * Math.sin(t / 80)); for (const { node, g } of groups) { node.lastChild.style.left = x + 'px'; g.refreshNow(); } });
+    await until(() => groups.every(x => x.g.surface?.inspect().mode === 'optical'), 5000).catch(() => {});
+    await reset();
+    // Tabs: selection moves the elastic indicator; hover echo is CSS.
+    const tabs = Array.from({ length: Math.ceil(count / 4) }, (_, i) => {
+      const node = document.createElement('div'); node.className = 'tabs'; node.setAttribute('role', 'tablist');
+      node.style.left = 12 + (i % 5) * 196 + 'px'; node.style.top = 12 + Math.floor(i / 5) * 60 + 'px';
+      node.innerHTML = '<button role="tab">A</button><button role="tab">B</button><button role="tab">C</button><button role="tab">D</button>';
+      stage.append(node);
+      const t = glassTabs(node, { material: 'clear', backdropVerified: true }); teardown.push(() => { t.destroy(); node.remove(); }); return { node, t };
+    });
+    await frame(); await frame();
+    let last = -1;
+    r.tabs = await drive(duration, t => { const k = Math.floor(t / 90) % 4; if (k !== last) { last = k; for (const x of tabs) x.node.children[k].click(); } });
+    await reset();
+    // Scene over an image while the page scrolls (Gecko/WebKit refraction path).
+    const img = new Image(); img.id = 'scene';
+    const src = document.createElement('canvas'); src.width = 1000; src.height = 780;
+    const g2 = src.getContext('2d'); for (let x = 0; x < 1000; x += 10) { g2.fillStyle = '#f4f4f4'; g2.fillRect(x, 0, 6, 780); g2.fillStyle = '#16205a'; g2.fillRect(x + 6, 0, 4, 780); }
+    img.src = src.toDataURL(); await img.decode(); stage.append(img);
+    list = cells(count, { geometry, scene: img, backend: 'svg', material: 'clear' });
+    await until(() => modes(list, 'scene'));
+    r.scene = await drive(duration, t => window.scrollTo(0, Math.round(200 * Math.abs(Math.sin(t / 300)))));
+    window.scrollTo(0, 0);
+    await reset();
+    // GPU over a live canvas: one upload per frame, one draw per surface per frame.
+    const canvas = document.createElement('canvas'); canvas.id = 'canvas'; canvas.width = 1000; canvas.height = 780; stage.append(canvas);
+    const c2 = canvas.getContext('2d');
+    let tick = 0, painting = true;
+    (function paint() { if (!painting) return; tick++; for (let x = -24; x < 1024; x += 12) { c2.fillStyle = (Math.floor((x + tick) / 12) % 2) ? '#ffcf3f' : '#0b3d91'; c2.fillRect(x + (tick % 12), 0, 12, 780); } requestAnimationFrame(paint); })();
+    list = cells(count, { geometry, scene: canvas, material: 'clear' });
+    try { await until(() => modes(list, 'webgl'), 8000); r.gpuAvailable = true; } catch { r.gpuAvailable = false; }
+    if (r.gpuAvailable) {
+      const before = gpuStats();
+      r.gpu = await drive(duration);
+      const after = gpuStats();
+      r.gpu.draws = after.draws - before.draws; r.gpu.uploads = after.uploads - before.uploads;
+      const { loseContextForTest } = await import('../assets/vanilla/webgl.mjs');
+      const start = performance.now();
+      if (loseContextForTest()) {
+        await until(() => list.every(c => c.glass.inspect().mode !== 'webgl'), 5000);
+        const lost = performance.now();
+        await until(() => modes(list, 'webgl'), 8000);
+        r.contextLoss = { fallbackMs: +(lost - start).toFixed(1), restoreMs: +(performance.now() - lost).toFixed(1) };
+      }
+    }
+    painting = false;
+    await reset();
+    r.residual = { ...glassStats(), layers: document.querySelectorAll('.lg-layer').length, motion: motionStats() };
+    return r;
+  }
+};
+</script>

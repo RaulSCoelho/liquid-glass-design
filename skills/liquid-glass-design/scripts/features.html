@@ -1,0 +1,70 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Liquid Glass feature fixture</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="../assets/vanilla/components.css">
+<style>
+  body { margin: 0; font: 14px system-ui, sans-serif; min-height: 1400px;
+    background: repeating-linear-gradient(90deg, #fff 0 6px, #151c4a 6px 10px); }
+  .abs { position: absolute; }
+  #colored { left: 20px; top: 20px; width: 200px; height: 64px; border: 0; padding: 0; }
+  #elastic, #native { width: 300px; height: 120px; border-radius: 24px; }
+  #elastic { left: 20px; top: 110px; }
+  #native { left: 20px; top: 250px; }
+  #dispersed { left: 360px; top: 20px; width: 200px; height: 64px; }
+  #group { left: 360px; top: 110px; width: 360px; height: 120px; }
+  #group > i { position: absolute; top: 20px; width: 80px; height: 80px; border-radius: 40px; display: block; }
+  #a { left: 20px; } #b { left: 260px; }
+  #scene-source { left: 20px; top: 400px; width: 400px; height: 200px;
+    background: repeating-linear-gradient(90deg, #f4f4f4 0 8px, #b3163f 8px 14px); }
+  #scene-glass { left: 60px; top: 440px; width: 240px; height: 100px; }
+  #tabs { left: 460px; top: 400px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / .55); }
+  #tabs button { border: 0; background: transparent; padding: 8px 14px; font: inherit; border-radius: 999px; }
+  #controls { left: 460px; top: 470px; display: flex; gap: 24px; align-items: center; background: #fff; padding: 12px; }
+  #morph { left: 20px; top: 640px; width: 56px; height: 56px; border-radius: 28px; }
+  #rtl { left: 460px; top: 560px; padding: 4px; border-radius: 999px; background: rgb(255 255 255 / .55); }
+  #rtl button { border: 0; background: transparent; padding: 8px 14px; font: inherit; }
+</style>
+<button id="colored" class="abs" type="button">Primary</button>
+<div id="elastic" class="abs"></div>
+<div id="native" class="abs"></div>
+<div id="dispersed" class="abs"></div>
+<div id="group" class="abs"><i id="a"></i><i id="b"></i></div>
+<div id="scene-source" class="abs"></div>
+<div id="scene-glass" class="abs"></div>
+<div id="tabs" class="abs" role="tablist" aria-label="Sections">
+  <button role="tab">One</button><button role="tab">Second item</button><button role="tab">3</button><button role="tab">Fourth</button>
+</div>
+<div id="rtl" class="abs" role="tablist" dir="rtl" aria-label="RTL">
+  <button role="tab">א</button><button role="tab">בבבב</button><button role="tab">ג</button>
+</div>
+<div id="controls" class="abs">
+  <label><input type="checkbox" id="switch"> Sound</label>
+  <span><input type="range" id="slider" value="50" aria-label="Volume"></span>
+</div>
+<div id="morph" class="abs"></div>
+<script type="module">
+  import { mountGlass, glassStats, configureGlass } from '../assets/vanilla/liquid-glass.mjs';
+  import { glassTabs, glassSwitch, glassSlider, glassGroup, glassMorph } from '../assets/vanilla/components.mjs';
+  import { motionStats } from '../assets/vanilla/motion.mjs';
+  const optical = new URLSearchParams(location.search).get('optical') !== '0';
+  configureGlass({ backdropVerified: optical });
+  const $ = id => document.getElementById(id);
+  const plain = { tintOpacity: 0, specular: 0, saturation: 1, blur: 0, thickness: 32 };
+  const surfaces = {
+    colored: mountGlass($('colored'), { geometry: 'pill', color: 'primary' }),
+    elastic: mountGlass($('elastic'), { geometry: { type: 'rounded', radius: 24 }, elastic: true, material: plain }),
+    native: mountGlass($('native'), { geometry: { type: 'rounded', radius: 24 }, material: plain }),
+    dispersed: mountGlass($('dispersed'), { geometry: 'pill', material: { ...plain, dispersion: 0 } }),
+    scene: mountGlass($('scene-glass'), { geometry: { type: 'rounded', radius: 30 }, scene: $('scene-source'), material: { ...plain, refraction: 0 } })
+  };
+  const group = glassGroup($('group'), { members: ':scope > i', smoothness: 24, material: { specular: 0.6 } });
+  const tabs = glassTabs($('tabs'), { color: 'primary' });
+  const rtl = glassTabs($('rtl'));
+  const toggle = glassSwitch($('switch'));
+  const slider = glassSlider($('slider'));
+  const morph = glassMorph($('morph'));
+  window.fx = { surfaces, group, tabs, rtl, toggle, slider, morph, glassStats, motionStats,
+    ready: () => Object.values(surfaces).every(s => ['optical', 'scene'].includes(s.inspect().mode)),
+    destroyAll() { for (const s of Object.values(surfaces)) s.destroy(); for (const c of [group, tabs, rtl, toggle, slider, morph]) c.destroy(); } };
+</script>

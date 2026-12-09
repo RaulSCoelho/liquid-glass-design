@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 240">
+<defs>
+  <linearGradient id="sky"><stop stop-color="#293964"/><stop offset="1" stop-color="#8d80b5"/></linearGradient>
+  <pattern id="wave" width="50" height="16" patternUnits="userSpaceOnUse"><path d="M0 9 Q12 2 25 9 T50 9" fill="none" stroke="#bef0ed" stroke-width="1.5"/></pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0h720v240H0z"/>
+<circle cx="506" cy="71" r="46" fill="#ffd7b0"/>
+<path d="M0 163 103 68 202 151 325 64 475 166 579 87 720 155 V240 H0Z" fill="#4c527c"/>
+<path d="M0 167 Q158 133 369 166 T720 166 V240 H0Z" fill="#419893"/>
+<path d="M0 167 Q158 133 369 166 T720 166 V240 H0Z" fill="url(#wave)"/>
+</svg>
+

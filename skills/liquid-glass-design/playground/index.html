@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Glass — Playground e editor</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="../assets/vanilla/components.css">
+<style>
+  :root { color-scheme: light; font: 13px/1.4 system-ui, sans-serif; --ink: #111827; --page: #f2f4f9; --line: #c9cfdd; }
+  :root[data-theme="dark"] { color-scheme: dark; --ink: #e8ecf8; --page: #0c111d; --line: #2c3550; }
+  body { margin: 0; color: var(--ink); background: var(--page); display: grid; grid-template-columns: 18rem 1fr 17rem; height: 100vh; }
+  aside { overflow: auto; padding: .7rem; border-inline: 1px solid var(--line); }
+  fieldset { border: 1px solid var(--line); border-radius: .5rem; margin: 0 0 .6rem; padding: .4rem .6rem .6rem; display: grid; gap: .3rem; }
+  legend { font-weight: 600; padding: 0 .3rem; }
+  label { display: grid; grid-template-columns: 7.2rem 1fr auto; gap: .4rem; align-items: center; }
+  label output { min-width: 2.6rem; text-align: end; font-variant-numeric: tabular-nums; opacity: .8; }
+  input[type="range"] { width: 100%; }
+  .actions { display: flex; flex-wrap: wrap; gap: .3rem; }
+  textarea { width: 100%; height: 9rem; font: 11px ui-monospace, monospace; box-sizing: border-box; }
+  pre { font: 11px/1.35 ui-monospace, monospace; white-space: pre-wrap; margin: 0; }
+  main { position: relative; overflow: hidden; }
+  .stage { position: absolute; inset: 0; display: grid; }
+  .stage[data-compare] { grid-template-columns: 1fr 1fr; }
+  .pane { position: relative; overflow: hidden; }
+  .pane + .pane { border-inline-start: 2px solid var(--line); }
+  .pane > .tag { position: absolute; z-index: 5; top: .5rem; inset-inline-start: .5rem; padding: .15rem .5rem; border-radius: .4rem; background: rgb(0 0 0 / .55); color: #fff; }
+  .source { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .source[data-bg="solid"] { background: #b4cdcc; }
+  .source[data-bg="gradient"] { background: linear-gradient(115deg, #9e6bd5, #ddbadc, #85cfe1); }
+  .source[data-bg="illustration"] { background: url("../assets/vanilla/test-scene.svg") center / cover; }
+  .source[data-bg="pattern"] { background: repeating-linear-gradient(110deg, #fff 0 8px, #000 8px 12px); }
+  .source[data-bg="dynamic"] { background: repeating-linear-gradient(110deg, #aae3e2 0 12px, #695780 12px 15px); animation: slide 3s linear infinite; }
+  @keyframes slide { to { background-position: 120px 0; } }
+  .source[data-bg="dom"], .source[data-bg="text"] { padding: 1.5rem; box-sizing: border-box; background: #fff; color: #111; overflow: hidden; }
+  .source[data-bg="dom"] .ui { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+  .source[data-bg="dom"] .ui > div { height: 4rem; border-radius: .6rem; background: #dfe6f5; display: grid; place-items: center; font-weight: 600; }
+  .source[data-bg="text"] p { font: 18px/1.5 Georgia, serif; margin: 0 0 .6rem; }
+  .surfaces { position: absolute; inset: 0; }
+  .surfaces > .g { position: absolute; display: grid; place-items: center; font-weight: 600; border: 0; padding: 0; background: none; color: inherit; }
+  .demo { position: absolute; inset-inline-start: 1rem; bottom: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; z-index: 3; }
+  .demo .tabs { padding: 4px; border-radius: 999px; }
+  .demo .tabs > button { border: 0; background: none; font: inherit; color: inherit; padding: .4rem .9rem; border-radius: 999px; }
+  .demo .fusion { position: relative; width: 14rem; height: 4rem; }
+  .demo .fusion > i { position: absolute; top: .5rem; width: 3rem; height: 3rem; border-radius: 1.5rem; }
+  .demo .morph { position: relative; width: 16rem; height: 8rem; }
+  .demo .morph > button { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border-radius: 22px; border: 0; background: none; font: inherit; color: inherit; }
+  .meter { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; }
+  .bad { color: #c62828; } .ok { color: #2e7d32; }
+</style>
+<aside aria-label="Configuração">
+  <form id="controls">
+    <fieldset><legend>Material</legend>
+      <label>Preset <select name="preset"><option>clear</option><option>frost</option><option>lip</option><option>lens</option></select><span></span></label>
+      <label>Perfil <select name="profile"><option value="">(preset)</option><option>squircle</option><option>circle</option><option>concave</option><option>lip</option></select><span></span></label>
+      <label>Refração <input type="range" name="refraction" min="0" max="2" step=".05" value="1"><output></output></label>
+      <label>Índice <input type="range" name="index" min="1" max="2.4" step=".01" value="1.5"><output></output></label>
+      <label>Espessura <input type="range" name="thickness" min="0" max="60" step="1" value="21"><output></output></label>
+      <label>Relevo <input type="range" name="relief" min="0" max="30" step="1" value="10"><output></output></label>
+      <label>Bisel <input type="range" name="bezel" min="2" max="60" step="1" value="18"><output></output></label>
+      <label>Magnificação <input type="range" name="zoom" min="1" max="1.5" step=".01" value="1"><output></output></label>
+      <label>Reflexo <input type="range" name="specular" min="0" max="1" step=".02" value=".35"><output></output></label>
+      <label>Luz (graus) <input type="range" name="lightAngle" min="-180" max="180" step="1" value="-65"><output></output></label>
+      <label>Saturação <input type="range" name="saturation" min="0" max="3" step=".01" value="1.4"><output></output></label>
+      <label>Blur <input type="range" name="blur" min="0" max="24" step=".1" value="0"><output></output></label>
+      <label>Transparência <input type="range" name="tintOpacity" min="0" max="1" step=".01" value=".12"><output></output></label>
+      <label>Dispersão <input type="range" name="dispersion" min="0" max="1" step=".05" value="0"><output></output></label>
+      <label>Fresnel <input type="range" name="fresnel" min="0" max="1" step=".05" value="0"><output></output></label>
+      <label>Brilho <input type="range" name="brightness" min=".5" max="1.5" step=".02" value="1"><output></output></label>
+      <label>Contraste <input type="range" name="contrast" min=".5" max="1.5" step=".02" value="1"><output></output></label>
+      <div class="actions"><button type="button" id="defaults">Valores do preset</button></div>
+    </fieldset>
+    <fieldset><legend>Cor</legend>
+      <label>Semântica <select name="color"><option value="">(nenhuma)</option><option>primary</option><option>secondary</option><option>success</option><option>warning</option><option>danger</option><option>info</option><option>accent</option><option value="custom">personalizada</option></select><span></span></label>
+      <label>Personalizada <input type="color" name="custom" value="#ff3d8b"><span></span></label>
+      <label>Tint <input type="range" name="tint" min="0" max="1" step=".02" value=".5"><output></output></label>
+      <label>Transmissão <input type="range" name="transmit" min="0" max="1" step=".02" value=".5"><output></output></label>
+    </fieldset>
+    <fieldset><legend>Geometria</legend>
+      <label>Forma <select name="shape"><option>pill</option><option>circle</option><option value="rounded">rounded</option><option>ellipse</option><option value="path">personalizada</option></select><span></span></label>
+      <label>Raio <input type="range" name="radius" min="0" max="60" step="1" value="22"><output></output></label>
+      <label>Largura <input type="range" name="width" min="30" max="420" step="1" value="220"><output></output></label>
+      <label>Altura <input type="range" name="height" min="30" max="300" step="1" value="96"><output></output></label>
+      <label>Elástico <input type="checkbox" name="elastic" checked><span></span></label>
+      <label>Stretch ao vivo <input type="checkbox" name="stretch"><span></span></label>
+    </fieldset>
+    <fieldset><legend>Movimento e componentes</legend>
+      <label>Spring <select name="spring"><option>smooth</option><option>snappy</option><option>bouncy</option><option>gentle</option></select><span></span></label>
+      <label>Hover Echo <input type="range" name="echo" min="0" max="1" step=".02" value=".42"><output></output></label>
+      <label>Demos <input type="checkbox" name="demos" checked><span></span></label>
+      <label>Fusão (suavidade) <input type="range" name="smoothness" min="0" max="48" step="1" value="18"><output></output></label>
+    </fieldset>
+    <fieldset><legend>Cena e backend</legend>
+      <label>Fundo <select name="bg"><option value="gradient">Gradiente</option><option value="solid">Sólido</option><option value="photo">Fotografia</option><option value="illustration">Ilustração</option><option value="pattern">Alto contraste</option><option value="dom">Interface DOM</option><option value="text">Texto</option><option value="video">Vídeo</option><option value="canvas">Canvas</option><option value="dynamic">Dinâmico</option></select><span></span></label>
+      <label>Backend <select name="backend"><option value="auto">auto (backdrop)</option><option value="svg">SVG Scene</option><option value="webgl">WebGL2</option></select><span></span></label>
+      <label>Comparar <select name="compare"><option value="">não</option><option value="backend">backdrop × WebGL2</option><option value="scene">backdrop × SVG Scene</option><option value="refraction">refração on × off</option></select><span></span></label>
+      <label>Backdrop verificado <input type="checkbox" name="verified" checked><span></span></label>
+      <label>Tema <select name="theme"><option value="light">claro</option><option value="dark">escuro</option></select><span></span></label>
+    </fieldset>
+    <fieldset><legend>Estresse</legend>
+      <label>Superfícies <input type="range" name="count" min="1" max="100" step="1" value="1"><output></output></label>
+      <label>Animar <input type="checkbox" name="animate"><span></span></label>
+    </fieldset>
+  </form>
+  <fieldset><legend>Exportar / importar</legend>
+    <textarea id="json" aria-label="Configuração JSON" spellcheck="false"></textarea>
+    <div class="actions"><button type="button" id="export">Exportar</button><button type="button" id="import">Importar</button><button type="button" id="copy">Copiar</button></div>
+  </fieldset>
+</aside>
+<main><div class="stage" id="stage"></div></main>
+<aside aria-label="Diagnóstico" aria-live="off">
+  <fieldset><legend>Capacidades</legend><pre id="caps"></pre></fieldset>
+  <fieldset><legend>Frames</legend><div class="meter" id="frames"></div></fieldset>
+  <fieldset><legend>Recursos</legend><pre id="stats"></pre></fieldset>
+  <fieldset><legend>Superfície principal</legend><pre id="inspect"></pre></fieldset>
+</aside>
+<script type="module" src="./playground.mjs"></script>
+</html>

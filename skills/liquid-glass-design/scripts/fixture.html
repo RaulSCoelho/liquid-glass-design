@@ -1,0 +1,52 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Liquid Glass acceptance fixture</title>
+<link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
+<style>
+  body { margin: 0; padding: 24px; background: repeating-linear-gradient(90deg,#fff 0 6px,#151c4a 6px 10px); }
+  #target, #card, #hole { border:0; width:240px; height:100px; padding:0; display:block; margin:0 0 12px; }
+  #target span:last-child { background:white; color:black; }
+  #batch { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; }
+  #batch i { display:block; }
+  #small { position:absolute; left:300px; top:24px; width:24px; height:24px; }
+</style>
+<button id="target" type="button"><span>Save</span></button>
+<article id="card"></article>
+<div id="hole"></div>
+<div id="small"></div>
+<div id="batch"></div>
+<script type="module">
+  import { mountGlass, glassStats } from '../assets/vanilla/liquid-glass.mjs';
+  const target = document.getElementById('target');
+  const card = document.getElementById('card');
+  const hole = document.getElementById('hole');
+  const batch = document.getElementById('batch');
+  const small = document.getElementById('small');
+  const material = { tintOpacity:0, specular:0, saturation:1, blur:0, thickness:32, refraction:0 };
+  const options = { geometry:'rect', backdropVerified:true, material };
+  const buttonGlass = mountGlass(target, options);
+  const cardGlass = mountGlass(card, {...options, geometry:'pill'});
+  const thumbGlass = mountGlass(small,{ ...options, geometry:'circle', material:'clear' });
+  const holeGlass = mountGlass(hole, { ...options, material:{preset:'lip'}, geometry:{
+    type:'path', fillRule:'evenodd', d:'M 0 0 H 1 L .82 .36 L 1 1 H 0 Z M .35 .3 H .65 V .7 H .35 Z'
+  }});
+  const ticks = [];
+  window.fixture = {
+    buttonGlass, cardGlass,holeGlass,thumbGlass,glassStats,
+    gain(refraction) { buttonGlass.update({material:{...material,refraction}}); },
+    startBatch() {
+      for (let i=0;i<20;i++) {
+        const node=document.createElement('i'); const variant=i===19 ? 1 : i;
+        node.style.width=(80+variant%5*5)+'px';
+        node.style.height=(36+variant%4*3)+'px';
+        batch.append(node);
+        ticks.push([node,mountGlass(node,{...options,geometry:variant%2?'pill':'ellipse',material:'frost'})]);
+      }
+    },
+    clear() {
+      for(const [node, glass] of ticks) { glass.destroy(); node.remove(); }
+      for(const glass of [buttonGlass,cardGlass,holeGlass,thumbGlass]) glass.destroy();
+    }
+  };
+</script>
+
