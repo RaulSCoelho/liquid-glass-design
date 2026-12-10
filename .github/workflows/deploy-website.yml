@@ -52,11 +52,7 @@ jobs:
         run: pnpm check
 
       - name: Validate static export
-        run: |
-          set -euo pipefail
-          test -f out/index.html
-          grep -q "${PAGES_BASE_PATH}/_next/" out/index.html
-          grep -q "src=\"${PAGES_BASE_PATH}/next.svg\"" out/index.html
+        run: node scripts/verify-export.mjs out
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
