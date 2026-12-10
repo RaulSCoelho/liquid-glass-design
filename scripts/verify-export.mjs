@@ -2,7 +2,7 @@
 // every root-relative reference must carry the base path and resolve to an
 // emitted file, and every CSS url() must resolve next to its stylesheet.
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, dirname, posix } from "node:path";
+import { join, dirname } from "node:path";
 
 const out = process.argv[2] ?? "out";
 const base = (process.env.PAGES_BASE_PATH ?? "").replace(/\/$/, "");
