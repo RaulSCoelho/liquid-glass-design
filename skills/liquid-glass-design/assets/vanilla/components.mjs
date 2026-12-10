@@ -1,7 +1,10 @@
 // Reference behaviours composed only from mountGlass and the shared motion system.
 // None of these owns optics: material, color, geometry and backend all go through the primitive.
 import { mountGlass, syncScenes } from './liquid-glass.mjs';
-import { animate, pressable, reducedMotion, springs, stretch } from './motion.mjs';
+import { animate, onMotionFrame, pressable, reducedMotion, springs, stretch } from './motion.mjs';
+
+// Every component moves its host with transforms, sizes or offsets: scene backends re-align once per frame.
+onMotionFrame(syncScenes);
 
 const listen = (target, type, handler, options) => {
   target.addEventListener(type, handler, options);
@@ -45,15 +48,18 @@ function edgePair(onFrame) {
  * - Active Indicator: refractive glass that only moves when the selection really changes.
  * - Hover Echo: a light, non-refractive projection born at the indicator that follows the
  *   pointer and returns to it; it never changes value, aria-selected or content.
+ * The indicator can be dragged: it follows the pointer and, on release, the nearest item is chosen.
+ * follow: true when a component library (Base UI, Radix, React Aria…) owns selection, semantics and keys:
+ * the glass then only reads the selection from the items' attributes, and choosing an item clicks it.
  */
 export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], :scope > [role="radio"], :scope > button, :scope > a',
-  selected, onChange, echo = true, echoStrength = 0.42, color, material, ...glass } = {}) {
+  selected, onChange, echo = true, echoStrength = 0.42, follow = false, draggable = true, color, material, ...glass } = {}) {
   const items = [...list.querySelectorAll(itemSelector)];
   if (!items.length) throw new Error('glassTabs needs items');
   list.classList.add('lg-tabs');
   const indicator = decorator(list, 'lg-tabs-indicator');
   const echoNode = echo ? decorator(list, 'lg-tabs-echo') : null;
-  const surface = mountGlass(indicator, { geometry: 'pill', elastic: true, color, material, ...glass });
+  const surface = mountGlass(indicator, { geometry: 'pill', elastic: true, dynamic: true, color, material, ...glass });
   const kind = items[0].getAttribute('role') === 'radio' ? 'radio' : items[0].localName === 'a' ? 'link' : 'tab';
   let rects = [], current = Math.max(0, typeof selected === 'number' ? selected : items.findIndex(isSelected)), hovered = -1;
   let echoOpacity = 0;
@@ -61,16 +67,23 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
 
   function isSelected(item) {
     return item.getAttribute('aria-selected') === 'true' || item.getAttribute('aria-checked') === 'true'
-      || item.getAttribute('aria-current') === 'page' || item.matches('.is-selected');
+      || item.getAttribute('aria-pressed') === 'true' || item.getAttribute('aria-current') === 'page'
+      || (!follow && item.matches('.is-selected'));
   }
   // Layout is read only here: on mount, resize and selection, never per frame.
   function measure() {
     rects = items.map(item => ({ left: item.offsetLeft, width: item.offsetWidth, top: item.offsetTop, height: item.offsetHeight }));
+    // A stacked list (or one that wraps to a column at a breakpoint) moves the indicator along y.
+    vertical = rects.length > 1 && rects[1].top >= rects[0].top + rects[0].height / 2;
+    list.classList.toggle('lg-tabs-vertical', vertical);
   }
-  const place = (node, left, right, rect) => {
-    node.style.width = Math.max(1, right - left).toFixed(2) + 'px';
-    node.style.height = rect.height + 'px';
-    node.style.translate = left.toFixed(2) + 'px ' + rect.top + 'px';
+  let vertical = false;
+  const start = r => vertical ? r.top : r.left, size = r => vertical ? r.height : r.width;
+  const place = (node, from, to, rect) => {
+    const length = Math.max(1, to - from).toFixed(2) + 'px';
+    node.style.width = vertical ? rect.width + 'px' : length;
+    node.style.height = vertical ? length : rect.height + 'px';
+    node.style.translate = vertical ? rect.left + 'px ' + from.toFixed(2) + 'px' : from.toFixed(2) + 'px ' + rect.top + 'px';
   };
   let indicatorRect;
   const active = edgePair((left, right) => { indicatorRect = rects[current]; place(indicator, left, right, rects[current]); });
@@ -82,6 +95,7 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
   function semantics() {
     items.forEach((item, i) => {
       const on = i === current;
+      if (follow) { item.classList.toggle('is-selected', on); return; }
       if (kind === 'tab') { item.setAttribute('aria-selected', String(on)); item.tabIndex = on ? 0 : -1; }
       else if (kind === 'radio') { item.setAttribute('aria-checked', String(on)); item.tabIndex = on ? 0 : -1; }
       else if (on) item.setAttribute('aria-current', 'page'); else item.removeAttribute('aria-current');
@@ -94,7 +108,7 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
     current = index;
     semantics();
     const r = rects[current];
-    active.to(r.left, r.left + r.width, immediate);
+    active.to(start(r), start(r) + size(r), immediate);
     if (fade) {
       // If the echo sits on the newly selected item the indicator arrives under it while it fades.
       fade.to({ o: hovered >= 0 && hovered !== current ? echoStrength : 0 });
@@ -107,9 +121,9 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
     const wasHidden = echoOpacity < 0.02;
     hovered = index;
     const from = rects[current];
-    if (wasHidden) shadow.to(from.left, from.left + from.width, true); // born at the indicator
+    if (wasHidden) shadow.to(start(from), start(from) + size(from), true); // born at the indicator
     const target = rects[index >= 0 ? index : current];
-    shadow.to(target.left, target.left + target.width);
+    shadow.to(start(target), start(target) + size(target));
     fade.to({ o: index >= 0 && index !== current ? echoStrength : 0 });
   }
 
@@ -120,13 +134,61 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
   resize.observe(list);
   for (const item of items) resize.observe(item);
   cleanup.push(() => resize.disconnect());
+  if (follow) {
+    // The library writes the selection; the indicator follows it.
+    const watch = new MutationObserver(() => { const index = items.findIndex(isSelected); if (index >= 0 && index !== current) select(index); });
+    for (const item of items) watch.observe(item, { attributes: true, attributeFilter: ['aria-selected', 'aria-checked', 'aria-pressed', 'aria-current'] });
+    cleanup.push(() => watch.disconnect());
+  }
+  // Choosing an item: a library (or a link) acts on a real click; managed tabs select directly.
+  const choose = index => { if (follow || kind === 'link') { if (index !== current) items[index].click(); } else select(index, { focus: true }); };
+  if (draggable) {
+    let drag = null, swallow = false;
+    const swallowClick = event => { if (swallow && event.isTrusted) { swallow = false; event.preventDefault(); event.stopPropagation(); } };
+    cleanup.push(listen(list, 'click', swallowClick, true));
+    // Links and images start a native drag-and-drop that cancels the pointer stream: the indicator drags instead.
+    cleanup.push(listen(list, 'dragstart', event => { if (items.some(item => item.contains(event.target))) event.preventDefault(); }));
+    cleanup.push(listen(list, 'pointerdown', event => {
+      swallow = false;
+      const index = items.findIndex(item => item.contains(event.target));
+      if (index !== current || event.button > 0) return;
+      drag = { id: event.pointerId, item: items[index], x: vertical ? event.clientY : event.clientX, moved: false, offset: 0 };
+    }));
+    cleanup.push(listen(list, 'pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = (vertical ? event.clientY : event.clientX) - drag.x;
+      if (!drag.moved) {
+        if (Math.abs(dx) < 4) return;
+        drag.moved = true; drag.item.setPointerCapture?.(drag.id); hover(-1);
+      }
+      const r = rects[current], first = rects[0], last = rects[rects.length - 1];
+      const from = Math.max(start(first), Math.min(start(last) + size(last) - size(r), start(r) + dx));
+      drag.offset = from - start(r);
+      active.to(from, from + size(r));
+    }));
+    const release = event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const moved = drag.moved, r = rects[current], center = start(r) + drag.offset + size(r) / 2;
+      drag = null;
+      if (!moved) return;
+      let nearest = current, distance = Infinity;
+      rects.forEach((rect, i) => { const d = Math.abs(start(rect) + size(rect) / 2 - center); if (d < distance) { distance = d; nearest = i; } });
+      choose(nearest);
+      if (nearest === current) active.to(start(r), start(r) + size(r));
+      // The pointer was captured by the item it started on: its click must not re-select it.
+      // The browser's own click can arrive a task or more after pointerup: a zero timeout let it through.
+      // It is swallowed until it comes, the next press, or 400 ms.
+      swallow = true; setTimeout(() => { swallow = false; }, 400);
+    };
+    cleanup.push(listen(list, 'pointerup', release), listen(list, 'pointercancel', release));
+  }
   items.forEach((item, i) => {
-    cleanup.push(listen(item, 'click', () => select(i)));
+    if (!follow) cleanup.push(listen(item, 'click', () => select(i)));
     // Touch has no hover: never simulate it.
     cleanup.push(listen(item, 'pointerenter', event => { if (event.pointerType !== 'touch') hover(i); }));
   });
   cleanup.push(listen(list, 'pointerleave', event => { if (event.pointerType !== 'touch') hover(-1); }));
-  if (kind !== 'link') cleanup.push(listen(list, 'keydown', event => {
+  if (kind !== 'link' && !follow) cleanup.push(listen(list, 'keydown', event => {
     const rtl = getComputedStyle(list).direction === 'rtl';
     const step = { ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (step) { event.preventDefault(); select((current + step + items.length) % items.length, { focus: true }); }
@@ -158,7 +220,8 @@ export function glassSwitch(input, { color, material, ...glass } = {}) {
   thumb.setAttribute('aria-hidden', 'true');
   track.append(thumb);
   if (!input.hasAttribute('role')) input.setAttribute('role', 'switch');
-  const surface = mountGlass(thumb, { geometry: 'pill', elastic: true, color, material: material ?? 'clear', ...glass });
+  // The thumb is too small for the nine-slice (width < 2 caps + span): dynamic keeps the shown maps while new widths render, never a blur flash.
+  const surface = mountGlass(thumb, { geometry: 'pill', elastic: true, dynamic: true, color, material: material ?? 'clear', ...glass });
   const motion = animate({ p: input.checked ? 1 : 0, press: 0 }, { spring: springs.snappy, onFrame(values, velocity) {
     // Stretch the thumb along its travel (real width change: exact nine-slice optics).
     const s = Math.min(10, Math.abs(velocity.p) * 1.2);
@@ -167,10 +230,37 @@ export function glassSwitch(input, { color, material, ...glass } = {}) {
     label.style.setProperty('--lg-switch-stretch', s.toFixed(2) + 'px');
   } });
   motion.jump({ p: input.checked ? 1 : 0 });
+  // Drag: the thumb follows the pointer along the track; release past the middle sets the state.
+  let drag = null, swallow = false;
+  const travel = () => Math.max(1, track.offsetWidth - thumb.offsetWidth - 4);
   const cleanup = [
     listen(input, 'change', () => motion.to({ p: input.checked ? 1 : 0 })),
-    listen(label, 'pointerdown', () => { if (!input.disabled) motion.to({ press: 1 }); }),
-    listen(window, 'pointerup', () => motion.to({ press: 0 })),
+    listen(label, 'pointerdown', event => {
+      swallow = false;
+      if (input.disabled || event.button > 0) return;
+      motion.to({ press: 1 });
+      drag = { id: event.pointerId, x: event.clientX, from: input.checked ? 1 : 0, p: input.checked ? 1 : 0, moved: false };
+    }),
+    listen(label, 'pointermove', event => {
+      if (!drag || event.pointerId !== drag.id) return;
+      const dx = (getComputedStyle(label).direction === 'rtl' ? -1 : 1) * (event.clientX - drag.x);
+      if (!drag.moved) { if (Math.abs(dx) < 4) return; drag.moved = true; label.setPointerCapture?.(drag.id); }
+      drag.p = Math.max(0, Math.min(1, drag.from + dx / travel()));
+      motion.to({ p: drag.p });
+    }),
+    listen(label, 'click', event => { if (swallow && event.isTrusted) { swallow = false; event.preventDefault(); } }, true),
+    listen(window, 'pointerup', () => {
+      motion.to({ press: 0 });
+      if (!drag) return;
+      const { moved, p } = drag;
+      drag = null;
+      if (!moved) return;
+      // The release click would toggle again: swallow it and apply the dragged state once.
+      // The browser's own click can arrive a task or more after pointerup: a zero timeout let it through.
+      // It is swallowed until it comes, the next press, or 400 ms.
+      swallow = true; setTimeout(() => { swallow = false; }, 400);
+      if ((p > 0.5) !== input.checked) input.click(); else motion.to({ p: input.checked ? 1 : 0 });
+    }),
     listen(input, 'keydown', event => { if (event.key === ' ') motion.to({ press: 1 }); }),
     listen(input, 'keyup', () => motion.to({ press: 0 }))
   ];
@@ -208,7 +298,7 @@ export function glassSlider(input, { color, material, vertical = input.getAttrib
 // Draggable surface with inertia, rubber banding at the bounds and velocity stretch.
 export function glassDraggable(host, { bounds, onMove, glass = true, ...options } = {}) {
   const surface = glass ? mountGlass(host, { geometry: 'pill', ...options }) : null;
-  let x = 0, y = 0, vx = 0, vy = 0, pointer = null, startX = 0, startY = 0, last = 0, limits = null, glide = null;
+  let x = 0, y = 0, vx = 0, vy = 0, pointer = null, startX = 0, startY = 0, last = 0, limits = null, glide = null, idle = 0;
   const rubber = (value, min, max) => value < min ? min - Math.sqrt(min - value) * 3 : value > max ? max + Math.sqrt(value - max) * 3 : value;
   const write = () => {
     const { sx, sy } = stretch(vx, vy);
@@ -240,6 +330,14 @@ export function glassDraggable(host, { bounds, onMove, glass = true, ...options 
       if (limits) { nx = rubber(nx, limits.minX, limits.maxX); ny = rubber(ny, limits.minY, limits.maxY); }
       vx = 0.4 * vx + 0.6 * (nx - x) / dt; vy = 0.4 * vy + 0.6 * (ny - y) / dt;
       x = nx; y = ny; write();
+      // A held, motionless pointer sends no events: let the stretch relax instead of freezing.
+      clearTimeout(idle);
+      idle = setTimeout(function relax() {
+        if (pointer === null) return;
+        vx *= 0.7; vy *= 0.7;
+        if (Math.hypot(vx, vy) < 12) vx = vy = 0; else idle = setTimeout(relax, 16);
+        write();
+      }, 60);
     }),
     listen(host, 'pointerup', release), listen(host, 'pointercancel', release),
     listen(host, 'keydown', event => {
@@ -252,7 +350,7 @@ export function glassDraggable(host, { bounds, onMove, glass = true, ...options 
   ];
   function release(event) {
     if (event.pointerId !== pointer) return;
-    pointer = null;
+    pointer = null; clearTimeout(idle);
     if (reducedMotion()) { const c = clampInto(); x = c.x; y = c.y; vx = vy = 0; write(); return; }
     // Exponential glide, then a spring back inside the bounds carrying the remaining velocity.
     settle.jump({ x, y });
@@ -273,7 +371,7 @@ export function glassDraggable(host, { bounds, onMove, glass = true, ...options 
     requestAnimationFrame(stepGlide);
   }
   return { surface, position: () => ({ x, y }),
-    destroy() { cleanup.forEach(stop => stop()); glide?.(); settle.stop(); surface?.destroy(); host.style.removeProperty('translate'); host.style.removeProperty('scale'); } };
+    destroy() { cleanup.forEach(stop => stop()); clearTimeout(idle); glide?.(); settle.stop(); surface?.destroy(); host.style.removeProperty('translate'); host.style.removeProperty('scale'); } };
 }
 
 /**
@@ -334,8 +432,7 @@ export function glassMorph(host, { color, material, spring = springs.smooth, ...
     // Quarter-pixel radius steps keep the canonical cache effective while staying visually continuous.
     const radius = Math.round(Math.min(values.radius, values.width / 2, values.height / 2) * 4) / 4;
     if (radius !== lastRadius) { lastRadius = radius; surface.update({ geometry: { type: 'rounded', radius } }); }
-    syncScenes();
-  } });
+  } }); // scenes re-align through onMotionFrame(syncScenes)
   return { surface, to: (next, options) => motion.to(next, options), get values() { return { ...motion.values }; },
     destroy() { motion.stop(); surface.destroy(); } };
 }

@@ -47,6 +47,10 @@ test('velocity stretch preserves area on axes, saturates, and is neutral at rest
     assert.ok(sx > previous && sx <= 1.18 + 1e-12, 'monotonic and bounded');
     previous = sx;
   }
+  for (const [x, y] of [[3000, 1500], [-900, 2400], [700, -700]]) {
+    const { sx, sy } = stretch(x, y);
+    assert.ok(Math.abs(sx * sy - 1) < 1e-12 && sx <= 1.18 && sy <= 1.18, 'area at any angle');
+  }
   const vertical = stretch(0, -3000);
   assert.ok(vertical.sy > 1 && vertical.sx < 1);
 });

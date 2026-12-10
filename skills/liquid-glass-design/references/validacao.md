@@ -83,6 +83,10 @@ Ensaio de comportamento do agente: ver o relatório técnico (agentes independen
 | Reflexo serrilhado | Confirme geometria analítica ou cobertura subpixel, grade efetiva, recorte, extensão além da borda e DPR. Meça o perfil especular mantendo o blur fixo. |
 | Gerando mapa em todo hover | Compare a chave; ajuste ganho ou specular sem animar forma, relevo ou dimensão. |
 | Contorno corta o foco ou texto | Mantenha clip no decorador e foco no elemento semântico. |
+| Vidro some e volta durante o fade de um popup | Opacidade < 1 em ancestral cria Backdrop Root; anime só `scale`/`transform` (ver [Integração](integracao.md)). |
+| Camadas do vidro somem depois de um re-render | O framework reescreveu o único texto do host; ponha o texto num elemento. |
+| Cena desalinha com host animado ou escalado por JS | Chame `syncScenes()` no frame da animação; transições CSS realinham sozinhas. |
+| Thumb ou indicador pequeno pisca em blur ao redimensionar | Abaixo do mínimo do nine-slice: `elastic: true, dynamic: true`. |
 | Blur aparece mas o modo completo falha | CSS.supports mede sintaxe. Execute comparação do contexto real, examine CSP e mantenha fallback. |
 
 Fontes primárias: [Kube, Liquid Glass in the Browser](https://kube.io/blog/liquid-glass-css-svg/), [W3C Filter Effects 1](https://www.w3.org/TR/filter-effects-1/), [CSSWG Filter Effects 2](https://drafts.csswg.org/filter-effects-2/), [HTML Canvas Path2D](https://html.spec.whatwg.org/multipage/canvas.html#path2d), [CSS Masking](https://www.w3.org/TR/css-masking-1/#ClippingPaths), [Felzenszwalb e Huttenlocher, Distance Transforms of Sampled Functions](https://theoryofcomputing.org/articles/v008a019/) e [WCAG 2.2](https://www.w3.org/TR/WCAG22/).

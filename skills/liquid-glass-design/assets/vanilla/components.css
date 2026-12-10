@@ -12,14 +12,18 @@
   background: color-mix(in oklab, var(--lg-color, var(--lg-tint, white)) 26%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, white 30%, transparent), 0 6px 18px -8px rgb(0 0 0 / .35);
 }
-.lg-tabs > :not(.lg-tabs-indicator, .lg-tabs-echo) { position: relative; z-index: 1; }
+/* Dragging the indicator must not select the labels' text or start a native link/image drag. */
+.lg-tabs > :not(.lg-tabs-indicator, .lg-tabs-echo) { position: relative; z-index: 1; user-select: none; -webkit-user-drag: none; }
+.lg-tabs > .is-selected { touch-action: pan-y; } /* the indicator drags sideways on touch; vertical scroll stays */
+.lg-tabs.lg-tabs-vertical > .is-selected { touch-action: pan-x; }
 
 /* Switch: label > input[type=checkbox][role=switch]; track and thumb are decorators */
-.lg-switch { --lg-switch-w: 52px; --lg-switch-h: 32px; display: inline-flex; align-items: center; gap: .6rem; position: relative; cursor: pointer; }
+.lg-switch { --lg-switch-w: 52px; --lg-switch-h: 32px; display: inline-flex; align-items: center; gap: .6rem; position: relative; cursor: pointer; touch-action: pan-y; }
 .lg-switch > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; z-index: 2; }
+/* clamp: the spring overshoots past 0 and 1, and color-mix rejects percentages outside 0–100%. */
 .lg-switch > .lg-switch-track {
   position: relative; flex: none; width: var(--lg-switch-w); height: var(--lg-switch-h); border-radius: 999px;
-  background: color-mix(in oklab, var(--lg-switch-on, var(--lg-color-success)) calc(var(--lg-switch-p, 0) * 100%), var(--lg-switch-off, rgb(120 128 150 / .45)));
+  background: color-mix(in oklab, var(--lg-switch-on, var(--lg-color-success)) clamp(0%, var(--lg-switch-p, 0) * 100%, 100%), var(--lg-switch-off, rgb(120 128 150 / .45)));
 }
 .lg-switch > .lg-switch-track > .lg-switch-thumb {
   --w: calc(var(--lg-switch-h) - 4px + var(--lg-switch-press, 0) * 10px + var(--lg-switch-stretch, 0px));

@@ -2,7 +2,7 @@
 // One requestAnimationFrame loop serves every animation and stops when all settle.
 // Springs are integrated in closed form, so results are exact for any frame interval.
 
-const tasks = new Set();
+const tasks = new Set(), afterFrame = new Set();
 let frame = 0, last = 0;
 const reducedQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
 export const reducedMotion = () => Boolean(reducedQuery?.matches);
@@ -12,7 +12,14 @@ function loop(now) {
   const dt = Math.min(0.064, Math.max(0, (now - last) / 1000));
   last = now;
   for (const task of tasks) if (task(dt, now) === false) tasks.delete(task);
+  for (const callback of afterFrame) callback();
   frame = tasks.size ? requestAnimationFrame(loop) : 0;
+}
+
+// Runs after every frame in which an animation wrote styles (also its last frame), e.g. to re-align scenes.
+export function onMotionFrame(callback) {
+  afterFrame.add(callback);
+  return () => afterFrame.delete(callback);
 }
 
 export function tick(task) {
@@ -108,9 +115,10 @@ export function stretch(vx, vy = 0, { gain = 0.00028, max = 0.18 } = {}) {
   const amount = max * Math.tanh(speed * gain / max);
   if (amount < 1e-4) return { sx: 1, sy: 1 };
   const along = 1 + amount, across = 1 / along;
-  const c = Math.abs(vx) / speed, s = Math.abs(vy) / speed;
-  // Project the principal axes onto x and y (exact for axis-aligned motion).
-  return { sx: along * c + across * s, sy: along * s + across * c };
+  // Axis-aligned approximation of the stretch along the motion: exponent cos²θ − sin²θ keeps
+  // sx · sy = 1 at every angle, matches the exact stretch on the axes and is neutral at 45°.
+  const k = (vx * vx - vy * vy) / (speed * speed);
+  return { sx: along ** k, sy: along ** -k };
 }
 
 // Press, release, pointer follow and velocity stretch on any element, applied via

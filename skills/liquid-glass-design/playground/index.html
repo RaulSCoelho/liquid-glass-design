@@ -6,22 +6,23 @@
 <link rel="stylesheet" href="../assets/vanilla/liquid-glass.css">
 <link rel="stylesheet" href="../assets/vanilla/components.css">
 <style>
-  :root { color-scheme: light; font: 13px/1.4 system-ui, sans-serif; --ink: #111827; --page: #f2f4f9; --line: #c9cfdd; }
-  :root[data-theme="dark"] { color-scheme: dark; --ink: #e8ecf8; --page: #0c111d; --line: #2c3550; }
+  :root { font: 13px/1.4 system-ui, sans-serif; }
+  :root, [data-theme="light"] { color-scheme: light; --ink: #111827; --page: #f2f4f9; --line: #c9cfdd; }
+  [data-theme="dark"] { color-scheme: dark; --ink: #e8ecf8; --page: #0c111d; --line: #2c3550; }
   body { margin: 0; color: var(--ink); background: var(--page); display: grid; grid-template-columns: 18rem 1fr 17rem; height: 100vh; }
   aside { overflow: auto; padding: .7rem; border-inline: 1px solid var(--line); }
   fieldset { border: 1px solid var(--line); border-radius: .5rem; margin: 0 0 .6rem; padding: .4rem .6rem .6rem; display: grid; gap: .3rem; }
   legend { font-weight: 600; padding: 0 .3rem; }
-  label { display: grid; grid-template-columns: 7.2rem 1fr auto; gap: .4rem; align-items: center; }
+  label { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
   label output { min-width: 2.6rem; text-align: end; font-variant-numeric: tabular-nums; opacity: .8; }
-  input[type="range"] { width: 100%; }
+  input[type="range"], select { width: 100%; min-width: 0; }
   .actions { display: flex; flex-wrap: wrap; gap: .3rem; }
   textarea { width: 100%; height: 9rem; font: 11px ui-monospace, monospace; box-sizing: border-box; }
   pre { font: 11px/1.35 ui-monospace, monospace; white-space: pre-wrap; margin: 0; }
   main { position: relative; overflow: hidden; }
   .stage { position: absolute; inset: 0; display: grid; }
   .stage[data-compare] { grid-template-columns: 1fr 1fr; }
-  .pane { position: relative; overflow: hidden; }
+  .pane { position: relative; overflow: hidden; color: var(--ink); } /* theme scope follows the plate under the glass */
   .pane + .pane { border-inline-start: 2px solid var(--line); }
   .pane > .tag { position: absolute; z-index: 5; top: .5rem; inset-inline-start: .5rem; padding: .15rem .5rem; border-radius: .4rem; background: rgb(0 0 0 / .55); color: #fff; }
   .source { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -36,14 +37,14 @@
   .source[data-bg="dom"] .ui > div { height: 4rem; border-radius: .6rem; background: #dfe6f5; display: grid; place-items: center; font-weight: 600; }
   .source[data-bg="text"] p { font: 18px/1.5 Georgia, serif; margin: 0 0 .6rem; }
   .surfaces { position: absolute; inset: 0; }
-  .surfaces > .g { position: absolute; display: grid; place-items: center; font-weight: 600; border: 0; padding: 0; background: none; color: inherit; }
+  .surfaces > .g { position: absolute; display: grid; place-items: center; font-weight: 600; border: 0; padding: 0; background: none; } /* no color here: the engine ink (--lg-ink) wins */
   .demo { position: absolute; inset-inline-start: 1rem; bottom: 1rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: end; z-index: 3; }
   .demo .tabs { padding: 4px; border-radius: 999px; }
   .demo .tabs > button { border: 0; background: none; font: inherit; color: inherit; padding: .4rem .9rem; border-radius: 999px; }
   .demo .fusion { position: relative; width: 14rem; height: 4rem; }
   .demo .fusion > i { position: absolute; top: .5rem; width: 3rem; height: 3rem; border-radius: 1.5rem; }
   .demo .morph { position: relative; width: 16rem; height: 8rem; }
-  .demo .morph > button { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border-radius: 22px; border: 0; background: none; font: inherit; color: inherit; }
+  .demo .morph > button { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border-radius: 22px; border: 0; background: none; font: inherit; }
   .meter { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; }
   .bad { color: #c62828; } .ok { color: #2e7d32; }
 </style>
@@ -72,6 +73,7 @@
     <fieldset><legend>Cor</legend>
       <label>Semântica <select name="color"><option value="">(nenhuma)</option><option>primary</option><option>secondary</option><option>success</option><option>warning</option><option>danger</option><option>info</option><option>accent</option><option value="custom">personalizada</option></select><span></span></label>
       <label>Personalizada <input type="color" name="custom" value="#ff3d8b"><span></span></label>
+      <label>Tinta <select name="ink"><option value="auto">auto (luminância)</option><option value="theme">do tema</option></select><span></span></label>
       <label>Tint <input type="range" name="tint" min="0" max="1" step=".02" value=".5"><output></output></label>
       <label>Transmissão <input type="range" name="transmit" min="0" max="1" step=".02" value=".5"><output></output></label>
     </fieldset>
@@ -81,11 +83,14 @@
       <label>Largura <input type="range" name="width" min="30" max="420" step="1" value="220"><output></output></label>
       <label>Altura <input type="range" name="height" min="30" max="300" step="1" value="96"><output></output></label>
       <label>Elástico <input type="checkbox" name="elastic" checked><span></span></label>
+      <label>Dinâmico <input type="checkbox" name="dynamic"><span></span></label>
       <label>Stretch ao vivo <input type="checkbox" name="stretch"><span></span></label>
     </fieldset>
     <fieldset><legend>Movimento e componentes</legend>
       <label>Spring <select name="spring"><option>smooth</option><option>snappy</option><option>bouncy</option><option>gentle</option></select><span></span></label>
       <label>Hover Echo <input type="range" name="echo" min="0" max="1" step=".02" value=".42"><output></output></label>
+      <label>Tabs arrastáveis <input type="checkbox" name="draggable" checked><span></span></label>
+      <label>Tabs follow <input type="checkbox" name="follow" title="Simula uma biblioteca dona da seleção, do ARIA e das teclas"><span></span></label>
       <label>Demos <input type="checkbox" name="demos" checked><span></span></label>
       <label>Fusão (suavidade) <input type="range" name="smoothness" min="0" max="48" step="1" value="18"><output></output></label>
     </fieldset>
@@ -94,7 +99,7 @@
       <label>Backend <select name="backend"><option value="auto">auto (backdrop)</option><option value="svg">SVG Scene</option><option value="webgl">WebGL2</option></select><span></span></label>
       <label>Comparar <select name="compare"><option value="">não</option><option value="backend">backdrop × WebGL2</option><option value="scene">backdrop × SVG Scene</option><option value="refraction">refração on × off</option></select><span></span></label>
       <label>Backdrop verificado <input type="checkbox" name="verified" checked><span></span></label>
-      <label>Tema <select name="theme"><option value="light">claro</option><option value="dark">escuro</option></select><span></span></label>
+      <label>Tema <select name="theme"><option value="auto">pelo fundo</option><option value="light">claro</option><option value="dark">escuro</option></select><span></span></label>
     </fieldset>
     <fieldset><legend>Estresse</legend>
       <label>Superfícies <input type="range" name="count" min="1" max="100" step="1" value="1"><output></output></label>

@@ -9,12 +9,12 @@ node scripts/serve.mjs 4173   # http://127.0.0.1:4173/playground/index.html
 ## O que permite
 
 - **Material**: preset, perfil, refração, índice, espessura, relevo, bisel, magnificação, reflexo, luz, saturação, blur, transparência, dispersão, fresnel, brilho, contraste ("Valores do preset" restaura).
-- **Cor**: tokens semânticos, cor personalizada, tint, transmissão.
-- **Geometria**: pill, círculo, rounded (raio), elipse, path personalizado; largura/altura; elástico; stretch ao vivo.
-- **Componentes**: tabs com Hover Echo (intensidade), fusão (suavidade), morph (spring).
+- **Cor**: tokens semânticos, cor personalizada, tinta (`auto` ou do tema), tint, transmissão.
+- **Geometria**: pill, círculo, rounded (raio), elipse, path personalizado; largura/altura; elástico; dinâmico; stretch ao vivo (liga `dynamic`, pois a largura passa abaixo do nine-slice).
+- **Componentes**: tabs com Hover Echo (intensidade), indicador arrastável e modo `follow` (o playground simula uma biblioteca dona da seleção, do ARIA e das teclas), switch com thumb arrastável, fusão (suavidade), morph (spring). O movimento por JS do playground (estresse, stretch) chama `syncScenes()` a cada frame.
 - **Fundos**: sólido, gradiente, fotografia, ilustração, alto contraste, interface DOM real, texto, vídeo, canvas, dinâmico.
 - **Backends e comparações** lado a lado: backdrop × WebGL2, backdrop × SVG Scene, refração ligada × desligada.
-- **Tema** claro/escuro; **Backdrop verificado** (o mesmo `configureGlass` de um app).
+- **Tema**: "pelo fundo" (padrão) dá a cada painel o escopo claro ou escuro da placa sob o vidro; claro/escuro forçam um escopo para comparar contraste. **Backdrop verificado** (o mesmo `configureGlass` de um app).
 - **Estresse**: 1–100 superfícies, animação de posição.
 - **Diagnóstico**: capacidades (backdrop url, blur, color-mix, cor relativa, WebGL2, WebGPU, DPR, preferências), frame times (p50/p95/máx), mapas gerados, hits/misses, deduplicação, máscaras, filtros, cenas, GPU (draws, uploads, texturas, perda), motion; inspeção da superfície principal (modo, backend, tamanho dos mapas, tempo de geração, thread).
 
@@ -24,10 +24,10 @@ node scripts/serve.mjs 4173   # http://127.0.0.1:4173/playground/index.html
 {
   "format": "liquid-glass/config", "version": 1,
   "surface": { "geometry": { "type": "rounded", "radius": 22 }, "material": { "preset": "clear", "thickness": 40 },
-               "color": "success", "tint": 0.5, "transmit": 0.5, "elastic": true, "size": { "width": 220, "height": 96 } },
-  "components": { "tabs": { "echoStrength": 0.42 }, "group": { "smoothness": 18 }, "motion": { "spring": "smooth" } },
+               "color": "success", "tint": 0.5, "transmit": 0.5, "ink": "auto", "elastic": true, "size": { "width": 220, "height": 96 } },
+  "components": { "tabs": { "echoStrength": 0.42, "draggable": true, "follow": false }, "group": { "smoothness": 18 }, "motion": { "spring": "smooth" } },
   "scene": { "background": "gradient", "backend": "auto", "verified": true },
-  "view": { "theme": "light", "count": 1 },
+  "view": { "theme": "auto", "count": 1 },
   "usage": "mountGlass(element, {\"geometry\":{…},\"material\":{\"preset\":\"clear\",\"thickness\":40},…});"
 }
 ~~~

@@ -7,10 +7,11 @@
   position: relative;
   z-index: 0;
   background-color: transparent;
-  --lg-solid: #f0f2fa;
-  --lg-tint: white;
-  --lg-ink: #101827;
-  --lg-focus: #2b56c3;
+  /* Theme values come from the nearest themed ancestor (see below), so nested scopes work. */
+  --lg-solid: var(--lg-theme-solid, #f0f2fa);
+  --lg-tint: var(--lg-theme-tint, white);
+  --lg-ink: var(--lg-theme-ink, #101827);
+  --lg-focus: var(--lg-theme-focus, #2b56c3);
   color: var(--lg-ink);
 }
 .lg-layer, .lg-highlight {
@@ -84,12 +85,13 @@
   -webkit-mask-image: var(--lg-progressive-mask); mask-image: var(--lg-progressive-mask);
 }
 @media (prefers-color-scheme: dark) {
-  .lg-host { --lg-solid: #202536; --lg-tint: #1d2642; --lg-ink: #f5f7ff; --lg-focus: #aac2ff; }
+  :where(:root) { --lg-theme-solid: #202536; --lg-theme-tint: #1d2642; --lg-theme-ink: #f5f7ff; --lg-theme-focus: #aac2ff; }
 }
-/* App-controlled theme (<html data-theme="dark|light">) wins over the system preference.
-   Same specificity as the rules above, so source order decides and forced colors below still win. */
-:where([data-theme="dark"]) .lg-host { --lg-solid: #202536; --lg-tint: #1d2642; --lg-ink: #f5f7ff; --lg-focus: #aac2ff; }
-:where([data-theme="light"]) .lg-host { --lg-solid: #f0f2fa; --lg-tint: white; --lg-ink: #101827; --lg-focus: #2b56c3; }
+/* App-controlled theme (data-theme="dark|light" on <html> or any container) wins over the system
+   preference. The values are inherited, so the nearest scope wins: a light card inside a dark page works.
+   Forced colors below still win, because they set the host variables directly. */
+:where([data-theme="dark"]) { --lg-theme-solid: #202536; --lg-theme-tint: #1d2642; --lg-theme-ink: #f5f7ff; --lg-theme-focus: #aac2ff; }
+:where([data-theme="light"]) { --lg-theme-solid: #f0f2fa; --lg-theme-tint: white; --lg-theme-ink: #101827; --lg-theme-focus: #2b56c3; }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
   .lg-layer[data-lg-mode] {
     background-color: var(--lg-solid);

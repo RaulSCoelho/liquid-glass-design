@@ -7,7 +7,8 @@ Tudo aqui é **composição** sobre `mountGlass`. Nenhum componente tem óptica 
 - **Um único rAF compartilhado** (`tick`) para todas as animações; para sozinho quando nada se move (`motionStats().running === false`).
 - **Mola amortecida em forma fechada** (`springStep`): sub, crítico e superamortecido, exata para qualquer `dt`. Independe de frame rate (30/60/120/144 Hz chegam ao mesmo estado; teste unitário). `dt` limitado a 64 ms após abas ocultas.
 - `animate(initial, { spring, precision, onFrame, onRest })` → `{ to(next, { velocity, immediate }), jump, setSpring, stop, values, velocities }`. Presets: `springs.snappy | smooth | bouncy | gentle`.
-- `stretch(vx, vy)`: deformação por velocidade com área preservada nos eixos e saturação `tanh` (máximo 18%).
+- `stretch(vx, vy)`: deformação por velocidade com área preservada em qualquer direção e saturação `tanh` (máximo 18%).
+- `onMotionFrame(callback)`: roda depois de cada frame em que uma animação escreveu estilos; components.mjs registra `syncScenes` nele para as cenas acompanharem hosts movidos ou escalados.
 - `pressable(el)`: press, release e seguimento do ponteiro via propriedades individuais `scale`/`translate`, sem tocar no `transform` do autor.
 - **Movimento reduzido**: `reducedMotion()`; componentes saltam ao estado final.
 
@@ -16,14 +17,14 @@ Tudo aqui é **composição** sobre `mountGlass`. Nenhum componente tem óptica 
 | Função | Host e semântica | Comportamento |
 |---|---|---|
 | `glassButton(host)` | `button` nativo | press/stretch; respeita `disabled`/`aria-disabled` |
-| `glassTabs(list, { items, onChange, echo, echoStrength })` | `role=tablist`/`tab`, `radiogroup`/`radio` ou `nav` com links (`aria-current`) | Active Indicator + Hover Echo; teclado com setas (RTL), Home/End |
-| `glassSwitch(input)` | `label > input[type=checkbox][role=switch]` | estado no input nativo; thumb de vidro elástico |
+| `glassTabs(list, { items, onChange, echo, echoStrength, follow, draggable })` | `role=tablist`/`tab`, `radiogroup`/`radio`, botões com `aria-pressed` ou `nav` com links (`aria-current`) | Active Indicator + Hover Echo; teclado com setas (RTL), Home/End; indicador arrastável (solto escolhe o mais próximo). `follow: true`: a biblioteca é dona da seleção, das teclas e do ARIA; o vidro só lê `aria-selected`/`aria-checked`/`aria-pressed`/`aria-current` e escolhe clicando no item |
+| `glassSwitch(input)` | `label > input[type=checkbox][role=switch]` | estado no input nativo; thumb de vidro elástico e `dynamic`; thumb arrastável: soltar além do meio define o estado e o clique da soltura é descartado |
 | `glassSlider(input)` | wrapper > `input[type=range]`; `aria-orientation=vertical` | thumb de vidro segue o valor; teclado e foco nativos |
-| `glassDraggable(host, { bounds, onMove })` | qualquer host focável | inércia `exp(-4.5·dt)`, elástico nas bordas, mola de volta, setas movem |
+| `glassDraggable(host, { bounds, onMove })` | qualquer host focável | inércia `exp(-4.5·dt)`, elástico nas bordas, mola de volta, setas movem; a velocidade decai com o ponteiro parado |
 | `glassGroup(container, { members, smoothness })` | membros independentes (botões, links) | uma superfície de união suave sob os membros |
 | `glassMorph(host)` | qualquer host | mola em x, y, largura, altura e raio; contorno e óptica coerentes |
 
-Layout desses comportamentos fica em `components.css` (opcional). Toda receita dos 27 componentes pedidos está em `assets/vanilla/components.html`, cada uma em uma linha de montagem.
+Layout desses comportamentos fica em `components.css` (opcional; num projeto com sistema de estilos, reescreva-o nele, ver [Integração](integracao.md#adaptar-ao-projeto)). Toda receita dos 27 componentes pedidos está em `assets/vanilla/components.html`, cada uma em uma linha de montagem.
 
 ## Tabs e segmented control: dois estados visuais
 
@@ -59,6 +60,6 @@ const group = glassGroup(container, { members: ':scope > button', smoothness: 18
 
 1. Semântica nativa primeiro; o vidro é um decorador (`aria-hidden`).
 2. Estado no elemento nativo; o visual lê o estado, nunca o contrário.
-3. Animação pelo `motion.mjs` (um rAF), nunca um rAF por componente.
-4. Mudança de tamanho → `elastic`; mudança de forma contínua → `dynamic` ou grupo; mudança de cor → `color`.
+3. Animação pela biblioteca do projeto ou pelo `motion.mjs` (um rAF), nunca um rAF por componente; movimento por JS fora do motion.mjs chama `syncScenes()` no frame.
+4. Mudança de tamanho → `elastic`; abaixo de 2 cantos + faixa (thumbs e indicadores pequenos) o nine-slice não se aplica, então some `dynamic` para não piscar em blur; mudança de forma contínua → `dynamic` ou grupo; mudança de cor → `color`.
 5. Teste teclado, foco visível, toque sem hover, RTL, movimento e transparência reduzidos.

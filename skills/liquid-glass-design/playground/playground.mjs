@@ -1,8 +1,8 @@
 // Playground and editor: a development tool built only on the public engine API.
 // It owns no optics; every surface here is a plain mountGlass / component instance, so what
 // it shows is what applications get. Nothing in this folder is imported by the runtime.
-import { mountGlass, materials, glassStats, gpuStats, configureGlass } from '../assets/vanilla/liquid-glass.mjs';
-import { glassTabs, glassGroup, glassMorph } from '../assets/vanilla/components.mjs';
+import { mountGlass, materials, glassStats, gpuStats, configureGlass, syncScenes } from '../assets/vanilla/liquid-glass.mjs';
+import { glassTabs, glassGroup, glassMorph, glassSwitch } from '../assets/vanilla/components.mjs';
 import { motionStats, springs } from '../assets/vanilla/motion.mjs';
 
 const $ = id => document.getElementById(id);
@@ -10,6 +10,8 @@ const form = $('controls');
 const MATERIAL_KEYS = ['profile', 'refraction', 'index', 'thickness', 'relief', 'bezel', 'zoom', 'specular', 'lightAngle',
   'saturation', 'blur', 'tintOpacity', 'dispersion', 'fresnel', 'brightness', 'contrast'];
 const CUSTOM_PATH = { type: 'path', fillRule: 'evenodd', d: 'M .04 .15 Q .05 0 .48 .08 L .9 .02 Q 1 0 .97 .42 L .78 .57 L .94 .84 Q .91 1 .55 .97 L .15 .93 Q 0 .89 .08 .58 Z M .36 .42 A .12 .15 0 1 0 .6 .42 A .12 .15 0 1 0 .36 .42 Z' };
+// Plates darker than mid-grey get the dark theme scope: ink and tint must contrast with what is under the glass.
+const DARK_PLATES = new Set(['photo', 'illustration', 'canvas', 'video']);
 const value = name => { const field = form.elements[name]; return field.type === 'checkbox' ? field.checked : field.type === 'range' ? Number(field.value) : field.value; };
 
 // Read the form into the structured config that is also the export format.
@@ -27,9 +29,9 @@ function readConfig() {
   const geometry = shape === 'rounded' ? { type: 'rounded', radius: value('radius') } : shape === 'path' ? CUSTOM_PATH : shape;
   return {
     format: 'liquid-glass/config', version: 1,
-    surface: { geometry, material, ...(color && { color, tint: value('tint'), transmit: value('transmit') }),
-      elastic: value('elastic') || undefined, size: { width: value('width'), height: value('height') } },
-    components: { tabs: { echoStrength: value('echo') }, group: { smoothness: value('smoothness') }, motion: { spring: value('spring') } },
+    surface: { geometry, material, ...(color && { color, tint: value('tint'), transmit: value('transmit'), ink: value('ink') }),
+      elastic: value('elastic') || undefined, dynamic: value('dynamic') || undefined, size: { width: value('width'), height: value('height') } },
+    components: { tabs: { echoStrength: value('echo'), draggable: value('draggable'), follow: value('follow') }, group: { smoothness: value('smoothness') }, motion: { spring: value('spring') } },
     scene: { background: value('bg'), backend: value('backend'), verified: value('verified') },
     view: { compare: value('compare') || undefined, theme: value('theme'), count: value('count'), animate: value('animate'), demos: value('demos'), stretch: value('stretch') }
   };
@@ -46,13 +48,13 @@ function writeConfig(config) {
   for (const key of MATERIAL_KEYS) set(key, material[key]);
   const named = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'accent'];
   if (s.color && !named.includes(s.color)) { set('color', 'custom'); set('custom', s.color); } else set('color', s.color ?? '');
-  set('tint', s.tint); set('transmit', s.transmit); set('elastic', s.elastic);
+  set('tint', s.tint); set('transmit', s.transmit); set('ink', s.ink); set('elastic', s.elastic); set('dynamic', s.dynamic);
   const g = s.geometry;
   set('shape', typeof g === 'string' ? g : g?.type === 'rounded' ? 'rounded' : g?.type === 'path' ? 'path' : 'pill');
   if (g?.radius !== undefined) set('radius', g.radius);
   set('width', s.size?.width); set('height', s.size?.height);
   const c = config.components ?? {};
-  set('echo', c.tabs?.echoStrength); set('smoothness', c.group?.smoothness); set('spring', c.motion?.spring);
+  set('echo', c.tabs?.echoStrength); set('draggable', c.tabs?.draggable ?? true); set('follow', c.tabs?.follow); set('smoothness', c.group?.smoothness); set('spring', c.motion?.spring);
   set('bg', config.scene?.background); set('backend', config.scene?.backend); set('verified', config.scene?.verified);
   const v = config.view ?? {};
   set('compare', v.compare ?? ''); set('theme', v.theme); set('count', v.count); set('animate', v.animate); set('demos', v.demos); set('stretch', v.stretch);
@@ -70,8 +72,9 @@ function fillPreset(apply = true) {
 
 // mountGlass options for one pane; 'variant' implements the comparisons.
 function optionsFor(config, source, variant) {
-  const { geometry, material, color, tint, transmit, elastic } = config.surface;
-  const options = { geometry, material: { ...material }, color, tint, transmit, elastic };
+  const { geometry, material, color, tint, transmit, ink, elastic, dynamic } = config.surface;
+  // Live stretch resizes every frame, also below the nine-slice minimum: dynamic keeps optics shown meanwhile.
+  const options = { geometry, material: { ...material }, color, tint, transmit, ink, elastic, dynamic: dynamic || config.view.stretch || undefined };
   const backend = variant?.backend ?? config.scene.backend;
   if (backend !== 'auto') Object.assign(options, { scene: source, backend });
   if (variant?.refraction === 0) options.material.refraction = 0;
@@ -137,12 +140,14 @@ function syncSurfaces(config) {
     pane.surfaces.forEach(s => s.update(options));
     while (pane.surfaces.length < config.view.count) {
       const i = pane.surfaces.length, host = document.createElement('div');
-      host.className = 'g'; host.textContent = config.view.count === 1 ? 'Liquid Glass' : String(i + 1);
+      // Text lives in its own element: rewriting a host's only text node would delete the engine's layers.
+      host.className = 'g'; host.append(document.createElement('span'));
       pane.layer.append(host);
       const surface = mountGlass(host, options); surface.host = host; pane.surfaces.push(surface);
     }
     const single = config.view.count === 1;
     pane.surfaces.forEach((s, i) => {
+      s.host.lastChild.textContent = single ? 'Liquid Glass' : String(i + 1);
       const w = single ? width : Math.max(30, width / 3), h = single ? height : Math.max(30, height / 2);
       s.host.style.width = w + 'px'; s.host.style.height = h + 'px';
       s.host.style.left = single ? '2rem' : 16 + (i % 10) * (w + 10) + 'px';
@@ -156,10 +161,21 @@ function buildDemos(config) {
   const box = document.createElement('div'); box.className = 'demo';
   box.innerHTML = '<div class="tabs" role="tablist" aria-label="Demo"><button role="tab" aria-selected="true">Um</button><button role="tab" aria-selected="false" tabindex="-1">Dois</button><button role="tab" aria-selected="false" tabindex="-1">Três</button></div>'
     + '<div class="fusion"><i style="left:0"></i><i style="left:5rem"></i></div>'
-    + '<div class="morph"><button type="button" aria-expanded="false" aria-label="Morph">＋</button></div>';
+    + '<label>Switch <input type="checkbox" role="switch"></label>'
+    + '<div class="morph"><button type="button" aria-expanded="false" aria-label="Morph"><span aria-hidden="true">＋</span></button></div>';
   panes[0].pane.append(box);
   const { color, material } = config.surface;
-  const tabs = glassTabs(box.querySelector('.tabs'), { echoStrength: config.components.tabs.echoStrength, color, material });
+  const tabList = box.querySelector('.tabs'), tabOptions = config.components.tabs;
+  if (tabOptions.follow) {
+    // Stand-in for a component library: it owns aria-selected, focus and keys; the glass only follows.
+    const items = [...tabList.children];
+    const pick = item => items.forEach(t => { t.setAttribute('aria-selected', String(t === item)); t.tabIndex = t === item ? 0 : -1; });
+    tabList.addEventListener('click', event => { const item = event.target.closest('[role=tab]'); if (item) pick(item); });
+    tabList.addEventListener('keydown', event => { const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]; if (!step) return;
+      const next = items[(items.indexOf(document.activeElement) + step + items.length) % items.length]; pick(next); next.focus(); });
+  }
+  const tabs = glassTabs(tabList, { echoStrength: tabOptions.echoStrength, draggable: tabOptions.draggable, follow: tabOptions.follow, color, material });
+  const toggle = glassSwitch(box.querySelector('[role=switch]'), { color, material });
   const fusionBox = box.querySelector('.fusion');
   const group = glassGroup(fusionBox, { members: ':scope > i', smoothness: config.components.group.smoothness, color, material });
   let t0 = performance.now(), frame = requestAnimationFrame(function move(now) {
@@ -168,7 +184,7 @@ function buildDemos(config) {
   const morph = glassMorph(button, { color, material, spring: springs[config.components.motion.spring] });
   button.onclick = () => { const open = button.getAttribute('aria-expanded') !== 'true'; button.setAttribute('aria-expanded', open);
     morph.to(open ? { width: 240, height: 110, radius: 18, y: button.offsetTop - 66 } : { width: 44, height: 44, radius: 22, y: button.offsetTop + 66 }); };
-  demos.push(() => { cancelAnimationFrame(frame); tabs.destroy(); group.destroy(); morph.destroy(); box.remove(); });
+  demos.push(() => { cancelAnimationFrame(frame); tabs.destroy(); toggle.destroy(); group.destroy(); morph.destroy(); box.remove(); });
 }
 
 // ---------- Update loop ----------
@@ -176,12 +192,15 @@ let structure = '', verified;
 function update() {
   for (const out of form.querySelectorAll('output')) out.value = out.previousElementSibling.value;
   const config = readConfig();
-  document.documentElement.dataset.theme = config.view.theme;
+  const theme = config.view.theme;
+  // Auto leaves the page unscoped: each pane is the nearest (and only) theme scope above its glass.
+  if (theme === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
   // The app's statement that this engine renders backdrop url() filters (Blink); WebKit/Gecko: off.
   if (verified !== config.scene.verified) { verified = config.scene.verified; configureGlass({ backdropVerified: verified }); }
   // Background, comparison mode and demo settings rebuild; everything else is a live option change.
   const key = JSON.stringify([config.scene.background, config.view.compare, config.view.demos, config.components]);
   if (key !== structure) { structure = key; buildStage(config); } else syncSurfaces(config);
+  for (const { pane } of panes) pane.dataset.theme = theme !== 'auto' ? theme : DARK_PLATES.has(config.scene.background) ? 'dark' : 'light';
 }
 form.addEventListener('input', update);
 $('defaults').onclick = () => fillPreset();
@@ -198,6 +217,8 @@ requestAnimationFrame(function loop(now) {
     if (animateOn) s.host.style.left = s.base.left + 24 * Math.sin(phase) + 'px';
     if (stretchOn) s.host.style.width = s.base.w * (1 + 0.25 * Math.sin(phase * 1.7)) + 'px';
   });
+  // JS-driven motion: scene backends (SVG Scene, WebGL2) re-align in the same frame.
+  if (animateOn || stretchOn) syncScenes();
   requestAnimationFrame(loop);
 });
 

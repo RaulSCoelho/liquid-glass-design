@@ -253,6 +253,37 @@ function requestSceneSync() {
   sceneFrame=requestAnimationFrame(()=>{sceneFrame=0;syncScenes();});
 }
 
+// CSS-driven motion (a component library's transitions or keyframes) moves scene hosts without a JS
+// frame callback: while a geometric transition or animation runs on a scene host, its source or an
+// ancestor of either, scenes re-align every frame. JS-driven motion calls syncScenes() itself.
+const cssMotion=new Map();
+let cssFrame=0, cssWatching=false;
+function cssMotionLoop() {
+  cssFrame=0;
+  syncScenes();
+  for(const target of cssMotion.keys())if(!target.isConnected)cssMotion.delete(target);
+  if(cssMotion.size&&scenes.size)cssFrame=requestAnimationFrame(cssMotionLoop);
+}
+function watchCssMotion() {
+  if(cssWatching||typeof document==='undefined')return;
+  cssWatching=true;
+  const moves=event=>!/color|opacity|shadow|outline|filter/.test(event.propertyName??'')
+    &&[...scenes].some(scene=>event.target.contains?.(scene.node)||event.target.contains?.(scene.source));
+  const start=event=>{
+    if(!scenes.size||!moves(event))return;
+    cssMotion.set(event.target,(cssMotion.get(event.target)??0)+1);
+    if(!cssFrame)cssFrame=requestAnimationFrame(cssMotionLoop);
+  };
+  const end=event=>{
+    if(!cssMotion.has(event.target))return;
+    const left=cssMotion.get(event.target)-1;
+    if(left>0)cssMotion.set(event.target,left);else cssMotion.delete(event.target);
+    requestSceneSync();
+  };
+  for(const type of ['transitionrun','animationstart'])document.addEventListener(type,start,true);
+  for(const type of ['transitionend','transitioncancel','animationend','animationcancel'])document.addEventListener(type,end,true);
+}
+
 // Scene paint helpers. WebKit sizes objectBoundingBox from overflowing descendants, so the
 // filtered square paints the source as its own background instead of holding a larger copy.
 const splitLayers=list=>{
@@ -275,15 +306,17 @@ function offsetParts(token) {
   return {percent,px};
 }
 // Background layers that reproduce the source's painting at (x,y,w,h) inside a square of side.
-function scenePaint(source,computed,x,y,w,h,side) {
+function scenePaint(source,computed,x,y,w,h,side,scaleX=1,scaleY=1) {
   if(source.localName==='img'){
-    const nw=source.naturalWidth, nh=source.naturalHeight, fit=computed.objectFit;
-    let k=fit==='contain'||fit==='scale-down'?Math.min(w/nw,h/nh):fit==='cover'?Math.max(w/nw,h/nh):1;
+    // object-fit resolves in the source's own (screen) box, then maps into the layer's local units:
+    // under an anisotropic host scale the local box has another aspect ratio and cover would pick the wrong axis.
+    const nw=source.naturalWidth, nh=source.naturalHeight, fit=computed.objectFit, W=w*scaleX, H=h*scaleY;
+    let k=fit==='contain'||fit==='scale-down'?Math.min(W/nw,H/nh):fit==='cover'?Math.max(W/nw,H/nh):1;
     if(fit==='scale-down')k=Math.min(1,k);
-    const [cw,ch]=fit==='fill'||!nw||!nh?[w,h]:[nw*k,nh*k];
+    const [cw,ch]=fit==='fill'||!nw||!nh?[W,H]:[nw*k,nh*k];
     const [px,py]=computed.objectPosition.split(/\s+(?![^(]*\))/).map(offsetParts);
-    return {image:'url("'+(source.currentSrc||source.src)+'")',repeat:'no-repeat',size:cw+'px '+ch+'px',
-      position:(x+px.percent/100*(w-cw)+px.px)+'px '+(y+py.percent/100*(h-ch)+py.px)+'px'};
+    return {image:'url("'+(source.currentSrc||source.src)+'")',repeat:'no-repeat',size:cw/scaleX+'px '+ch/scaleY+'px',
+      position:(x+(px.percent/100*(W-cw)+px.px)/scaleX)+'px '+(y+(py.percent/100*(H-ch)+py.px)/scaleY)+'px'};
   }
   // shortcut: borders, background-origin/clip and cover/contain of url() layers resolve against
   // the source box only approximately; extend when a CSS-painted source needs them.
@@ -455,11 +488,12 @@ export function mountGlass(host,options={}) {
   }
 
   // Clip, border radius or coverage mask for the decorator, from the shape being shown.
-  function applyClip(source,maskUrl) {
+  function applyClip(source,maskUrl,shaded=false) {
     const nextClip=acquireClip(scope,source);
     // A union without its coverage mask (offscreen, reduced transparency, forced colours)
     // clips to the plain union of its boxes instead of painting the whole host rectangle.
-    const hardUnion=source.mask&&!maskUrl&&source.analytic?.union;
+    // The GPU shader already covers the smooth union: a hard clip there would cut its bridges.
+    const hardUnion=!shaded&&source.mask&&!maskUrl&&source.analytic?.union;
     style(layer,'clip-path',hardUnion?unionClip(hardUnion):nextClip?.url??'none');
     style(layer,'border-radius',source.radiusCss??'0');
     releaseClip(scope,clip);
@@ -570,15 +604,16 @@ export function mountGlass(host,options={}) {
           return ()=>{
             const dx=(s.left-l.left)/scaleX+scene.pad, dy=(s.top-l.top)/scaleY+scene.pad;
             const w=s.width/scaleX, h=s.height/scaleY;
-            const key=[dx,dy,w,h,scene.side].map(v=>v.toFixed(2)).join();
+            const key=[dx,dy,w,h,scene.side,scaleX,scaleY].map(v=>v.toFixed(3)).join();
             if(key===scene.key)return;
             scene.key=key;
-            const p=scenePaint(scene.source,paint,dx,dy,w,h,scene.side);
+            const p=scenePaint(scene.source,paint,dx,dy,w,h,scene.side,scaleX,scaleY);
             style(node,'background-image',p.image);style(node,'background-repeat',p.repeat);
             style(node,'background-size',p.size);style(node,'background-position',p.position);
           };
         }};
       scenes.add(scene);
+      watchCssMotion();
       // object-fit needs the natural size: re-place once an undecoded image arrives.
       if(source.localName==='img'&&!source.naturalWidth){
         const owner=scene;
@@ -615,13 +650,13 @@ export function mountGlass(host,options={}) {
     if(!gpuSurface){
       gpuSurface=gpu.attachGpuSurface(layer,highlight);
       if(!gpuSurface){fallback();return;}
-      gpuEntry={source,measure(){
+      gpuEntry={source,node:layer,measure(){
         if(!gpuSurface||!layer.isConnected)return null;
         const s=source.getBoundingClientRect(), l=layer.getBoundingClientRect();
         const sx=l.width/(layer.offsetWidth||1)||1, sy=l.height/(layer.offsetHeight||1)||1;
         return ()=>gpuSurface?.align({width:s.width/sx,height:s.height/sy},(l.left-s.left)/sx,(l.top-s.top)/sy);
       }};
-      scenes.add(gpuEntry);
+      scenes.add(gpuEntry);watchCssMotion();
       gpuEntry.measure()?.();
     }else requestSceneSync();
     const bezel=Math.min(material.bezel,Math.min(width,height)/2);
@@ -630,7 +665,7 @@ export function mountGlass(host,options={}) {
     gpuSurface.update({width,height,dpr:environment.dpr,...gpuShapes(shape,width,height),material,bezel,source,live:o.live,
       glaze:color&&colorRgb?[...colorRgb,Number.isFinite(o.tint)?o.tint:0.5]:[...tint,material.tintOpacity],
       transmit:color&&colorRgb?colorRgb.map(c=>1+(c-1)*strength):[1,1,1]});
-    applyClip(shape);
+    applyClip(shape,undefined,true);
     setMode('webgl');
     resolvedMaterial=material;
   }
