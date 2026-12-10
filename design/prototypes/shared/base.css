@@ -1,0 +1,20 @@
+/* Shared prototype base: brand fonts (Geist, SIL OFL) and brand colours. Each direction owns everything else. */
+@font-face { font-family: "Geist"; src: url("./fonts/geist-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("./fonts/geist-mono-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --ink: #0E1116; --paper: #F6F6F3; --ray: #FF5B24; --ray-deep: #C43D0C;
+  --sans: "Geist", ui-sans-serif, system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  /* The engine's primary token follows the brand instead of its default blue. */
+  --lg-color-primary: var(--ray);
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; font-family: var(--sans); font-optical-sizing: auto; -webkit-font-smoothing: antialiased; }
+img, svg { display: block; max-width: 100%; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--ray); outline-offset: 3px; }
+::selection { background: var(--ray); color: var(--ink); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.proto-note { font: 12px/1.4 var(--mono); padding: 8px 16px; background: var(--ink); color: var(--paper); }
+.proto-note a { color: inherit; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }

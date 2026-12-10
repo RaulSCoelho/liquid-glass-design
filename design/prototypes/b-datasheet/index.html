@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction B · Datasheet — Liquid Glass Design (prototype)</title>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  /* World: an optical-component datasheet. White drafting paper, a ray diagram, a parameter column, figure numbers.
+     Glass appears as the slab in Figure 1 and as the controls that tune it. Precise, technical, no ornament. */
+  :root { --bg: #FFFFFF; --fg: var(--ink); --muted: #5A606A; --line: #DADBDD; --panel: #F6F6F3; color-scheme: light; }
+  :root[data-theme="dark"] { --bg: #0E1116; --fg: #F2F2EF; --muted: #9EA3AB; --line: #262A31; --panel: #151920; color-scheme: dark; }
+  body { background: var(--bg); color: var(--fg); }
+  a { color: inherit; text-underline-offset: 3px; }
+  .sheet { width: min(1320px, 100% - 40px); margin-inline: auto; }
+
+  header.site { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 28px; height: 64px; background: color-mix(in srgb, var(--bg) 92%, transparent); border-bottom: 1px solid var(--line); }
+  header.site img { height: 24px; width: auto; }
+  header.site nav { display: flex; padding: 4px; border-radius: 999px; }
+  header.site nav a { padding: 7px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 500; }
+  header.site .right { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .doc-id { font: 12px var(--mono); color: var(--muted); }
+  .icon-btn { width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: transparent; display: grid; place-items: center; cursor: pointer; }
+  .icon-btn svg { width: 17px; height: 17px; }
+
+  /* Title block: a datasheet head, not a hero. */
+  .head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 40px; align-items: end; padding: 56px 0 28px; border-bottom: 2px solid var(--fg); }
+  .head h1 { margin: 0; font-size: clamp(2.6rem, 6vw, 5.5rem); line-height: .95; letter-spacing: -0.035em; font-weight: 640; }
+  .head p { margin: 18px 0 0; max-width: 56ch; font-size: 1.125rem; line-height: 1.55; color: var(--muted); }
+  .head p b { color: var(--fg); font-weight: 600; }
+  .cmd { display: flex; align-items: stretch; border: 1px solid var(--fg); border-radius: 10px; overflow: hidden; min-width: 0; }
+  .cmd code { padding: 14px 16px; font: 14px var(--mono); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cmd button { border: 0; border-left: 1px solid var(--fg); background: var(--fg); color: var(--bg); padding: 0 18px; font-weight: 600; cursor: pointer; }
+  .cmd-wrap small { display: block; margin-top: 8px; font: 12px var(--mono); color: var(--muted); }
+
+  /* Figure 1 + parameter column */
+  .fig1 { display: grid; grid-template-columns: minmax(0, 1fr) 320px; border-bottom: 1px solid var(--line); }
+  .figure { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-right: 1px solid var(--line); }
+  .figure .field { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  :root[data-theme="dark"] .figure .field { filter: invert(1) hue-rotate(180deg); }
+  .slab { position: absolute; left: 22%; top: 30%; width: 56%; height: 36%; border-radius: 28px; }
+  .fig-label { position: absolute; left: 14px; bottom: 12px; font: 12px var(--mono); background: var(--bg); padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; }
+  .params { padding: 24px; display: grid; align-content: start; gap: 22px; }
+  .params h2 { font: 600 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; margin: 0; color: var(--muted); }
+  .param { display: grid; gap: 10px; }
+  .param .row { display: flex; justify-content: space-between; font-size: 14px; }
+  .param output { font: 14px var(--mono); font-variant-numeric: tabular-nums; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+  .seg label { flex: 1; text-align: center; padding: 7px 0; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .params .note { font-size: 12px; line-height: 1.5; color: var(--muted); margin: 0; }
+
+  /* Spec table */
+  .block { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; padding: 56px 0; border-bottom: 1px solid var(--line); }
+  .block > h2 { margin: 0; font-size: 1.375rem; letter-spacing: -0.02em; font-weight: 600; line-height: 1.2; }
+  .block > h2 small { display: block; margin-top: 8px; font: 12px var(--mono); color: var(--muted); font-weight: 400; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 11px 14px 11px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  thead th { font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--fg); }
+  td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tag { display: inline-block; font: 12px var(--mono); padding: 2px 7px; border-radius: 4px; border: 1px solid var(--line); }
+  .tag.ok { border-color: var(--fg); }
+
+  /* Component index: dense list, not cards. */
+  .index { columns: 3 220px; column-gap: 32px; margin: 0; padding: 0; list-style: none; }
+  .index li { break-inside: avoid; display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .index li span { font: 12px var(--mono); color: var(--muted); }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .steps b { display: block; font-weight: 600; margin-bottom: 6px; }
+  .steps span { color: var(--muted); line-height: 1.55; font-size: 15px; }
+  footer { padding: 28px 0 56px; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; font: 12px var(--mono); color: var(--muted); }
+
+  @media (max-width: 960px) {
+    header.site nav, .doc-id { display: none; }
+    .head { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 36px; }
+    .fig1 { grid-template-columns: minmax(0, 1fr); }
+    .figure { border-right: 0; aspect-ratio: 4 / 3; }
+    .slab { left: 10%; width: 80%; }
+    .block { grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 40px 0; }
+    .steps { grid-template-columns: minmax(0, 1fr); }
+    .table-scroll { overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<div class="proto-note">Prototype · Direction B “Datasheet” · glass rendered by the skill’s engine · <span data-mode-report>measuring backends…</span> · <a href="?fallback">compare fallback</a></div>
+<header class="site"><div class="sheet" style="display:flex;align-items:center;gap:28px">
+  <a href="#"><img src="/design/brand/kit/svg/horizontal-color.svg" alt="Liquid Glass Design" data-logo></a>
+  <nav aria-label="Main" id="nav"><a href="#" aria-current="page">Overview</a><a href="#">Components</a><a href="#">Playground</a><a href="#">Docs</a><a href="#perf">Performance</a></nav>
+  <div class="right"><span class="doc-id">LGD · v1.0.0 · MIT</span>
+    <button class="icon-btn" type="button" data-theme-toggle aria-label="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+    <a class="icon-btn" href="https://github.com/RaulSCoelho/liquid-glass-design" aria-label="GitHub repository"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a>
+  </div>
+</div></header>
+
+<main class="sheet">
+  <section class="head" aria-labelledby="title">
+    <div>
+      <h1 id="title">Refractive glass<br>for the web.</h1>
+      <p><b>An agent skill.</b> Install it once and your AI coding agent builds Liquid Glass interfaces with a real optics engine: Snell’s-law displacement, specular rims and an accessible fallback.</p>
+    </div>
+    <div class="cmd-wrap">
+      <div class="cmd"><code id="cmd">npx skills add RaulSCoelho/liquid-glass-design</code><button type="button" data-copy="#cmd">Copy</button></div>
+      <small>Works with agents that read Agent Skills · <a href="#">What is a skill?</a></small>
+    </div>
+  </section>
+
+  <section class="fig1" aria-label="Figure 1: a glass slab over a ray field">
+    <figure class="figure" style="margin:0">
+      <img class="field" id="field" src="../shared/rays.svg" alt="">
+      <div class="slab" id="slab" role="img" aria-label="Glass slab bending the ray field behind it"></div>
+      <figcaption class="fig-label">Fig. 1 — slab over a 60° ray field, live</figcaption>
+    </figure>
+    <form class="params" aria-label="Slab parameters" onsubmit="return false">
+      <h2>Parameters</h2>
+      <div class="param"><div class="row"><span id="mat-l">Material</span></div>
+        <div class="seg" role="radiogroup" aria-labelledby="mat-l" id="mat">
+          <label role="radio" aria-checked="true"><input type="radio" name="m" value="clear" checked>clear</label>
+          <label role="radio" aria-checked="false"><input type="radio" name="m" value="lens">lens</label>
+          <label role="radio" aria-checked="false"><input type="radio" name="m" value="frost">frost</label>
+        </div></div>
+      <div class="param"><div class="row"><label for="ri">Refraction</label><output for="ri" id="ri-o">1.00</output></div><span><input id="ri" type="range" min="0" max="2" step="0.05" value="1" aria-label="Refraction"></span></div>
+      <div class="param"><div class="row"><label for="bz">Bezel</label><output for="bz" id="bz-o">18 px</output></div><span><input id="bz" type="range" min="4" max="40" step="1" value="18" aria-label="Bezel"></span></div>
+      <p class="note">Every control writes to the same <code>mountGlass</code> controller with <code>update()</code>. The full set lives in the Playground.</p>
+    </form>
+  </section>
+
+  <section class="block" id="perf" aria-labelledby="perf-t">
+    <h2 id="perf-t">Measured cost<small>Table 1 · medians of 3 rounds</small></h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Surfaces</th><th scope="col">Cold mount</th><th scope="col">Warm remount</th><th scope="col">Light change</th><th scope="col">Thickness change</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="n">35.6 ms</td><td class="n">12.5 ms</td><td class="n">29.2 ms</td><td class="n">20.9 ms</td></tr>
+        <tr><td>10</td><td class="n">96.8 ms</td><td class="n">12.2 ms</td><td class="n">77.0 ms</td><td class="n">50.0 ms</td></tr>
+        <tr><td>100</td><td class="n">431.8 ms</td><td class="n">87.2 ms</td><td class="n">350.9 ms</td><td class="n">337.5 ms</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="block" aria-labelledby="sup-t">
+    <h2 id="sup-t">Rendering paths<small>Table 2 · chosen automatically</small></h2>
+    <div class="table-scroll"><table>
+      <thead><tr><th scope="col">Backend</th><th scope="col">Source pixels</th><th scope="col">Validated in</th></tr></thead>
+      <tbody>
+        <tr><td>SVG Backdrop</td><td>Live page behind the glass</td><td><span class="tag ok">Chromium</span></td></tr>
+        <tr><td>SVG Scene</td><td>A known image or CSS-painted element</td><td><span class="tag ok">Chromium</span> <span class="tag ok">WebKit (Playwright)</span></td></tr>
+        <tr><td>WebGL2</td><td>Image, canvas or video</td><td><span class="tag ok">Chromium</span> <span class="tag ok">WebKit (Playwright)</span></td></tr>
+        <tr><td>Fallback</td><td>Blurred or solid backdrop</td><td>Every browser; reduced transparency; forced colors</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="block" aria-labelledby="idx-t">
+    <h2 id="idx-t">Components<small>27 recipes</small></h2>
+    <ul class="index">
+      <li>Button<span>pill</span></li><li>Icon button<span>circle</span></li><li>Card<span>rounded</span></li><li>Panel<span>frost</span></li>
+      <li>Slider<span>h · v</span></li><li>Switch<span>lip</span></li><li>Tabs<span>indicator · echo</span></li><li>Segmented control<span>radio</span></li>
+      <li>Navbar<span>indicator · echo</span></li><li>Sidebar<span>frost</span></li><li>Toolbar<span>pill</span></li><li>Menubar<span>pill</span></li>
+      <li>Dropdown<span>popover</span></li><li>Popover<span>frost</span></li><li>Tooltip<span>frost</span></li><li>Modal<span>dialog</span></li>
+      <li>Toast<span>color</span></li><li>Dock<span>group</span></li><li>Input<span>rounded</span></li><li>Search<span>pill</span></li>
+      <li>Badge<span>color</span></li><li>Lens<span>lens</span></li><li>Draggable<span>spring</span></li><li>Morph<span>spring</span></li>
+      <li>Fusion<span>union</span></li><li>Custom shape<span>path</span></li><li>Dynamic size<span>nine-slice</span></li>
+    </ul>
+  </section>
+
+  <section class="block" aria-labelledby="how-t">
+    <h2 id="how-t">How it works<small>with your agent</small></h2>
+    <ol class="steps">
+      <li><b>Install</b><span>The command copies the skill into your agent’s skills folder.</span></li>
+      <li><b>Ask</b><span>“Make the toolbar Liquid Glass.” The agent follows the skill’s contract and mounts the shared engine.</span></li>
+      <li><b>Verify</b><span>Pixel checks and benchmarks ship with the skill, so results are measured, not assumed.</span></li>
+    </ol>
+  </section>
+</main>
+<footer class="sheet"><span>Liquid Glass Design · MIT</span><span>Measured on Windows, Chrome 158 headless, Radeon RX 7600. Firefox and physical Safari not yet validated.</span></footer>
+
+<script type="module">
+  import { mountGlass, glassTabs, wireCopy, wireTheme, reportModes } from '../shared/proto.mjs';
+  import { glassSlider } from '/skills/liquid-glass-design/assets/vanilla/components.mjs';
+  wireCopy(); wireTheme();
+  const logo = document.querySelector('[data-logo]');
+  new MutationObserver(() => { logo.src = `/design/brand/kit/svg/horizontal-color${document.documentElement.dataset.theme === 'dark' ? '-reversed' : ''}.svg`; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const field = document.getElementById('field');
+  const slab = mountGlass(document.getElementById('slab'), { scene: field, geometry: { type: 'rounded', radius: 28 } });
+  const nav = glassTabs(document.getElementById('nav'), { items: ':scope > a', color: 'primary' });
+  glassTabs(document.getElementById('mat'), { items: ':scope > label', color: 'primary', onChange: (i) => {
+    const input = document.querySelectorAll('#mat input')[i]; input.checked = true; slab.update({ material: input.value });
+  } });
+  const ri = document.getElementById('ri'), bz = document.getElementById('bz');
+  glassSlider(ri); glassSlider(bz);
+  ri.addEventListener('input', () => { document.getElementById('ri-o').value = Number(ri.value).toFixed(2); slab.update({ refraction: Number(ri.value) }); });
+  bz.addEventListener('input', () => { document.getElementById('bz-o').value = `${bz.value} px`; slab.update({ bezel: Number(bz.value) }); });
+  reportModes([['fig1', slab], ['nav', nav.surface]]);
+</script>
+</body>
+</html>

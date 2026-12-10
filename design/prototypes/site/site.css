@@ -1,0 +1,72 @@
+/* Approved world (A · Specimen + C's floating bar): a quiet gallery. Stone walls, recessed display cases,
+   museum labels. Glass lives inside the cases and in the floating navigation bar. Prototype only. */
+:root { --wall: #ECEBE7; --wall-2: #E2E0DA; --case: #F6F6F3; --text: var(--ink); --muted: #555B64; --rule: #CFCCC4; --code: #E7E5DF; color-scheme: light; }
+:root[data-theme="dark"] { --wall: #15171B; --wall-2: #1C1F24; --case: #0E1116; --text: #ECEBE7; --muted: #A2A6AD; --rule: #2C3036; --code: #1C1F24; color-scheme: dark; }
+body { background: var(--wall); color: var(--text); }
+a { color: inherit; text-underline-offset: 3px; }
+code, pre { font-family: var(--mono); }
+.wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+main { padding-top: 104px; }
+
+/* Floating bar, centred. */
+.bar { position: fixed; z-index: 20; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px; max-width: calc(100% - 24px); }
+.bar .brand img { height: 22px; width: auto; max-width: none; margin-right: 10px; }
+.bar nav { display: flex; }
+.bar nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.bar .tools { display: flex; gap: 2px; margin-left: 4px; }
+.icon-btn { width: 36px; height: 36px; border-radius: 999px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; color: inherit; }
+.icon-btn svg { width: 18px; height: 18px; }
+.bar .menu-btn { display: none; }
+.menu { position: fixed; inset: 72px 12px auto auto; margin: 0; width: min(280px, calc(100% - 24px)); padding: 8px; border: 0; border-radius: 22px; color: inherit; background: transparent; }
+.menu a { display: block; padding: 12px 16px; border-radius: 14px; text-decoration: none; font-weight: 500; }
+.menu a[aria-current="page"] { background: color-mix(in srgb, var(--ray) 85%, transparent); color: var(--ink); }
+
+/* Buttons, install, labels */
+.btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; font-weight: 500; font-size: 14px; text-decoration: none; cursor: pointer; }
+.btn.primary { background: var(--text); color: var(--wall); }
+.btn.quiet { background: transparent; border: 1px solid var(--rule); }
+.install { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--case); border: 1px solid var(--rule); }
+.install code { font-size: 14px; flex: 1; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+dl.spec { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0; padding: 14px 0; border-block: 1px solid var(--rule); font-size: 14px; }
+dl.spec dt { color: var(--muted); }
+dl.spec dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Cases */
+.case { position: relative; margin: 0; border-radius: 16px; background: var(--case); overflow: hidden; box-shadow: inset 0 2px 0 rgb(0 0 0 / .05), 0 30px 60px -40px rgb(0 0 0 / .45); }
+.case .plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.case .stage { position: absolute; inset: 0; display: grid; place-items: center; }
+.case .tag { position: absolute; left: 14px; bottom: 12px; font: 12px/1.3 var(--mono); color: var(--muted); background: var(--case); padding: 4px 8px; border-radius: 6px; }
+
+/* Rooms (page sections) and page heads */
+.room { padding: 80px 0; border-top: 1px solid var(--rule); }
+.room h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); letter-spacing: -0.025em; line-height: 1.1; font-weight: 600; margin: 0 0 12px; }
+.intro { color: var(--muted); max-width: 62ch; line-height: 1.6; margin: 0 0 36px; }
+.page-head { padding: 24px 0 48px; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
+.page-head h1 { font-size: clamp(2.4rem, 4.6vw, 4rem); line-height: 1; letter-spacing: -0.03em; font-weight: 600; margin: 0; text-wrap: balance; }
+.page-head p { margin: 0; color: var(--muted); line-height: 1.6; font-size: 1.0625rem; }
+
+/* Tables */
+.table-scroll { overflow-x: auto; }
+table.report { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.report th, table.report td { text-align: left; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.report thead th { color: var(--muted); font-weight: 500; }
+table.report td.n, table.report th.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.note { color: var(--muted); font-size: 13px; line-height: 1.55; margin-top: 16px; max-width: 80ch; }
+
+/* Code blocks */
+pre.code { margin: 0; padding: 16px 18px; border-radius: 12px; background: var(--code); font-size: 13px; line-height: 1.6; overflow-x: auto; }
+:not(pre) > code { font-size: .9em; background: var(--code); padding: 1px 5px; border-radius: 5px; }
+
+footer.site { margin-top: 40px; padding: 40px 0 72px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+footer.site nav { display: flex; gap: 18px; flex-wrap: wrap; }
+.proto-note { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; }
+
+@media (max-width: 900px) {
+  .wrap { width: min(1240px, 100% - 32px); }
+  main { padding-top: 88px; }
+  .bar { left: 12px; right: 12px; translate: none; justify-content: space-between; }
+  .bar nav { display: none; }
+  .bar .menu-btn { display: grid; }
+  .page-head { grid-template-columns: minmax(0, 1fr); gap: 16px; padding-bottom: 32px; }
+  .room { padding: 56px 0; }
+}

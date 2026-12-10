@@ -1,0 +1,35 @@
+{
+  "brand": "Liquid Glass Design",
+  "tagline": "Refraction for the web, as an agent skill",
+  "brief": "An open-source agent skill that lets developers, designers and AI-assisted teams build refractive Liquid Glass interfaces on the web with one shared engine. The identity must feel precise, technical and light, and must not look like a droplet, an orb or a chip.",
+  "adjectives": ["precise", "transparent", "technical", "light", "fluid"],
+  "criteria": "Success: an original, ownable silhouette that explains refraction without effects; works flat, in one colour, light and dark, and at 16 px.",
+  "industry": "software",
+  "nav": ["Components", "Playground", "Docs"],
+  "brand_color": "#0E1116",
+  "greyscale": false,
+  "designer": "Liquid Glass Design",
+  "round": 2,
+  "concepts": [
+    {
+      "name": "Snell",
+      "symbol": "svg/symbol-color.svg",
+      "lockup": "svg/horizontal-color.svg",
+      "symbol_on_tile": "svg/symbol-color-reversed.svg",
+      "lockup_on_dark": "svg/horizontal-color-reversed.svg",
+      "tile_color": "#0E1116",
+      "idea": "A ray meets the pane at 60°, refracts to about 35° inside (n = 1.5) and leaves parallel but shifted.",
+      "rationale": [
+        "Draws the engine's real optics: Snell's law, not a blur",
+        "Figure-ground swap: ink outside the pane, light inside it",
+        "Flat, one-colour, with a small-size cut for 16–32 px"
+      ]
+    }
+  ],
+  "recommendation": "Snell — approved direction, refined into the full kit.",
+  "next_steps": [
+    "Use the kit in the website directions",
+    "Professional trademark search before launch",
+    "Animated optical version later, built with the engine"
+  ]
+}

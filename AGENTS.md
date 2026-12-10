@@ -46,7 +46,7 @@ The skill keeps its own validation runners in `skills/liquid-glass-design/script
 ## Skill boundary
 
 - Website work never edits files under `skills/`. The skill, its source files and its distributed assets change only when a task is explicitly about the skill.
-- The website renders glass only through the shared engine in `skills/liquid-glass-design/assets/vanilla/`, imported in place. Do not copy, fork or re-implement its optics, materials, motion or fallback in website code, and do not add dependencies to the skill.
+- The website owns its glass implementation in `src/lib/liquid-glass/` (entry `src/lib/glass.ts`), generated from the skill's guidance and adapted to this stack: TypeScript, Tailwind utilities on the decorators it creates, and one technically necessary optics stylesheet (`src/app/glass.css`). Website code never imports from `skills/`. Do not add dependencies to the skill.
 - The skill's playground is a development tool: serve or link it as-is; never import it into product components.
 - Follow the skill's contract when rendering glass: start in the shared fallback, promote optical rendering only after real-pixel verification, keep content outside the filtered layer.
 
@@ -135,6 +135,6 @@ Distinguish configured files, client discovery, and successful live execution. T
 
 ## Conventions and context
 
-- Imports use `@/*` for `src/*`. Shared engine modules are imported from `skills/liquid-glass-design/assets/vanilla/` by relative path from website code.
+- Imports use `@/*` for `src/*`. Components reach the glass engine only through `@/lib/glass` (`loadGlass`) and `@/hooks/use-glass`.
 - Keep files under 350 lines (`quality/max-lines`).
 - Pages are Server Components by default; client boundaries stay small and own engine mounting/cleanup.

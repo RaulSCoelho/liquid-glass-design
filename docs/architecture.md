@@ -15,11 +15,16 @@
 .
 ├── skills/liquid-glass-design/   # the distributed skill (not website code; see Boundaries)
 ├── src/
-│   ├── app/                       # App Router: layout.tsx, page.tsx (scaffold placeholder), globals.css
+│   ├── app/                       # App Router: layout.tsx (theme script, bar, footer), page.tsx (Home),
+│   │                              # components/, playground/, docs/** (11 pages), performance/, globals.css, icons
 │   ├── components/
 │   │   ├── primitives/            # original shadcn/ui components (CLI `ui` alias): button.tsx
-│   │   └── composites/            # components built from primitives (empty until the first one)
-│   └── lib/                       # utils.ts (cn), env-schema.ts, env.ts, logger.ts and their tests
+│   │   └── composites/            # site shell, case/plate, layout blocks, copy/install; home/, recipes/, playground/, docs/
+│   ├── hooks/use-glass.ts         # callback ref: mounts engine surfaces when an element connects, destroys them when it leaves
+│   └── lib/                       # glass.ts (engine loader, verified target), site.ts, utils.ts (cn), env, logger, tests
+│       └── liquid-glass/          # the site's glass engine (TypeScript, client-only) and its unit tests
+├── public/                        # brand logos and the three plates (target, rays, photo)
+├── scripts/publish-skill-playground.mjs  # after `next build`: copies the skill playground as-is into out/skill/
 ├── public/                        # static assets copied to out/
 ├── eslint-rules/                  # toolkit lint rules and shared Next.js baseline
 ├── scripts/verify-quality-rules.mjs
@@ -32,7 +37,8 @@
 ## Boundaries and flow
 
 - **Skill boundary.** `skills/liquid-glass-design/` is owned by the skill. Website changes never edit it. Lint (`globalIgnores(["skills/**"])`), TypeScript (`exclude`) and Vitest (`include: src/**/*.test.ts`) skip it, so its scripts and tests stay under the skill's own runners.
-- **Engine access (decision, not yet exercised by a page).** Website client components will import the shared engine (`liquid-glass.mjs`, `liquid-glass.css` and the modules it needs) directly from `skills/liquid-glass-design/assets/vanilla/`. Because the Next.js app sits at the repository root, that folder is inside Turbopack's project root and needs no extra resolution configuration. The first page that mounts glass validates this path.
+- **Engine access.** The site owns its glass engine in `src/lib/liquid-glass/`, a TypeScript port written from the skill's guidance; nothing in `src/` imports from `skills/`. Modules by concern: `optics`, `geometry`, `distance-transform`, `maps` (+ `maps-worker`, the Worker entry), `resources` (map cache and queue), `svg-defs` (clips and filters), `scenes` (scene alignment), `environment` (capabilities, observers, scheduler), `surface` + `render` + `mount` (`mountGlass`), `gpu` + `webgl` (on-demand GPU backend), `motion`, `tabs`, `components`, `decorators` (Tailwind classes for the decorators). `src/lib/glass.ts` is the only entry to the engine: it dynamically imports `src/lib/liquid-glass/index.ts` in the browser, declares the pixel-verified target once (`configureGlass({ backdropVerified })`, Chromium only) and types the slice of the API the site uses. `useGlass` returns a React 19 callback ref, so it also mounts on elements a component library renders later (popups in portals) and destroys them when they leave. `src/components/composites/glass.tsx` adapts shadcn/ui primitives (Button, Switch, Slider, Tabs, ToggleGroup) with the engine; the library owns state and semantics. Turbopack bundles the `maps-worker.ts` Worker (`new Worker(new URL(...), { type: "module" })`) and the on-demand `webgl.ts` chunk. Component layout (tabs indicator and echo, group surface) is Tailwind utilities set by the engine on its own decorators; classes it adds to application elements are wrapped in `:where()` so the application's utilities win. The optics layer (`src/app/glass.css`: `.lg-host`, `.lg-layer`, theme variables, reduced-transparency and forced-colours fallbacks) is imported by `globals.css` into the `engine` cascade layer, between Tailwind's base and utilities.
+- **Skill playground.** The development playground is not imported: `pnpm build` copies `skills/liquid-glass-design/playground/` and `assets/vanilla/` unchanged into `out/skill/`, and the Playground page links to it. It is not served by `pnpm dev`.
 - **Build time vs. browser.** Server Components run only during `next build`. `src/lib/env.ts` and `src/lib/logger.ts` import `server-only`; Client Components must not import them. Browser APIs, the engine and its fallback run in client effects with cleanup on unmount.
 - **Base path.** `next.config.ts` reads `PAGES_BASE_PATH` (for example `/liquid-glass-design`). Local development leaves it empty. `next.config.ts` also exposes it as `NEXT_PUBLIC_BASE_PATH`, because `next/image` does not prefix static `src` strings with the base path in export mode; use that variable for any absolute asset path in `src/`.
 
@@ -50,6 +56,7 @@ There is no persistence. The site has no user data, no writes and no request-tim
 | shadcn/ui `base-nova` (Base UI) default preset | CLI default for v4; accessible primitives | Radix base | `shadcn init -d`, 2026-12-09 | A needed component exists only for another base |
 | `aliases.ui` = `@/components/primitives` | Required directory for original shadcn/ui components | Default `@/components/ui` | Context7 `/shadcn-ui/ui` components.json docs, 2026-12-09 | — |
 | `cn` package instead of `clsx` + `tailwind-merge` | Generated by shadcn 4.24.1 init; maintained by shadcn (`shadcn-ui/cn`, MIT) as a drop-in replacement | Toolkit default `clsx` + `tailwind-merge` | npm registry metadata, 2026-12-09 | The package is deprecated |
+| `trailingSlash: true` | Routes export as `<route>/index.html`, which GitHub Pages serves at `/<route>/` | Default `<route>.html` | Static exports guide, 2026-12-09 | A host without directory indexes |
 | No database, lightweight lint profile | See Data and migrations | Toolkit default Drizzle core | Toolkit defaults, 2026-12-09 | Stored data becomes a requirement |
 
 ## Maintenance

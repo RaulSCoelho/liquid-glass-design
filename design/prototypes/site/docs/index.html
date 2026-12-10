@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started — Docs — Liquid Glass Design</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('lgd-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .docs { display: grid; grid-template-columns: 220px minmax(0, 1fr) 200px; gap: 56px; padding-top: 8px; }
+  .side, .toc { position: sticky; top: 96px; align-self: start; font-size: 14px; }
+  .side h2, .toc h2 { font-size: 12px; font-weight: 500; color: var(--muted); margin: 22px 0 8px; }
+  .side h2:first-child, .toc h2 { margin-top: 0; }
+  .side ul, .toc ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  .side a, .toc a { display: block; padding: 6px 10px; border-radius: 8px; text-decoration: none; color: var(--muted); }
+  .side a:hover, .toc a:hover { color: var(--text); }
+  .side a[aria-current="page"] { color: var(--text); background: var(--wall-2); font-weight: 500; }
+  .side details summary { display: none; }
+  article { max-width: 70ch; line-height: 1.7; font-size: 16px; }
+  article h1 { font-size: clamp(2.2rem, 4vw, 3rem); letter-spacing: -0.03em; line-height: 1.05; margin: 0 0 16px; font-weight: 600; }
+  article .lede { font-size: 1.125rem; color: var(--muted); margin: 0 0 32px; }
+  article h2 { font-size: 1.5rem; letter-spacing: -0.02em; margin: 48px 0 12px; font-weight: 600; scroll-margin-top: 96px; }
+  article p, article ul, article ol { margin: 0 0 16px; }
+  article li { margin-bottom: 6px; }
+  article pre.code { margin: 0 0 20px; }
+  .callout { margin: 24px 0; padding: 16px 18px; border-radius: 12px; border: 1px solid var(--rule); background: var(--case); font-size: 15px; }
+  .callout b { display: block; margin-bottom: 4px; }
+  .next { display: flex; justify-content: space-between; gap: 16px; margin-top: 56px; padding-top: 24px; border-top: 1px solid var(--rule); }
+  .next a { text-decoration: none; display: grid; gap: 2px; }
+  .next small { color: var(--muted); }
+  .try { margin: 8px 0 24px; }
+  .try .case { aspect-ratio: 16 / 7; }
+  .try button { border: 0; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+  @media (max-width: 1100px) { .docs { grid-template-columns: 200px minmax(0, 1fr); } .toc { display: none; } }
+  @media (max-width: 900px) {
+    .docs { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .side { position: static; }
+    .side details { border: 1px solid var(--rule); border-radius: 12px; padding: 4px 12px; background: var(--case); }
+    .side details summary { display: block; padding: 10px 0; font-weight: 500; cursor: pointer; }
+  }
+</style>
+</head>
+<body data-page="docs">
+<div class="wrap">
+<main>
+  <div class="docs">
+    <nav class="side" aria-label="Documentation"><details id="side-details" open><summary>Getting started · Install</summary>
+      <h2>Getting started</h2><ul><li><a href="#what">What is an Agent Skill</a></li><li><a href="#install" aria-current="page">Install</a></li><li><a href="#first">Your first glass surface</a></li></ul>
+      <h2>Guides</h2><ul><li><a href="#">Integration</a></li><li><a href="#">Colours</a></li><li><a href="#">Motion and components</a></li><li><a href="#">Backends</a></li><li><a href="#">Playground</a></li></ul>
+      <h2>Reference</h2><ul><li><a href="#">API and parameters</a></li><li><a href="#">Optics and geometry</a></li><li><a href="#">Architecture</a></li></ul>
+      <h2>Quality</h2><ul><li><a href="#">Validation</a></li><li><a href="../performance/">Performance</a></li><li><a href="#">Licenses and origins</a></li></ul>
+    </details></nav>
+
+    <article>
+      <h1>Getting started</h1>
+      <p class="lede">Liquid Glass Design is an agent skill. You install it once, and your AI coding agent uses it whenever you ask for glass.</p>
+
+      <h2 id="what">What is an Agent Skill</h2>
+      <p>A skill is a folder of instructions, reference files and code that an AI coding agent loads when a task needs it. This one contains:</p>
+      <ul>
+        <li><b>A contract</b> (<code>SKILL.md</code>) the agent follows: one shared glass primitive, content kept outside the filtered layer, fallback first.</li>
+        <li><b>The engine</b>, a dependency-free set of ES modules and CSS in <code>assets/vanilla/</code>.</li>
+        <li><b>References</b> on optics, backends, colours, motion, validation and performance, read on demand.</li>
+        <li><b>Scripts</b> that check real pixels and measure cost in the browser.</li>
+      </ul>
+      <p>You do not call the skill yourself. You describe what you want, and the agent reads the skill and writes the code in your project.</p>
+
+      <h2 id="install">Install</h2>
+      <p>Install with the <a href="https://skills.sh">skills CLI</a>:</p>
+      <div class="install"><code id="cmd">npx skills add RaulSCoelho/liquid-glass-design</code><button class="btn primary" type="button" data-copy="#cmd">Copy</button></div>
+      <p style="margin-top:16px">Or copy the skill folder into your agent’s skills directory:</p>
+      <pre class="code"><code>cp -r skills/liquid-glass-design &lt;your-agent-skills-directory&gt;/</code></pre>
+      <div class="callout"><b>Then ask for it</b>“Add a refractive Liquid Glass button to this page.” · “Convert these tabs to a glass segmented control with a hover echo.” · “Review this component against the Liquid Glass validation checklist.”</div>
+
+      <h2 id="first">Your first glass surface</h2>
+      <p>Without a framework, copy <code>liquid-glass.css</code> and the <code>liquid-glass</code>, <code>optics</code>, <code>geometry</code>, <code>maps</code>, <code>resources</code> and <code>webgl</code> modules next to your page, and serve it over HTTP.</p>
+      <pre class="code"><code>&lt;link rel="stylesheet" href="./glass/liquid-glass.css"&gt;
+&lt;button class="glass-button" id="save" type="button"&gt;Save&lt;/button&gt;
+&lt;script type="module"&gt;
+  import { mountGlass } from './glass/liquid-glass.mjs';
+  const glass = mountGlass(document.querySelector('#save'), { geometry: 'pill', material: 'clear' });
+  // After verifying optical rendering on your target: glass.update({ backdropVerified: true })
+  // When removing the host: glass.destroy()
+&lt;/script&gt;</code></pre>
+      <div class="try"><figure class="case"><img class="plate" id="try-plate" src="../../shared/rays.svg" alt=""><div class="stage"><button type="button" id="try">Save</button></div><figcaption class="tag">The snippet above, live, with material: 'frost' so the label stays legible over busy lines</figcaption></figure></div>
+      <p>The surface starts in the shared fallback. Optical rendering is promoted only after it is verified with real pixels on your target browser, in one central place:</p>
+      <pre class="code"><code>configureGlass({ backdropVerified: true }); // only where real pixels were checked</code></pre>
+      <div class="callout"><b>Where refraction works today</b>The live-backdrop path renders in Chromium-based browsers. Glass over a known image, canvas or video uses the scene backends, which were also validated in Playwright WebKit. Firefox, physical Safari and mobile devices are not yet validated; they get the fallback.</div>
+
+      <nav class="next" aria-label="Next page"><span></span><a href="#"><small>Next</small>Integration</a></nav>
+    </article>
+
+    <nav class="toc" aria-label="On this page"><h2>On this page</h2><ul><li><a href="#what">What is an Agent Skill</a></li><li><a href="#install">Install</a></li><li><a href="#first">Your first glass surface</a></li></ul></nav>
+  </div>
+</main>
+</div>
+<script type="module">
+  import { track } from '../shell.mjs';
+  import { glassButton } from '../../shared/proto.mjs';
+  track('docs-demo', glassButton(document.getElementById('try'), { material: 'frost', scene: document.getElementById('try-plate') }).surface);
+  if (matchMedia('(max-width: 900px)').matches) document.getElementById('side-details').open = false;
+</script>
+</body>
+</html>

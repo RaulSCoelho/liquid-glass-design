@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction C · Poster — Liquid Glass Design (prototype)</title>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  /* World: a type poster after dark. The manifesto line is the backdrop; one big lens is the only object.
+     Each scroll section is another poster in the series: one statement, one proof. */
+  :root { --bg: var(--ink); --fg: #F2F2EF; --muted: #A3A7AE; --line: #262A31; color-scheme: dark; }
+  :root[data-theme="light"] { --bg: var(--paper); --fg: var(--ink); --muted: #565C66; --line: #DCDBD5; color-scheme: light; }
+  body { background: var(--bg); color: var(--fg); }
+  a { color: inherit; text-underline-offset: 3px; }
+
+  header.site { position: fixed; z-index: 20; top: 16px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px; }
+  header.site img { height: 22px; width: auto; max-width: none; margin-right: 10px; }
+  header.site nav { display: flex; }
+  header.site nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 500; }
+  .icon-btn { width: 36px; height: 36px; border-radius: 999px; border: 0; background: transparent; display: grid; place-items: center; cursor: pointer; }
+  .icon-btn svg { width: 17px; height: 17px; }
+
+  /* Poster 1: the type is the scene. */
+  .poster { position: relative; height: 100svh; min-height: 640px; overflow: hidden; }
+  .poster .type { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; }
+  :root[data-theme="light"] .poster .type { filter: invert(1) hue-rotate(180deg); }
+  .lens { position: absolute; left: 52%; top: 18%; width: min(34vw, 420px); aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }
+  .lens:active { cursor: grabbing; }
+  .dock { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: end; padding: 0 clamp(20px, 5vw, 72px) 40px; }
+  .dock p { margin: 0; max-width: 46ch; font-size: 1.125rem; line-height: 1.55; color: var(--muted); }
+  .dock p b { color: var(--fg); font-weight: 600; }
+  .install { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 18px; border-radius: 999px; background: var(--fg); color: var(--bg); }
+  .install code { font: 14px var(--mono); white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .install button { border: 0; height: 38px; padding: 0 18px; border-radius: 999px; background: var(--ray); color: var(--ink); font-weight: 600; cursor: pointer; }
+  .hint { font: 12px var(--mono); color: var(--muted); margin-top: 10px; text-align: right; }
+
+  /* Following posters: one statement, one proof each. */
+  .series { padding: 0 clamp(20px, 5vw, 72px); }
+  .sheet { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(32px, 6vw, 96px); align-items: center; padding: 120px 0; border-top: 1px solid var(--line); }
+  .sheet h2 { margin: 0 0 18px; font-size: clamp(2.25rem, 5vw, 4.5rem); line-height: 1; letter-spacing: -0.035em; font-weight: 640; text-wrap: balance; }
+  .sheet p { margin: 0; color: var(--muted); line-height: 1.6; max-width: 48ch; font-size: 1.0625rem; }
+  .sheet .links { margin-top: 24px; display: flex; gap: 20px; font-weight: 500; }
+  .stage { position: relative; aspect-ratio: 4 / 3; border-radius: 16px; overflow: hidden; }
+  .stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .stage .center { position: absolute; inset: 0; display: grid; place-items: center; }
+  .tabbar { display: flex; padding: 5px; border-radius: 999px; }
+  .tabbar a { padding: 12px 20px; border-radius: 999px; text-decoration: none; font-weight: 600; color: #F2F2EF; }
+  .numbers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--line); border-radius: 16px; overflow: hidden; }
+  .numbers div { background: var(--bg); padding: 28px 24px; }
+  .numbers b { display: block; white-space: nowrap; font: 600 clamp(1.5rem, 2.4vw, 2.25rem)/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .numbers span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+  footer { padding: 48px clamp(20px, 5vw, 72px) 64px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    header.site nav { display: none; }
+    .lens { left: 30%; top: 12%; width: 50vw; }
+    .dock { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-bottom: 28px; }
+    .poster { height: 72svh; min-height: 560px; }
+    .poster .type { object-fit: contain; object-position: center 26%; }
+    .hint { text-align: left; }
+    .sheet { grid-template-columns: 1fr; padding: 80px 0; }
+    .numbers { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header class="site" id="bar">
+  <a href="#"><img src="/design/brand/kit/svg/horizontal-color-reversed.svg" alt="Liquid Glass Design" data-logo></a>
+  <nav aria-label="Main" id="nav"><a href="#" aria-current="page">Home</a><a href="#">Components</a><a href="#">Playground</a><a href="#">Docs</a><a href="#perf">Performance</a></nav>
+  <button class="icon-btn" type="button" data-theme-toggle aria-label="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+</header>
+
+<main>
+  <section class="poster" aria-labelledby="title">
+    <h1 id="title" class="visually-hidden">Bend light, not blur. Liquid Glass Design.</h1>
+    <img class="type" id="type" src="../shared/poster.svg" alt="">
+    <div class="lens" id="lens" tabindex="0" role="img" aria-label="Glass lens. Drag it, or use the arrow keys, across the headline."></div>
+    <div class="dock">
+      <p><b>Liquid Glass Design</b> is an agent skill. Install it, and your AI coding agent builds glass that refracts what is behind it, with an accessible fallback built in.</p>
+      <div><div class="install"><code id="cmd">npx skills add RaulSCoelho/liquid-glass-design</code><button type="button" data-copy="#cmd">Copy</button></div>
+        <div class="hint">Drag the lens · <span data-mode-report>…</span> · <a href="?fallback">fallback</a></div></div>
+    </div>
+  </section>
+
+  <div class="series">
+    <section class="sheet" aria-labelledby="s1">
+      <div><h2 id="s1">Navigation that knows where you are.</h2>
+        <p>The Active Indicator rests on the current page. Hover Echo previews where you are heading. Native links underneath, keyboard included.</p>
+        <div class="links"><a href="#">Components</a><a href="#">Docs</a></div></div>
+      <div class="stage"><img src="../shared/photo.jpg" alt="" id="photo"><div class="center"><nav class="tabbar" aria-label="Demo" id="demo"><a href="#d1" aria-current="page">Library</a><a href="#d2">Radio</a><a href="#d3">Search</a></nav></div></div>
+    </section>
+
+    <section class="sheet" id="perf" aria-labelledby="s2">
+      <div><h2 id="s2">Measured, not promised.</h2>
+        <p>Every number comes from the benchmark scripts that ship with the skill. Windows, Chrome 158 headless, Radeon RX 7600. Firefox and physical Safari are not yet validated.</p>
+        <div class="links"><a href="#">Performance</a></div></div>
+      <div class="numbers">
+        <div><b>15.6 KiB</b><span>engine core, gzip</span></div>
+        <div><b>35.6 ms</b><span>cold mount, one surface</span></div>
+        <div><b>12.5 ms</b><span>warm remount, one surface</span></div>
+      </div>
+    </section>
+
+    <section class="sheet" aria-labelledby="s3">
+      <div><h2 id="s3">Tune it, then hand it over.</h2>
+        <p>The Playground exposes every optical parameter and exports the configuration your agent will use.</p>
+        <div class="links"><a href="#">Open the Playground</a></div></div>
+      <div class="stage"><img src="../shared/target.svg" alt="" id="target"><div class="center"><div id="pg" style="width:62%;height:46%;border-radius:999px" role="img" aria-label="Glass pill over an optical test target"></div></div></div>
+    </section>
+  </div>
+</main>
+<footer><span>Liquid Glass Design · MIT · v1.0.0 · Earth: NASA, Apollo 17, AS17-148-22727</span><span><a href="https://github.com/RaulSCoelho/liquid-glass-design">GitHub</a></span></footer>
+
+<script type="module">
+  import { mountGlass, glassTabs, glassDraggable, wireCopy, wireTheme, reportModes } from '../shared/proto.mjs';
+  wireCopy(); wireTheme();
+  const logo = document.querySelector('[data-logo]');
+  new MutationObserver(() => { logo.src = `/design/brand/kit/svg/horizontal-color${document.documentElement.dataset.theme === 'dark' ? '-reversed' : ''}.svg`; })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  const type = document.getElementById('type');
+  const lens = glassDraggable(document.getElementById('lens'), { geometry: 'circle', material: 'lens', scene: type, bounds: type.parentElement });
+  const bar = mountGlass(document.getElementById('bar'), { geometry: 'pill', material: 'frost' });
+  const nav = glassTabs(document.getElementById('nav'), { items: ':scope > a', color: 'primary' });
+  mountGlass(document.getElementById('demo'), { geometry: 'pill', material: 'frost', scene: document.getElementById('photo') });
+  const demo = glassTabs(document.getElementById('demo'), { items: ':scope > a', scene: document.getElementById('photo'), color: 'primary' });
+  const pg = mountGlass(document.getElementById('pg'), { geometry: 'pill', scene: document.getElementById('target') });
+  reportModes([['lens', lens.surface], ['bar', bar], ['demo', demo.surface], ['playground', pg]]);
+</script>
+</body>
+</html>

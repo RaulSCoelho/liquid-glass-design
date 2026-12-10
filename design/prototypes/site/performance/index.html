@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Performance — Liquid Glass Design</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('lgd-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .env { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; margin-bottom: 8px; }
+  .env div { background: var(--case); padding: 16px 18px; }
+  .env dt { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+  .env dd { margin: 0; font-family: var(--mono); font-size: 14px; }
+  .two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; }
+  .two h3 { font-size: 1.0625rem; margin: 0 0 12px; font-weight: 600; }
+  ul.gaps { margin: 0; padding: 0; list-style: none; display: grid; gap: 12px; }
+  ul.gaps li { padding: 14px 16px; border: 1px solid var(--rule); border-radius: 12px; line-height: 1.5; font-size: 15px; }
+  ul.gaps b { display: block; font-weight: 600; margin-bottom: 2px; }
+  .yes { font-family: var(--mono); font-size: 13px; }
+  @media (max-width: 900px) { .env { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .two { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+</style>
+</head>
+<body data-page="performance">
+<div class="wrap">
+<main>
+  <header class="page-head">
+    <h1>Measured, not promised.</h1>
+    <p>Every number on this page comes from the runners that ship with the skill. The environment is listed with the results, and so is what has not been tested.</p>
+  </header>
+  <dl class="env" aria-label="Test environment">
+    <div><dt>Browser</dt><dd>Chrome 159 headless</dd></div>
+    <div><dt>System</dt><dd>Windows</dd></div>
+    <div><dt>Rounds</dt><dd>3 · medians</dd></div>
+    <div><dt>Workload</dt><dd>1–100 surfaces</dd></div>
+  </dl>
+
+  <section class="room" aria-labelledby="cost">
+    <h2 id="cost">Cost by number of surfaces</h2>
+    <p class="intro">Time until the optical batch is ready, in milliseconds. The fixture waits one animation frame, so values snap to frames (16.7, 33.3, 50…).</p>
+    <div class="table-scroll"><table class="report">
+      <thead><tr><th scope="col">Surfaces</th><th scope="col" class="n">Cold mount</th><th scope="col" class="n">Remount</th><th scope="col" class="n">Gain change</th><th scope="col" class="n">Light change</th><th scope="col" class="n">Thickness change</th><th scope="col" class="n">p95 moving all</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="n">99.4</td><td class="n">50.0</td><td class="n">33.3</td><td class="n">83.2</td><td class="n">66.6</td><td class="n">16.8</td></tr>
+        <tr><td>10</td><td class="n">156.5</td><td class="n">50.0</td><td class="n">33.1</td><td class="n">149.8</td><td class="n">99.8</td><td class="n">16.8</td></tr>
+        <tr><td>20</td><td class="n">211.1</td><td class="n">50.1</td><td class="n">33.1</td><td class="n">183.2</td><td class="n">116.6</td><td class="n">16.8</td></tr>
+        <tr><td>50</td><td class="n">389.6</td><td class="n">68.3</td><td class="n">37.3</td><td class="n">245.7</td><td class="n">199.7</td><td class="n">16.8</td></tr>
+        <tr><td>100</td><td class="n">552.2</td><td class="n">109.3</td><td class="n">42.9</td><td class="n">438.2</td><td class="n">421.7</td><td class="n">33.4</td></tr>
+      </tbody></table></div>
+    <p class="note">Changing only the light regenerates the specular map and keeps the displacement map. Gain, colour, tint and theme changes generate zero maps at every scale.</p>
+  </section>
+
+  <section class="room" aria-labelledby="weight">
+    <h2 id="weight">Download weight</h2>
+    <p class="intro">esbuild minified, gzip -9 and brotli 11. Features you do not use create no DOM, filters, observers or maps, but the core code is still downloaded.</p>
+    <div class="table-scroll"><table class="report">
+      <thead><tr><th scope="col">What you import</th><th scope="col" class="n">min</th><th scope="col" class="n">gzip</th><th scope="col" class="n">brotli</th><th scope="col">On demand</th></tr></thead>
+      <tbody>
+        <tr><td><code>mountGlass</code> (colours, scene, elastic, union included)</td><td class="n">37.5 KiB</td><td class="n">15.6 KiB</td><td class="n">14.2 KiB</td><td>webgl.mjs · 4.2 KiB gzip</td></tr>
+        <tr><td><code>motion.mjs</code> only</td><td class="n">3.6 KiB</td><td class="n">1.7 KiB</td><td class="n">1.6 KiB</td><td>—</td></tr>
+        <tr><td>Tabs</td><td class="n">42.6 KiB</td><td class="n">17.7 KiB</td><td class="n">16.0 KiB</td><td>webgl.mjs</td></tr>
+        <tr><td>All components</td><td class="n">50.7 KiB</td><td class="n">20.4 KiB</td><td class="n">18.4 KiB</td><td>webgl.mjs</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="room" aria-labelledby="gpu">
+    <h2 id="gpu">GPU scene backend</h2>
+    <p class="intro">For glass over canvas or video, one WebGL2 context is shared and each surface costs one draw per frame. It is designed for a few live surfaces.</p>
+    <div class="table-scroll"><table class="report">
+      <thead><tr><th scope="col">Live surfaces</th><th scope="col" class="n">Frame p95</th><th scope="col" class="n">Context loss: fallback</th><th scope="col" class="n">Restore</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td class="n">16.8 ms</td><td class="n">32 ms</td><td class="n">50 ms</td></tr>
+        <tr><td>10</td><td class="n">16.7 ms</td><td class="n">30 ms</td><td class="n">67 ms</td></tr>
+        <tr><td>20</td><td class="n">33.3 ms</td><td class="n">59 ms</td><td class="n">66 ms</td></tr>
+        <tr><td>100</td><td class="n">99.9 ms</td><td class="n">176 ms</td><td class="n">283 ms</td></tr>
+      </tbody></table></div>
+    <p class="note">Above about ten live surfaces, prefer the SVG backdrop or one larger surface.</p>
+  </section>
+
+  <section class="room" aria-labelledby="valid">
+    <h2 id="valid">What was validated, and what was not</h2>
+    <div class="two">
+      <div><h3>Checked by script</h3>
+        <div class="table-scroll"><table class="report">
+          <thead><tr><th scope="col">Check</th><th scope="col">Chromium</th><th scope="col">Playwright WebKit</th></tr></thead>
+          <tbody>
+            <tr><td>Unit tests (springs, union gradient, elastic plan, colours)</td><td class="yes" colspan="2">14 of 14 pass (Node)</td></tr>
+            <tr><td>Colour, elastic, fusion, scene, tabs, switch, slider, morph</td><td class="yes">pass</td><td class="yes">pass</td></tr>
+            <tr><td>SVG and GPU parity, context loss and restore</td><td class="yes">2.18% diff</td><td class="yes">2.46% diff</td></tr>
+            <tr><td>Recipes, keyboard, playground export and import</td><td class="yes">pass</td><td class="yes">pass</td></tr>
+            <tr><td>Live-backdrop refraction (SVG Backdrop)</td><td class="yes">pass</td><td class="yes">not rendered</td></tr>
+          </tbody></table></div></div>
+      <div><h3>Not covered yet</h3>
+        <ul class="gaps">
+          <li><b>Firefox</b>Not validated: Playwright’s Firefox did not start on the test machine. The expected path is the fallback, plus the scene backends.</li>
+          <li><b>Physical Safari, iOS and Android devices</b>Playwright WebKit on Windows is not Safari on macOS or iOS.</li>
+          <li><b>Presented FPS and long sessions</b>The fixture measures callback cadence and local costs, not dropped frames or hours of use.</li>
+          <li><b>Screen readers and a full WCAG audit</b>Keyboard and ARIA were checked by script only.</li>
+        </ul></div>
+    </div>
+  </section>
+
+  <section class="room" aria-labelledby="repro">
+    <h2 id="repro">Reproduce</h2>
+    <p class="intro">From the skill’s folder. The runtime has no dependencies; the WebKit checks need Playwright and the weight measurement needs esbuild.</p>
+    <pre class="code"><code>node scripts/benchmark.mjs "C:/Program Files/Google/Chrome/Application/chrome.exe" results.json 3 captures
+node scripts/browser-check.mjs "C:/Program Files/Google/Chrome/Application/chrome.exe"
+node --test scripts/optics.test.mjs scripts/features.test.mjs
+node scripts/bundle-size.mjs</code></pre>
+  </section>
+</main>
+</div>
+<script type="module">import '../shell.mjs';</script>
+</body>
+</html>

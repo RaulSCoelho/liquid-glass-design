@@ -1,5 +1,11 @@
 # Liquid Glass Design — website
 
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
 ## Problem and objective
 
 Liquid Glass Design is an MIT-licensed, open-source AI agent skill (`skills/liquid-glass-design/`) for implementing, extending and reviewing refractive Liquid Glass interfaces on the web. Today the skill is only discoverable through its repository README and Portuguese reference files, so developers and designers cannot see the optical effects working, compare them with blur-only glassmorphism, or judge the evidence behind its claims before installing it.
@@ -12,7 +18,20 @@ The website is the skill's official home: it shows the effects running in the br
 - **UI/UX designers** exploring what refraction, rim lighting, color tokens and motion look like and how to tune them.
 - **AI-assisted development teams** deciding whether to add the skill to their agents.
 
-All visitors are anonymous and have the same access. There are no accounts or roles.
+All visitors are anonymous and have the same access. There are no accounts or roles. Many visitors have never used an Agent Skill, so the site explains what a skill is and how an agent uses it without assuming prior knowledge.
+
+## Positioning
+
+The skill renders glass by bending pixels, not by blurring them: Snell's-law refraction tables, analytic signed-distance geometry and displacement maps drive SVG and WebGL2 filters, with one shared engine (`mountGlass`) behind every surface. Neighbouring projects either ship blur-only glassmorphism or a web-component library; this one is an agent skill whose engine, backends, fallback rules and validation scripts travel together, so an agent can implement, extend and verify glass with the same code the website runs.
+
+Claims stay inside what the repository proves. Real backdrop refraction (SVG Backdrop) renders in Blink only; SVG Scene and WebGL2 refract known sources (images, CSS-painted elements, video, canvas) in Blink and Playwright WebKit; everything else uses the shared blur or solid fallback. Firefox, physical Safari/iOS and real mobile devices are not yet validated and must not be presented as supported.
+
+## Operating Context
+
+- Visitors arrive from the repository README, skills.sh or shared links, on desktop and phone.
+- Evaluation happens in the browser: they want to see refraction working, touch a component, change a parameter and copy a command or configuration.
+- Installation happens in a terminal or agent client: `npx skills add RaulSCoelho/liquid-glass-design`, or a manual copy of `skills/liquid-glass-design/` into the agent's skills folder.
+- Agents use the skill by reading `SKILL.md` and its references; prompts written for agents are part of the product's documentation.
 
 ## Initial release flows
 
@@ -58,7 +77,7 @@ In priority order:
 - Next.js (stable channel) with App Router, TypeScript, Tailwind CSS, ESLint, `src/` and the `@/*` alias; pnpm.
 - Static export (`output: 'export'`) so the site can be served by GitHub Pages, with a base path for the project page.
 - **No database.** The site has no user data, no writes and no server at request time; content comes from the repository at build time. Drizzle ORM and PostgreSQL are omitted for that reason.
-- **Single source of truth for glass.** The website imports the shared engine from `skills/liquid-glass-design/assets/vanilla/` in this repository. It never copies, forks or re-implements the engine, and it adds no dependency to the distributed skill. Website code lives outside `skills/`.
+- **The website dogfoods the skill.** Its glass engine (`src/lib/liquid-glass/`) is generated from the skill's guidance and adapted to this stack (TypeScript, Tailwind, shadcn/ui on Base UI), exactly as the skill tells an agent to do in any project. The website never imports from `skills/`, and it adds no dependency to the distributed skill. Website code lives outside `skills/`; an engine fix found here is fixed in the skill too.
 - The skill's playground is a development tool; the website links to or serves it as-is and does not import it into product components.
 - Optical rendering is promoted only after verification with real pixels, following the skill's contract; until then the shared fallback is shown.
 
@@ -69,6 +88,31 @@ In priority order:
 - **Assumption (reversible):** the playground is served as a static copy produced at build time from the skill folder (a build artifact, not a versioned duplicate).
 - **Pending (owner decision):** enabling GitHub Pages with GitHub Actions as the source in the repository settings, and whether to use a custom domain.
 - **Pending:** which benchmark results are published; the website shows only results reproduced with the skill's scripts.
+
+## Brand Commitments
+
+- Name: **Liquid Glass Design** (exact spelling). MIT license, author Raul Semicek Coelho.
+- The identity is being created in this project (logo-design process, approval checkpoint). It must not reuse Apple symbols or resemble the marks of neighbouring liquid-glass projects (a droplet, an orb or a chip icon).
+- The primary mark must work as a flat, one-colour static symbol; an optical or animated version may exist only as a complementary expression.
+- Voice: objective, concise, technically correct English; no marketing superlatives and no unprovable superiority claims.
+- Workflow: design is comp-led (approved visual compositions before final implementation), with explicit approval checkpoints for the logo, the visual direction and the layouts.
+
+## Evidence on Hand
+
+- Engine and components: `skills/liquid-glass-design/assets/vanilla/` (`mountGlass`, materials `clear`/`frost`/`lip`/`lens`, geometries rect/rounded/pill/circle/ellipse/squircle/path/union, `glassButton`, `glassTabs`, `glassSwitch`, `glassSlider`, `glassDraggable`, `glassGroup`, `glassMorph`, spring motion, Active Indicator and Hover Echo).
+- 27 component recipes in `assets/vanilla/components.html`; the playground in `skills/liquid-glass-design/playground/` with JSON export/import (`liquid-glass/config` v1).
+- Benchmarks and validation with recorded numbers, environments and methodology in `references/desempenho.md` and `references/validacao.md` (headless Chrome/Edge on Windows, Playwright WebKit on Windows; medians of 3 rounds).
+- Bundle sizes recorded by `scripts/bundle-size.mjs` (for example `mountGlass` 15.6 KiB gzip; all components 20.4 KiB gzip).
+- Version `1.0.0` in `SKILL.md`; no changelog or Git tags yet.
+- Absent, and not to be fabricated: testimonials, users or adopters, download counts, Firefox or physical Safari/iOS results, real-device mobile results, screen-reader audits.
+
+## Product Principles
+
+1. Show the real engine. Every refractive surface on the site is mounted by the shared engine; static images never stand in as proof of optics.
+2. Prove, don't claim. Performance and compatibility statements link to reproducible scripts and name the environment they were measured in.
+3. Beginners first, experts unblocked. Defaults and presets work without optics vocabulary; every supported parameter stays reachable.
+4. Glass with a reason. A surface is glass only when that serves a visual, functional or demonstrative purpose; reading surfaces stay opaque.
+5. Readable without the effect. Reduced motion, reduced transparency, forced colors, no WebGL2 or no JavaScript still give a complete, usable site.
 
 ## Acceptance criteria
 

@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/publish-skill-playground.mjs",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "lint:typed": "eslint --config eslint.typed.config.mjs .",

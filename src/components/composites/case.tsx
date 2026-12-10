@@ -1,0 +1,60 @@
+import Image from "next/image";
+import { asset } from "@/lib/site";
+import { cn } from "@/lib/utils";
+
+export const plates = {
+  target: "/plates/target.svg",
+  rays: "/plates/rays.svg",
+  photo: "/plates/photo.jpg",
+} as const;
+export type PlateName = keyof typeof plates;
+
+/** A recessed display case. Its plate (data-plate) is the known image glass inside it refracts. */
+export function Case({
+  plate,
+  tag,
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"figure"> & { plate?: PlateName; tag?: React.ReactNode }) {
+  return (
+    <figure
+      data-case
+      // The target and rays plates are light in both themes: their glass and text stay light-themed.
+      data-theme={plate && plate !== "photo" ? "light" : undefined}
+      className={cn(
+        "relative m-0 text-foreground overflow-hidden rounded-2xl bg-case shadow-[inset_0_2px_0_rgb(0_0_0/.05),0_30px_60px_-40px_rgb(0_0_0/.45)]",
+        className,
+      )}
+      {...props}
+    >
+      {/* Keyed: the engine reads a scene source once per element, so a new plate needs a new <img>. */}
+      {plate && <Plate key={plate} name={plate} />}
+      {children}
+      {tag && (
+        <figcaption className="absolute bottom-3 left-3.5 rounded-md bg-case px-2 py-1 font-mono text-xs leading-snug text-muted-foreground">
+          {tag}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+export function Plate({ name }: { name: PlateName }) {
+  return (
+    <Image
+      unoptimized
+      fill
+      data-plate
+      src={asset(plates[name])}
+      alt=""
+      draggable={false}
+      className="object-cover select-none"
+    />
+  );
+}
+
+/** Centres a live specimen over the plate. */
+export function Stage({ className, ...props }: React.ComponentProps<"div">) {
+  return <div className={cn("absolute inset-0 grid place-items-center", className)} {...props} />;
+}

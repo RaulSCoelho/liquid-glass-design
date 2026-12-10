@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Components — Liquid Glass Design</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('lgd-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 48px; }
+  .families { position: sticky; top: 96px; align-self: start; display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 22px; background: var(--wall-2); }
+  .families a { padding: 10px 16px; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 15px; }
+  .family { padding-bottom: 56px; scroll-margin-top: 96px; }
+  .family h2 { font-size: 1.5rem; letter-spacing: -0.02em; font-weight: 600; margin: 0 0 20px; }
+  .cases { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; }
+  .recipe .case { aspect-ratio: 16 / 10; }
+  .recipe h3 { margin: 14px 0 2px; font-size: 15px; font-weight: 600; }
+  .recipe dl { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .recipe dt { display: none; }
+  .recipe dd { margin: 0; font-family: var(--mono); }
+  .mount { display: flex; align-items: center; gap: 8px; }
+  .mount code { flex: 1; background: var(--code); padding: 8px 10px; border-radius: 8px; font-size: 12.5px; white-space: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mount button { border: 1px solid var(--rule); background: transparent; border-radius: 8px; height: 34px; padding: 0 12px; font-size: 13px; cursor: pointer; }
+  /* Demo hosts */
+  .d-btn { border: 0; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 600; cursor: pointer; }
+  .d-icon { border: 0; width: 50px; height: 50px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; }
+  .d-icon svg { width: 22px; height: 22px; }
+  .d-card { width: 62%; padding: 18px 20px; border-radius: 19px; }
+  .d-card h4 { margin: 0 0 4px; font-size: 16px; }
+  .d-card p { margin: 0; font-size: 14px; line-height: 1.45; }
+  .d-tabs { display: flex; padding: 5px; border-radius: 999px; }
+  .d-tabs > * { border: 0; background: transparent; padding: 9px 16px; border-radius: 999px; font-weight: 500; font-size: 14px; cursor: pointer; text-decoration: none; color: var(--ink); }
+  .d-tabs input { position: absolute; opacity: 0; pointer-events: none; }
+  .d-label { display: inline-flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 999px; background: var(--case); font-weight: 500; font-size: 14px; color: var(--text); }
+  .d-search { display: flex; align-items: center; gap: 8px; width: 70%; padding: 6px 6px 6px 18px; border-radius: 999px; }
+  .d-search input { flex: 1; border: 0; background: transparent; font-size: 15px; min-width: 0; color: var(--ink); }
+  .d-search input::placeholder { color: #3E434B; }
+  .d-search input:focus { outline: none; }
+  .d-search button { border: 0; height: 36px; padding: 0 14px; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 500; cursor: pointer; }
+  .d-badges { display: flex; gap: 10px; }
+  .d-badge { padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .d-lens { position: absolute; left: 34%; top: 22%; width: 34%; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }
+  .d-dock { display: flex; gap: 10px; padding: 10px; }
+  .d-dock button { width: 52px; height: 52px; border: 0; border-radius: 16px; background: transparent; display: grid; place-items: center; cursor: pointer; color: var(--ink); }
+  .d-dock svg { width: 22px; height: 22px; }
+  .d-shape { width: 58%; aspect-ratio: 300 / 162; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .families { position: sticky; top: 72px; z-index: 5; flex-direction: row; overflow-x: auto; border-radius: 999px; scrollbar-width: none; }
+    .families a { white-space: nowrap; }
+    .cases { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body data-page="components">
+<div class="wrap">
+<main>
+  <header class="page-head">
+    <h1>Components</h1>
+    <div><p>27 recipes on one engine. Each keeps its native element, keyboard and focus; the glass is a decorator mounted with <code>mountGlass</code> or a behaviour from <code>components.mjs</code>.</p>
+      <div class="install" style="margin-top:18px"><code id="cmd">npx skills add RaulSCoelho/liquid-glass-design</code><button class="btn primary" type="button" data-copy="#cmd">Copy</button></div></div>
+  </header>
+
+  <div class="layout">
+    <nav class="families" aria-label="Families" id="families"><a href="#actions" aria-current="page">Actions</a><a href="#navigation">Navigation</a><a href="#inputs">Inputs</a><a href="#surfaces">Surfaces</a><a href="#motion">Motion and shape</a></nav>
+    <div>
+      <section class="family" id="actions" aria-labelledby="f-actions"><h2 id="f-actions">Actions</h2><div class="cases">
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="stage"><button class="d-btn" type="button" data-r="button">Continue</button></div></figure>
+          <h3>Button</h3><dl><dt>Host</dt><dd>button</dd><dt>Geometry</dt><dd>pill</dd><dt>Colour</dt><dd>primary</dd></dl>
+          <div class="mount"><code id="m1">glassButton(button, { color: 'primary' })</code><button type="button" data-copy="#m1">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/rays.svg" alt="" data-plate><div class="stage"><button class="d-icon" type="button" aria-label="Share" data-r="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div></figure>
+          <h3>Icon button</h3><dl><dt>Host</dt><dd>button + aria-label</dd><dt>Geometry</dt><dd>circle · frost</dd></dl>
+          <div class="mount"><code id="m2">glassButton(button, { geometry: 'circle', material: 'frost' })</code><button type="button" data-copy="#m2">Copy</button></div></article>
+      </div></section>
+
+      <section class="family" id="navigation" aria-labelledby="f-nav"><h2 id="f-nav">Navigation</h2><div class="cases">
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="stage"><nav class="d-tabs" aria-label="Demo navbar" data-r="navbar"><a href="#a" aria-current="page">Library</a><a href="#b">Radio</a><a href="#c">Search</a></nav></div></figure>
+          <h3>Navbar</h3><dl><dt>Host</dt><dd>nav &gt; a[aria-current]</dd><dt>States</dt><dd>Active Indicator · Hover Echo</dd></dl>
+          <div class="mount"><code id="m3">glassTabs(nav, { items: ':scope &gt; a', color: 'primary' })</code><button type="button" data-copy="#m3">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="stage"><div class="d-tabs" role="radiogroup" aria-label="View" data-r="segmented"><label role="radio" aria-checked="true"><input type="radio" name="v" checked>Day</label><label role="radio" aria-checked="false"><input type="radio" name="v">Week</label><label role="radio" aria-checked="false"><input type="radio" name="v">Month</label></div></div></figure>
+          <h3>Segmented control</h3><dl><dt>Host</dt><dd>radiogroup &gt; label &gt; input</dd><dt>Keys</dt><dd>arrows · Home · End</dd></dl>
+          <div class="mount"><code id="m4">glassTabs(group, { items: ':scope &gt; label' })</code><button type="button" data-copy="#m4">Copy</button></div></article>
+      </div></section>
+
+      <section class="family" id="inputs" aria-labelledby="f-inputs"><h2 id="f-inputs">Inputs</h2><div class="cases">
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/rays.svg" alt="" data-plate><div class="stage"><label class="d-label">Refraction <input type="checkbox" role="switch" checked data-r="switch"></label></div></figure>
+          <h3>Switch</h3><dl><dt>Host</dt><dd>label &gt; input[role=switch]</dd><dt>Thumb</dt><dd>pill · elastic</dd></dl>
+          <div class="mount"><code id="m5">glassSwitch(input, { color: 'primary' })</code><button type="button" data-copy="#m5">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="stage"><label class="d-label">Volume <span><input type="range" value="40" aria-label="Volume" data-r="slider"></span></label></div></figure>
+          <h3>Slider</h3><dl><dt>Host</dt><dd>input[type=range]</dd><dt>Thumb</dt><dd>synced to the native value</dd></dl>
+          <div class="mount"><code id="m6">glassSlider(input)</code><button type="button" data-copy="#m6">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/rays.svg" alt="" data-plate><div class="stage"><form class="d-search" role="search" data-r="search" onsubmit="return false"><input type="search" placeholder="Search components" aria-label="Search components"><button type="submit">Search</button></form></div></figure>
+          <h3>Searchbox</h3><dl><dt>Host</dt><dd>form[role=search]</dd><dt>Geometry</dt><dd>pill · frost · elastic</dd></dl>
+          <div class="mount"><code id="m7">mountGlass(form, { geometry: 'pill', material: 'frost', elastic: true })</code><button type="button" data-copy="#m7">Copy</button></div></article>
+      </div></section>
+
+      <section class="family" id="surfaces" aria-labelledby="f-surf"><h2 id="f-surf">Surfaces</h2><div class="cases">
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="stage"><article class="d-card" data-r="card"><h4>Recipe</h4><p>Resizes without regenerating maps (nine-slice).</p></article></div></figure>
+          <h3>Card</h3><dl><dt>Host</dt><dd>article</dd><dt>Geometry</dt><dd>rounded 19 · frost · elastic</dd></dl>
+          <div class="mount"><code id="m8">mountGlass(card, { geometry: { type: 'rounded', radius: 19 }, material: 'frost', elastic: true })</code><button type="button" data-copy="#m8">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/photo.jpg" alt="" data-plate><div class="stage"><div class="d-badges"><span class="d-badge" data-r="badge" data-color="success">Passing</span><span class="d-badge" data-r="badge" data-color="warning">Pending</span><span class="d-badge" data-r="badge" data-color="danger">Failed</span></div></div></figure>
+          <h3>Badge</h3><dl><dt>Host</dt><dd>span</dd><dt>Colour</dt><dd>semantic token · tint 0.7</dd></dl>
+          <div class="mount"><code id="m9">mountGlass(badge, { geometry: 'pill', color: 'success', tint: 0.7 })</code><button type="button" data-copy="#m9">Copy</button></div></article>
+      </div></section>
+
+      <section class="family" id="motion" aria-labelledby="f-motion"><h2 id="f-motion">Motion and shape</h2><div class="cases">
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/target.svg" alt="" data-plate><div class="d-lens" tabindex="0" role="img" aria-label="Draggable lens (arrow keys move it)" data-r="lens"></div></figure>
+          <h3>Lens</h3><dl><dt>Host</dt><dd>focusable div</dd><dt>Material</dt><dd>lens · circle</dd></dl>
+          <div class="mount"><code id="m10">glassDraggable(el, { geometry: 'circle', material: 'lens' })</code><button type="button" data-copy="#m10">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/rays.svg" alt="" data-plate><div class="stage"><div class="d-dock" data-r="dock" aria-label="Dock">
+            <button type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 11 12 4l9 7v9H3z"/></svg></button><button type="button" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m20 20-4-4"/></svg></button><button type="button" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3"/></svg></button></div></div></figure>
+          <h3>Dock</h3><dl><dt>Host</dt><dd>buttons in a group</dd><dt>Geometry</dt><dd>smooth union</dd></dl>
+          <div class="mount"><code id="m11">glassGroup(dock, { members: ':scope &gt; button', smoothness: 14 })</code><button type="button" data-copy="#m11">Copy</button></div></article>
+        <article class="recipe"><figure class="case"><img class="plate" src="../../shared/rays.svg" alt="" data-plate><div class="stage"><div class="d-shape" role="img" aria-label="Glass in the shape of the Liquid Glass Design pane" data-r="shape"></div></div></figure>
+          <h3>Custom shape</h3><dl><dt>Host</dt><dd>decorative div</dd><dt>Geometry</dt><dd>path · evenodd</dd></dl>
+          <div class="mount"><code id="m12">mountGlass(el, { geometry: { type: 'path', d } })</code><button type="button" data-copy="#m12">Copy</button></div></article>
+      </div></section>
+    </div>
+  </div>
+</main>
+</div>
+<script type="module">
+  import { track } from '../shell.mjs';
+  import { mountGlass, glassTabs, glassDraggable, glassButton } from '../../shared/proto.mjs';
+  import { glassSwitch, glassSlider, glassGroup } from '/skills/liquid-glass-design/assets/vanilla/components.mjs';
+  // Frosted track: its own wrapper, so the tabs' indicator is not nested in the same glass host.
+  const frostTrack = (el, scene) => { const w = document.createElement('div'); w.style.borderRadius = '999px'; el.before(w); w.append(el); mountGlass(w, { geometry: 'pill', material: 'frost', scene }); };
+  const pane = 'M.21 0H.79C.94 0 1 .06 1 .3V.7C1 .94 .94 1 .79 1H.21C.06 1 0 .94 0 .7V.3C0 .06 .06 0 .21 0Z';
+  for (const el of document.querySelectorAll('[data-r]')) {
+    const plate = el.closest('.case').querySelector('[data-plate]'), scene = plate;
+    const r = {
+      button: () => glassButton(el, { scene, color: 'primary' }).surface,
+      icon: () => glassButton(el, { geometry: 'circle', material: 'frost', scene }).surface,
+      // Tabs over a busy plate get a frosted track, so unselected labels stay legible.
+      navbar: () => (frostTrack(el, scene), glassTabs(el, { items: ':scope > a', color: 'primary' }).surface),
+      segmented: () => (frostTrack(el, scene), glassTabs(el, { items: ':scope > label', color: 'primary', onChange: (i) => { el.querySelectorAll('input')[i].checked = true; } }).surface),
+      switch: () => glassSwitch(el, { color: 'primary' }).surface,
+      slider: () => glassSlider(el).surface,
+      search: () => mountGlass(el, { geometry: 'pill', material: 'frost', elastic: true, scene }),
+      card: () => mountGlass(el, { geometry: { type: 'rounded', radius: 19 }, material: 'frost', elastic: true, scene }),
+      badge: () => mountGlass(el, { geometry: 'pill', color: el.dataset.color, tint: 0.7, scene }),
+      lens: () => glassDraggable(el, { geometry: 'circle', material: 'lens', scene, bounds: el.parentElement }).surface,
+      dock: () => { glassGroup(el, { members: ':scope > button', smoothness: 14, scene }); },
+      shape: () => mountGlass(el, { scene, geometry: { type: 'path', d: pane } }),
+    }[el.dataset.r];
+    track(el.dataset.r, r());
+  }
+  glassTabs(document.getElementById('families'), { items: ':scope > a', color: 'primary' });
+</script>
+</body>
+</html>

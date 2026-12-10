@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction A · Specimen — Liquid Glass Design (prototype)</title>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../shared/base.css">
+<style>
+  /* World: a quiet gallery. Stone walls, recessed display cases, museum labels. Glass lives only inside the cases. */
+  :root { --wall: #ECEBE7; --wall-2: #E2E0DA; --case: #F6F6F3; --text: var(--ink); --muted: #555B64; --rule: #CFCCC4; color-scheme: light; }
+  :root[data-theme="dark"] { --wall: #15171B; --wall-2: #1C1F24; --case: #0E1116; --text: #ECEBE7; --muted: #A2A6AD; --rule: #2C3036; color-scheme: dark; }
+  body { background: var(--wall); color: var(--text); }
+  a { color: inherit; text-underline-offset: 3px; }
+  .wrap { width: min(1240px, 100% - 48px); margin-inline: auto; }
+
+  /* Floating frosted bar (from direction C), aligned to the content column rather than centred. */
+  header.site { position: fixed; z-index: 20; top: 16px; left: max(24px, (100vw - 1240px) / 2); display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 16px; border-radius: 999px; }
+  header.site .brand img { height: 22px; width: auto; max-width: none; margin-right: 10px; }
+  header.site nav { display: flex; }
+  header.site nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-size: 14px; font-weight: 500; }
+  header.site .tools { display: flex; gap: 2px; margin-left: 4px; }
+  header.site .icon-btn { border: 0; width: 36px; height: 36px; }
+  main { padding-top: 88px; }
+  .proto-note { position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; }
+  .icon-btn { width: 38px; height: 38px; border-radius: 999px; border: 1px solid var(--rule); background: transparent; display: grid; place-items: center; cursor: pointer; }
+  .icon-btn svg { width: 18px; height: 18px; }
+
+  /* Hero: one large case and its label, set like a museum wall. */
+  .hero { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: 56px; align-items: end; padding: 40px 0 96px; }
+  .case { position: relative; border-radius: 16px; background: var(--case); overflow: hidden; box-shadow: inset 0 2px 0 rgb(0 0 0 / .05), 0 30px 60px -40px rgb(0 0 0 / .45); }
+  .case .plate { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+  .hero .case { aspect-ratio: 4 / 3; }
+  .specimen { position: absolute; left: 30%; top: 28%; width: 38%; height: 40%; border-radius: 40px; cursor: grab; touch-action: none; }
+  .specimen:active { cursor: grabbing; }
+  .case figcaption { position: absolute; left: 16px; bottom: 14px; font: 12px/1.3 var(--mono); color: var(--muted); background: var(--case); padding: 4px 8px; border-radius: 6px; }
+
+  .label h1 { font-size: clamp(2.4rem, 4.6vw, 4rem); line-height: 1; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 20px; text-wrap: balance; }
+  .label p.lead { font-size: 1.125rem; line-height: 1.55; margin: 0 0 28px; color: var(--muted); max-width: 34ch; }
+  .label p.lead strong { color: var(--text); font-weight: 600; }
+  dl.spec { display: grid; grid-template-columns: auto 1fr; gap: 6px 20px; margin: 0 0 32px; padding: 16px 0; border-block: 1px solid var(--rule); font-size: 14px; }
+  dl.spec dt { color: var(--muted); }
+  dl.spec dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .install { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 12px; background: var(--case); border: 1px solid var(--rule); }
+  .install code { font: 14px/1 var(--mono); flex: 1; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 16px; border-radius: 10px; border: 0; font-weight: 500; font-size: 14px; text-decoration: none; cursor: pointer; }
+  .btn.primary { background: var(--text); color: var(--wall); }
+  .btn.quiet { background: transparent; border: 1px solid var(--rule); }
+  .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+
+  section.room { padding: 88px 0; border-top: 1px solid var(--rule); }
+  .room h2 { font-size: clamp(1.75rem, 2.8vw, 2.5rem); letter-spacing: -0.025em; line-height: 1.1; font-weight: 600; margin: 0 0 12px; }
+  .room .intro { color: var(--muted); max-width: 60ch; line-height: 1.6; margin: 0 0 40px; }
+
+  /* Collection: drawers on the left, one case on the right. */
+  .collection { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; }
+  .drawers { display: flex; flex-direction: column; gap: 2px; align-self: start; padding: 6px; border-radius: 22px; background: var(--wall-2); }
+  .drawers button { text-align: left; border: 0; background: transparent; padding: 11px 16px; border-radius: 999px; cursor: pointer; font-size: 15px; font-weight: 500; }
+  .drawers .lg-tabs-indicator, .drawers .lg-tabs-echo { border-radius: 999px; }
+  .exhibit .case { aspect-ratio: 16 / 9; }
+  .exhibit .stage { position: absolute; inset: 0; display: grid; place-items: center; }
+  .exhibit [role=tabpanel][hidden] { display: none; }
+  .exhibit .caption { display: flex; justify-content: space-between; gap: 24px; margin-top: 16px; font-size: 14px; color: var(--muted); }
+  .exhibit .caption b { color: var(--text); font-weight: 600; }
+  .demo-row { display: flex; gap: 14px; align-items: center; }
+  .g-btn { border: 0; height: 48px; padding: 0 24px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; }
+  .g-icon { border: 0; width: 52px; height: 52px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; }
+  .g-icon svg { width: 22px; height: 22px; }
+  .g-nav { display: flex; padding: 5px; border-radius: 999px; }
+  .g-nav a { padding: 10px 18px; border-radius: 999px; text-decoration: none; font-weight: 500; font-size: 15px; }
+  .g-shape { width: 300px; height: 162px; }
+
+  /* Comparison: same plate, two treatments. */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .compare .case { aspect-ratio: 4 / 3; }
+  .compare .pane { position: absolute; left: 18%; top: 22%; width: 64%; height: 56%; border-radius: 36px; }
+  .compare h3 { font-size: 15px; font-weight: 600; margin: 14px 0 4px; }
+  .compare p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; }
+
+  /* Condition report: a real table, numbers in tabular mono. */
+  table.report { width: 100%; border-collapse: collapse; font-size: 14px; }
+  table.report th, table.report td { text-align: left; padding: 12px 16px 12px 0; border-bottom: 1px solid var(--rule); }
+  table.report th { color: var(--muted); font-weight: 500; }
+  table.report td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .report-note { color: var(--muted); font-size: 13px; line-height: 1.5; margin-top: 16px; max-width: 80ch; }
+
+  .use { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; }
+  .use ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 22px; }
+  .use ol li { display: grid; gap: 6px; }
+  .use ol b { font-weight: 600; }
+  .use ol span { color: var(--muted); line-height: 1.55; }
+  .prompt { background: var(--case); border: 1px solid var(--rule); border-radius: 14px; padding: 20px; font: 14px/1.6 var(--mono); white-space: pre-wrap; }
+  footer { padding: 40px 0 60px; border-top: 1px solid var(--rule); color: var(--muted); font-size: 13px; display: flex; gap: 24px; flex-wrap: wrap; justify-content: space-between; }
+
+  @media (max-width: 900px) {
+    header.site nav { display: none; }
+    header.site { left: 12px; }
+    .hero { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-top: 8px; }
+    .collection, .use { grid-template-columns: minmax(0, 1fr); }
+    .drawers { flex-direction: row; overflow-x: auto; border-radius: 999px; scrollbar-width: none; }
+    .drawers button { white-space: nowrap; }
+    .compare { grid-template-columns: minmax(0, 1fr); }
+    .exhibit .case { aspect-ratio: 4 / 3; }
+    .g-shape { width: 220px; height: 119px; }
+    table.report { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div class="proto-note">Prototype · Direction A “Specimen” · glass rendered by the skill’s engine · <span data-mode-report>measuring backends…</span> · <a href="?fallback">compare fallback</a></div>
+<div class="wrap">
+  <header class="site" id="bar">
+    <a class="brand" href="#"><img src="/design/brand/kit/svg/horizontal-color.svg" alt="Liquid Glass Design" data-logo></a>
+    <nav aria-label="Main" id="nav"><a href="#" aria-current="page">Home</a><a href="#collection">Components</a><a href="#">Playground</a><a href="#">Docs</a><a href="#report">Performance</a></nav>
+    <div class="tools">
+      <button class="icon-btn" type="button" data-theme-toggle aria-label="Dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg></button>
+      <a class="icon-btn" href="https://github.com/RaulSCoelho/liquid-glass-design" aria-label="GitHub repository"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.4 1.1 2.9.8.1-.6.4-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5a3.9 3.9 0 0 1 1-2.7c-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7a3.9 3.9 0 0 1 1 2.7c0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></svg></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <figure class="case" style="margin:0">
+        <img class="plate" id="plate" src="../shared/target.svg" alt="">
+        <div class="specimen" id="specimen" tabindex="0" role="img" aria-label="Glass specimen. Drag it, or use the arrow keys, to see the target bend behind it."></div>
+        <figcaption>Drag the specimen across the test target</figcaption>
+      </figure>
+      <div class="label">
+        <h1 id="hero-title">Glass that bends light.</h1>
+        <p class="lead"><strong>Liquid Glass Design</strong> is an agent skill that gives your AI coding agent a real refraction engine for the web: pixels are displaced through Snell’s law, not blurred.</p>
+        <dl class="spec" aria-label="Specimen details">
+          <dt>Material</dt><dd>lens · n 1.50 · zoom 1.2</dd>
+          <dt>Profile</dt><dd>squircle · bezel 18 px</dd>
+          <dt>Light</dt><dd>−65° · specular 0.50</dd>
+          <dt>Backend</dt><dd data-backend>—</dd>
+        </dl>
+        <div class="install"><code id="cmd">npx skills add RaulSCoelho/liquid-glass-design</code><button class="btn primary" type="button" data-copy="#cmd">Copy</button></div>
+        <div class="actions"><a class="btn quiet" href="#">Open the playground</a><a class="btn quiet" href="#use">How agents use it</a></div>
+      </div>
+    </section>
+
+    <section class="room" id="collection" aria-labelledby="col-title">
+      <h2 id="col-title">The collection</h2>
+      <p class="intro">27 component recipes, each mounted by the same engine. Pick a drawer; every case is live.</p>
+      <div class="collection">
+        <div class="drawers" role="tablist" aria-label="Component families" id="drawers">
+          <button role="tab" aria-selected="true" aria-controls="ex-actions" id="d-actions">Actions</button>
+          <button role="tab" aria-selected="false" aria-controls="ex-nav" id="d-nav" tabindex="-1">Navigation</button>
+          <button role="tab" aria-selected="false" aria-controls="ex-geo" id="d-geo" tabindex="-1">Geometry</button>
+          <button role="tab" aria-selected="false" aria-controls="ex-more" id="d-more" tabindex="-1">Controls · Overlays · Motion</button>
+        </div>
+        <div class="exhibit">
+          <div role="tabpanel" id="ex-actions" aria-labelledby="d-actions">
+            <figure class="case" style="margin:0"><img class="plate" src="../shared/target.svg" alt="" data-plate>
+              <div class="stage"><div class="demo-row"><button class="g-btn" type="button" data-glass="button">Continue</button><button class="g-icon" type="button" aria-label="Share" data-glass="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 15V3m0 0-4 4m4-4 4 4M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg></button></div></div>
+            </figure>
+            <p class="caption"><span><b>glassButton</b> · pill geometry, press and stretch on a spring</span><a href="#">Docs</a></p>
+          </div>
+          <div role="tabpanel" id="ex-nav" aria-labelledby="d-nav" hidden>
+            <figure class="case" style="margin:0"><img class="plate" src="../shared/target.svg" alt="" data-plate>
+              <div class="stage"><nav class="g-nav" aria-label="Demo navigation" data-glass="tabs"><a href="#n1" aria-current="page">Library</a><a href="#n2">Radio</a><a href="#n3">Search</a></nav></div>
+            </figure>
+            <p class="caption"><span><b>glassTabs</b> · Active Indicator stays on the selection; Hover Echo previews the target</span><a href="#">Docs</a></p>
+          </div>
+          <div role="tabpanel" id="ex-geo" aria-labelledby="d-geo" hidden>
+            <figure class="case" style="margin:0"><img class="plate" src="../shared/target.svg" alt="" data-plate>
+              <div class="stage"><div class="g-shape" role="img" aria-label="Glass in the shape of the Liquid Glass Design pane" data-glass="shape"></div></div>
+            </figure>
+            <p class="caption"><span><b>Custom path</b> · any SVG path, with an analytic or rasterised distance field</span><a href="#">Docs</a></p>
+          </div>
+          <div role="tabpanel" id="ex-more" aria-labelledby="d-more" hidden>
+            <figure class="case" style="margin:0"><img class="plate" src="../shared/target.svg" alt="" data-plate>
+              <div class="stage"><p style="max-width:40ch;text-align:center;background:var(--case);padding:14px 18px;border-radius:12px;line-height:1.5">Switch, slider, input, search, dropdown, popover, tooltip, modal, toast, dock, badge, lens, draggable, morph and fusion each get their own case in the full collection.</p></div>
+            </figure>
+            <p class="caption"><span>Prototype: this drawer is summarised here.</span><a href="#">Browse all 27</a></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="room" aria-labelledby="cmp-title">
+      <h2 id="cmp-title">Not a blur</h2>
+      <p class="intro">Glassmorphism frosts what is behind it. Refraction moves it: lines stay sharp and curve at the rim, the way a real lens bends them.</p>
+      <div class="compare">
+        <figure style="margin:0"><div class="case"><img class="plate" src="../shared/target.svg" alt="" data-plate><div class="pane" data-glass="blur"></div></div><h3>Blur fallback</h3><p>What most “glass” is. The skill keeps it as the fallback for engines and preferences that need it.</p></figure>
+        <figure style="margin:0"><div class="case"><img class="plate" src="../shared/target.svg" alt="" data-plate><div class="pane" data-glass="refract"></div></div><h3>Refraction</h3><p>Displacement maps traced from Snell’s law over the shape’s distance field.</p></figure>
+      </div>
+    </section>
+
+    <section class="room" id="report" aria-labelledby="rep-title">
+      <h2 id="rep-title">Condition report</h2>
+      <p class="intro">Measured with the skill’s own benchmark scripts. Medians of three rounds in a fresh document.</p>
+      <table class="report">
+        <thead><tr><th scope="col">Surfaces mounted</th><th scope="col">Cold mount</th><th scope="col">Warm remount</th><th scope="col">Light change</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td class="n">35.6 ms</td><td class="n">12.5 ms</td><td class="n">29.2 ms</td></tr>
+          <tr><td>10</td><td class="n">96.8 ms</td><td class="n">12.2 ms</td><td class="n">77.0 ms</td></tr>
+          <tr><td>100</td><td class="n">431.8 ms</td><td class="n">87.2 ms</td><td class="n">350.9 ms</td></tr>
+        </tbody>
+      </table>
+      <p class="report-note">Windows, Chrome 158 headless, Radeon RX 7600 via ANGLE/D3D11. Engine core 15.6 KiB gzip; WebGL2 backend 4.2 KiB, loaded only when used. Validated in Chromium and Playwright WebKit; Firefox and physical Safari are not yet validated. <a href="#">Methodology</a></p>
+    </section>
+
+    <section class="room" id="use" aria-labelledby="use-title">
+      <h2 id="use-title">How agents use it</h2>
+      <div class="use">
+        <ol>
+          <li><b>Install the skill</b><span>One command adds it to your agent’s skills folder. Claude Code, Codex and other agents that read skills pick it up.</span></li>
+          <li><b>Ask for glass</b><span>Describe the surface. The agent reads the skill’s contract, mounts the shared engine and keeps your content outside the filtered layer.</span></li>
+          <li><b>Verify</b><span>The skill ships its own pixel checks and benchmarks, so the agent can prove the refraction instead of assuming it.</span></li>
+        </ol>
+        <div class="prompt" aria-label="Example prompt">Use the liquid-glass-design skill to turn the top navigation into a glass tab bar with an active indicator and hover echo. Keep the links native, start in the fallback, and verify refraction with real pixels in Chromium.</div>
+      </div>
+    </section>
+  </main>
+  <footer><span>Liquid Glass Design · MIT · v1.0.0</span><span><a href="https://github.com/RaulSCoelho/liquid-glass-design">GitHub</a> · <a href="#">Changelog</a></span></footer>
+</div>
+
+<script type="module">
+  import { mountGlass, glassTabs, glassDraggable, glassButton, wireCopy, wireTheme, reportModes } from '../shared/proto.mjs';
+  wireCopy(); wireTheme();
+  const logo = document.querySelector('[data-logo]');
+  const syncLogo = () => { logo.src = `/design/brand/kit/svg/horizontal-color${document.documentElement.dataset.theme === 'dark' ? '-reversed' : ''}.svg`; };
+  new MutationObserver(syncLogo).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); syncLogo();
+
+  const bar = mountGlass(document.getElementById('bar'), { geometry: 'pill', material: 'frost' });
+  const nav = glassTabs(document.getElementById('nav'), { items: ':scope > a', color: 'primary' });
+  const plate = document.getElementById('plate');
+  const specimen = glassDraggable(document.getElementById('specimen'), { geometry: { type: 'rounded', radius: 40 }, material: 'lens', scene: plate, bounds: plate.parentElement });
+  const plateOf = (el) => el.closest('.case').querySelector('[data-plate]');
+  const live = [];
+  for (const el of document.querySelectorAll('[data-glass]')) {
+    const scene = plateOf(el), kind = el.dataset.glass;
+    if (kind === 'button') live.push(['button', glassButton(el, { scene, color: 'primary' }).surface]);
+    if (kind === 'icon') glassButton(el, { geometry: 'circle', scene });
+    if (kind === 'tabs') live.push(['tabs', glassTabs(el, { items: ':scope > a', scene, color: 'primary' }).surface]);
+    if (kind === 'shape') live.push(['path', mountGlass(el, { scene, geometry: { type: 'path', d: 'M.21 0H.79C.94 0 1 .06 1 .3V.7C1 .94 .94 1 .79 1H.21C.06 1 0 .94 0 .7V.3C0 .06 .06 0 .21 0Z' } })]);
+    if (kind === 'blur') mountGlass(el, { mode: 'blur', geometry: { type: 'rounded', radius: 36 } });
+    if (kind === 'refract') live.push(['compare', mountGlass(el, { scene, material: 'lens', geometry: { type: 'rounded', radius: 36 } })]);
+  }
+  glassTabs(document.getElementById('drawers'), { color: 'primary', onChange: (i) => document.querySelectorAll('.exhibit [role=tabpanel]').forEach((p, n) => { p.hidden = n !== i; }) });
+  const backend = document.querySelector('[data-backend]');
+  setTimeout(() => { backend.textContent = specimen.surface?.inspect().mode ?? 'fallback'; }, 1200);
+  reportModes([['bar', bar], ['hero', specimen.surface], ...live]);
+</script>
+</body>
+</html>

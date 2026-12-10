@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground — Liquid Glass Design</title>
+<script>document.documentElement.dataset.theme = localStorage.getItem('lgd-theme') ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');</script>
+<link rel="icon" href="/design/brand/kit/web/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/liquid-glass.css">
+<link rel="stylesheet" href="/skills/liquid-glass-design/assets/vanilla/components.css">
+<link rel="stylesheet" href="../../shared/base.css">
+<link rel="stylesheet" href="../site.css">
+<style>
+  .bench { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; }
+  .bench .case { aspect-ratio: 16 / 11; }
+  .subject { width: 46%; height: 42%; }
+  .readout { display: flex; justify-content: space-between; gap: 16px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .readout b { color: var(--text); font-family: var(--mono); font-weight: 500; }
+  form.controls { display: grid; gap: 20px; padding: 22px; border-radius: 16px; background: var(--case); border: 1px solid var(--rule); }
+  fieldset { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; min-width: 0; }
+  legend, .ctl-label { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 8px; }
+  .seg { display: flex; padding: 3px; border-radius: 999px; background: var(--wall-2); }
+  .seg label { flex: 1; text-align: center; padding: 7px 0; border-radius: 999px; font-size: 13px; font-weight: 500; cursor: pointer; }
+  .seg label[aria-checked="true"] { color: var(--ink); }
+  .seg input { position: absolute; opacity: 0; pointer-events: none; }
+  .ctl { display: grid; gap: 6px; }
+  .ctl .row { display: flex; justify-content: space-between; font-size: 14px; }
+  .ctl output { font: 13px var(--mono); font-variant-numeric: tabular-nums; }
+  .ctl .lg-slider { width: 100%; }
+  select { width: 100%; height: 38px; border-radius: 10px; border: 1px solid var(--rule); background: var(--wall); color: inherit; padding: 0 10px; font: inherit; font-size: 14px; }
+  .out { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+  .out pre { max-height: 300px; }
+  .out .btns { display: grid; gap: 8px; }
+  @media (max-width: 1000px) { .bench, .out { grid-template-columns: minmax(0, 1fr); } .out .btns { grid-auto-flow: column; justify-content: start; } }
+</style>
+</head>
+<body data-page="playground">
+<div class="wrap">
+<main>
+  <header class="page-head">
+    <h1>Playground</h1>
+    <p>Tune one surface with the real engine, then copy the configuration. Hand the <code>surface</code> object to your agent: it is the exact options object for <code>mountGlass</code>.</p>
+  </header>
+
+  <div class="bench">
+    <div>
+      <figure class="case"><img class="plate" id="plate" src="../../shared/target.svg" alt="">
+        <div class="stage"><div class="subject" id="subject" role="img" aria-label="Glass surface being tuned"></div></div></figure>
+      <p class="readout"><span>Backend <b data-backend>—</b></span><span>Size <b data-size>—</b></span></p>
+    </div>
+    <form class="controls" id="controls" aria-label="Surface parameters" onsubmit="return false">
+      <fieldset><legend>Material</legend>
+        <div class="seg" role="radiogroup" aria-label="Material" id="preset">
+          <label role="radio" aria-checked="true"><input type="radio" name="preset" value="clear" checked>clear</label><label role="radio" aria-checked="false"><input type="radio" name="preset" value="frost">frost</label><label role="radio" aria-checked="false"><input type="radio" name="preset" value="lip">lip</label><label role="radio" aria-checked="false"><input type="radio" name="preset" value="lens">lens</label>
+        </div></fieldset>
+      <div class="ctl"><div class="row"><label for="refraction">Refraction</label><output for="refraction">1.00</output></div><span><input id="refraction" name="refraction" type="range" min="0" max="2" step="0.05" value="1"></span></div>
+      <div class="ctl"><div class="row"><label for="thickness">Thickness</label><output for="thickness">22</output></div><span><input id="thickness" name="thickness" type="range" min="4" max="60" step="1" value="22"></span></div>
+      <div class="ctl"><div class="row"><label for="bezel">Bezel</label><output for="bezel">18</output></div><span><input id="bezel" name="bezel" type="range" min="4" max="40" step="1" value="18"></span></div>
+      <div class="ctl"><div class="row"><label for="lightAngle">Light angle</label><output for="lightAngle">−65°</output></div><span><input id="lightAngle" name="lightAngle" type="range" min="-180" max="180" step="5" value="-65"></span></div>
+      <div class="ctl"><div class="row"><label for="specular">Specular</label><output for="specular">0.50</output></div><span><input id="specular" name="specular" type="range" min="0" max="1" step="0.05" value="0.5"></span></div>
+      <fieldset><legend>Shape</legend>
+        <div class="seg" role="radiogroup" aria-label="Shape" id="shape">
+          <label role="radio" aria-checked="true"><input type="radio" name="shape" value="rounded" checked>rounded</label><label role="radio" aria-checked="false"><input type="radio" name="shape" value="pill">pill</label><label role="radio" aria-checked="false"><input type="radio" name="shape" value="squircle">squircle</label><label role="radio" aria-checked="false"><input type="radio" name="shape" value="ellipse">ellipse</label>
+        </div></fieldset>
+      <div class="ctl"><label class="ctl-label" for="color">Colour token</label>
+        <select id="color" name="color"><option value="">None</option><option>primary</option><option>success</option><option>warning</option><option>danger</option><option>info</option></select></div>
+      <fieldset><legend>Behind the glass</legend>
+        <div class="seg" role="radiogroup" aria-label="Plate" id="plates">
+          <label role="radio" aria-checked="true"><input type="radio" name="plate" value="target.svg" checked>target</label><label role="radio" aria-checked="false"><input type="radio" name="plate" value="rays.svg">rays</label><label role="radio" aria-checked="false"><input type="radio" name="plate" value="photo.jpg">photo</label>
+        </div></fieldset>
+    </form>
+  </div>
+
+  <section class="out" aria-labelledby="out-title">
+    <div><h2 id="out-title" class="visually-hidden">Configuration</h2><pre class="code" id="config" aria-live="polite"></pre></div>
+    <div class="btns"><button class="btn primary" type="button" data-copy="#config">Copy config</button><button class="btn quiet" type="button" data-copy="#usage">Copy mountGlass line</button>
+      <a class="btn quiet" href="/skills/liquid-glass-design/playground/index.html">Open the full playground</a></div>
+    <code id="usage" hidden></code>
+  </section>
+  <p class="note">The full playground is the skill’s development tool: every parameter, colour and component option, backgrounds, side-by-side backends and diagnostics. It exports the same <code>liquid-glass/config</code> format.</p>
+</main>
+</div>
+<script type="module">
+  import { track } from '../shell.mjs';
+  import { mountGlass, glassTabs } from '../../shared/proto.mjs';
+  import { glassSlider } from '/skills/liquid-glass-design/assets/vanilla/components.mjs';
+  import { materials } from '/skills/liquid-glass-design/assets/vanilla/optics.mjs';
+  const form = document.getElementById('controls'), plate = document.getElementById('plate'), subject = document.getElementById('subject');
+  const KEYS = ['refraction', 'thickness', 'bezel', 'lightAngle', 'specular'];
+  const read = () => {
+    const preset = form.preset.value, base = materials[preset], material = { preset };
+    for (const k of KEYS) { const v = Number(form[k].value); if (v !== base[k]) material[k] = v; }
+    const shape = form.shape.value, color = form.color.value || undefined;
+    return { geometry: shape === 'rounded' ? { type: 'rounded', radius: 32 } : shape, material, ...(color && { color }) };
+  };
+  const surface = track('playground', mountGlass(subject, { scene: plate, ...read() }));
+  const render = () => {
+    const s = read();
+    surface.update({ color: undefined, ...s });
+    for (const k of KEYS) form.querySelector(`output[for=${k}]`).value = k === 'lightAngle' ? `${form[k].value}°` : k === 'thickness' || k === 'bezel' ? form[k].value : Number(form[k].value).toFixed(2);
+    const usage = `mountGlass(element, ${JSON.stringify(s)});`;
+    document.getElementById('config').textContent = JSON.stringify({ format: 'liquid-glass/config', version: 1, surface: s, usage }, null, 2);
+    document.getElementById('usage').textContent = usage;
+  };
+  // Switching preset loads its values into the sliders, like "preset values" in the full playground.
+  const loadPreset = () => { const base = materials[form.preset.value]; for (const k of KEYS) form[k].value = base[k]; form[KEYS[0]].dispatchEvent(new Event('input')); };
+  const seg = (id, after) => glassTabs(document.getElementById(id), { items: ':scope > label', color: 'primary', onChange: (i) => { document.getElementById(id).querySelectorAll('input')[i].checked = true; after?.(); render(); } });
+  seg('preset', loadPreset); seg('shape');
+  seg('plates', () => { plate.src = `../../shared/${form.plate.value}`; });
+  for (const k of KEYS) glassSlider(form[k]);
+  plate.addEventListener('load', () => surface.update({ scene: plate }));
+  form.addEventListener('input', render);
+  render();
+  setInterval(() => { const i = surface.inspect(); document.querySelector('[data-backend]').textContent = i.mode; document.querySelector('[data-size]').textContent = `${Math.round(i.width)} × ${Math.round(i.height)}`; }, 1000);
+</script>
+</body>
+</html>
