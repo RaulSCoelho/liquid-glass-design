@@ -2,10 +2,9 @@
 
 ## Prerequisites
 
-- Node.js 24 (verified with 24.21.0).
+- Node.js 24. See [local setup evidence](setup.md#local-browser-preflight-2026-12-11) for the verified version.
 - pnpm 12 (the `packageManager` field pins 12.16.1; Corepack or a matching global install).
 - Git. No database, accounts or credentials are needed.
-- Optional: `agent-browser` 0.31.1+ on PATH, required only by the `next-dev-loop` skill (`npm i -g agent-browser`, then `agent-browser install`).
 
 ## First run
 
@@ -56,6 +55,16 @@ pnpm check
 Runs lint, typecheck, typed async lint, the rule self-check, unit tests and the static build. Every step works offline from credentials; `next build` downloads Geist through `next/font/google`, so the build needs network access to Google Fonts.
 
 The skill has separate runners in `skills/liquid-glass-design/scripts/` (see its `references/validacao.md`); they are not part of `pnpm check`.
+
+## Optional browser tools
+
+The `next-dev-loop` workflow uses `agent-browser` 0.31.1+ on PATH. The standalone skill browser runners use Playwright through `LG_PLAYWRIGHT` when the package is installed outside the repo. On the configured Ubuntu machine, activate it in each new terminal:
+
+```bash
+source ~/.local/share/liquid-glass-design/playwright/env.sh
+```
+
+Use Node 24 for CI parity. If the shell defaults to another version, the installed `fnm` runtime can start the site with `fnm exec --using=24.22.2 pnpm dev`. See the [local browser preflight](setup.md#local-browser-preflight-2026-12-11) for verified browser versions and the Next.js MCP result.
 
 ## Agents
 
