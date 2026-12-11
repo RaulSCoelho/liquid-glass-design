@@ -13,7 +13,7 @@ It gives AI coding agents a consistent way to build Apple-inspired glass surface
 - **Shared motion engine**: one `requestAnimationFrame` loop with frame-rate-independent springs and reduced-motion support.
 - **Tabs and segmented controls** with a refractive active indicator and a non-refractive hover echo.
 - **Rendering backends**: SVG backdrop, SVG scene, and WebGL2, selected by the engine for the content being rendered.
-- **Graceful fallback**: a shared blur-only path is used until optical rendering is verified on the target environment.
+- **Graceful fallback**: the shared blur or solid fallback keeps controls usable while the optical path is unavailable or unverified in context.
 - **Accessibility**: native semantics, keyboard support, visible focus, opaque fallbacks for reduced transparency and forced colors.
 - **Performance controls**: visibility tracking, viewport pre-warming, stale-request cancellation, worker queues, and resource sharing by dependency key.
 
@@ -86,7 +86,7 @@ The repository root also holds the skill's official website: a Next.js static ex
 
 **Public URL:** https://raulscoelho.github.io/liquid-glass-design/
 
-The site is deployed by `.github/workflows/deploy-website.yml` after every push to `main` (or manually). The base path comes from the `base_path` output of `actions/configure-pages`, so custom domains need no code change.
+The [Pages workflow](.github/workflows/deploy-website.yml) is configured to deploy on pushes to `main` and manual runs. The base path comes from the `base_path` output of `actions/configure-pages`, so custom domains need no code change.
 
 Run it with Node.js 24 and pnpm:
 
@@ -106,7 +106,7 @@ Website documentation:
 - [Agent instructions](AGENTS.md)
 - [Setup and evidence](docs/setup.md)
 
-Next delivery: the home page hero, a live refractive surface mounted through the shared engine with its fallback, plus the value proposition and install command.
+Next delivery: [LGD-HARDENING-01](docs/tasks/liquid-glass-hardening/README.md), the reviewed plan for hardening the skill and its independent demonstration website. Implementation awaits explicit authorization.
 
 ## License
 

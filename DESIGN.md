@@ -48,7 +48,7 @@ All in `src/components/composites/`, composed of shadcn/ui primitives (`src/comp
 ## Glass rules
 
 - A glass host never has a lone text child that changes: React would reset its `textContent` and remove the engine's layers. Wrap changing text in an element.
-- One engine: every surface goes through `useGlass` and `loadGlass` (`src/hooks/use-glass.ts`, `src/lib/glass.ts`), which load the site's own engine (`src/lib/liquid-glass/`, written from the skill's guidance) and declare the pixel-verified target once (`configureGlass({ backdropVerified })`, Chromium only).
+- The website uses one optical engine through `useGlass` and `loadGlass`. Verify live backdrop by pixels on the actual surface, including its ancestors and interaction states. Use the [architecture](docs/architecture.md) for source selection, readiness and fallback.
 - The engine CSS sits in the `engine` cascade layer, between Tailwind's base and utilities, so layout utilities on a host win.
 - Text over busy plates uses `material: 'frost'`. Tabs over a plate get a frosted track on a wrapper element, never on the tabs' own host.
 - The `target` and `rays` plates are light in both themes, so their cases set `data-theme="light"`: glass tint, engine ink and site tokens inside stay light-themed and text keeps its contrast in the dark theme.
@@ -58,4 +58,4 @@ All in `src/components/composites/`, composed of shadcn/ui primitives (`src/comp
 
 ## Motion
 
-Only the engine's springs (press, stretch, indicator glide, morph, drag inertia). The site adds no transitions of its own; reduced motion is honoured by the engine.
+Press, stretch, indicator glide, morph and drag inertia should preserve readable content, responsive input, reduced motion and optical alignment. The [architecture](docs/architecture.md#required-target-architecture-pending-implementation) specifies Motion and gesture ownership for the website.

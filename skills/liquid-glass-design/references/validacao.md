@@ -19,7 +19,7 @@ O relatório de desempenho registra a versão atual, com comparações de pixels
 | Unidades (14) | `node --test scripts/optics.test.mjs scripts/features.test.mjs` | 14/14: molas exatas contra RK4 nos três regimes, independência de frame rate 30–144 Hz, stretch com área preservada, gradiente da união contra diferenças finitas, plano elástico, resolução de cor, decoder PNG |
 | Recursos (Chromium + WebKit) | `node scripts/feature-check.mjs [chrome] [dir]` | cor/elástico/dispersão com 0 builds; fusão; cena com refração e deriva 0 no scroll (Blink e WebKit); tabs: eco não seleciona, toque sem hover, teclado; switch, slider, morph; loop de movimento para; teardown limpo |
 | GPU (Chromium + WebKit) | `node scripts/gpu-check.mjs [chrome] [dir]` | paridade SVG×GPU 2,18% (Blink) e 2,46% (WebKit); refração 1114/1108 px; fusão viva com 0 builds; perda e restauração de contexto; teardown sem superfícies/texturas |
-| Páginas (Chromium + WebKit) | `node scripts/pages-check.mjs [chrome] [dir]` | 36 superfícies nas receitas sem erro; cor 0 builds; tabs, menubar e dropdown por teclado; toast; playground com export/import idêntico, troca de fundos/backends/comparações e 60 superfícies |
+| Páginas (Chromium + WebKit) | `node scripts/pages-check.mjs [chrome] [dir]` | 36 superfícies nas receitas sem erro; cor 0 builds; tabs, menubar e dropdown por teclado; toast; round-trip dos campos de `surface`, exercício de fundos/backends e 60 superfícies |
 | Linha de base preservada | `scripts/benchmark.mjs` + `compare-pixels.mjs` | ver [Desempenho](desempenho.md): 23/24 idênticas, a restante igual a uma execução da própria linha de base |
 
 Correção encontrada pela validação: no WebKit a camada de cena tinha um filho maior que ela, e `objectBoundingBox` considerava esse transbordamento (refração deslocada; paridade 9,45%). A cena agora pinta a fonte como background próprio (paridade 2,46%). O teste de páginas também expôs que uma união sem máscara pintava o retângulo inteiro; agora recorta pela união simples das caixas.
@@ -34,7 +34,8 @@ Ensaio de comportamento do agente: ver o relatório técnico (agentes independen
 
 ## Executar
 
-- Núcleo: node --test scripts/optics.test.mjs.
+- Siga o [contrato de qualidade](contrato-qualidade.md). Os resultados históricos se aplicam às revisões registradas. Na manutenção da skill, teste a instalação da revisão candidata isolada, núcleo, browsers/pixels, feature, GPU, pages, playground e adaptação em projetos representativos. Confira resultados e skips por navegador e cenário. Valide regressões no consumidor com sua própria suíte.
+- Núcleo: `node --test scripts/optics.test.mjs scripts/features.test.mjs`.
 - Navegador Chromium local: node scripts/browser-check.mjs "caminho/para/chrome". O script cria um servidor de loopback, usa perfil temporário e comanda o navegador via CDP. Requer Node 22+ e Chromium instalado. Informe um segundo argumento com caminho de PNG para guardar a captura da galeria em DPR 2. Um terceiro argumento opcional aceita diretório existente para salvar as quatro densidades.
 - Antialiasing: verifique cantos do card e o thumb de 24 px em DPRs 1, 1,5, 2 e 3. Compare os contornos, a continuidade do anel especular, detalhes da refração, estabilidade de texto e foco. Em fundos sólidos, desligue só o reflexo para distinguir bordas do highlight de bordas do recorte. Em fundos com listras, confirme que a resolução do mapa cresce para controles pequenos e que os ganhos ópticos preservam a aparência nítida do padrão quando o blur é fixo.
 - Galeria: compare linhas, gradiente, ilustração, sólido e escuro. Teste ganho 0 e 1 com os demais controles constantes, mova o azimute e altere a largura. Verifique também entrada por teclado, foco e navegação no dialog, tema escuro e legibilidade em fundos extremos.
@@ -83,7 +84,7 @@ Ensaio de comportamento do agente: ver o relatório técnico (agentes independen
 | Reflexo serrilhado | Confirme geometria analítica ou cobertura subpixel, grade efetiva, recorte, extensão além da borda e DPR. Meça o perfil especular mantendo o blur fixo. |
 | Gerando mapa em todo hover | Compare a chave; ajuste ganho ou specular sem animar forma, relevo ou dimensão. |
 | Contorno corta o foco ou texto | Mantenha clip no decorador e foco no elemento semântico. |
-| Vidro some e volta durante o fade de um popup | Opacidade < 1 em ancestral cria Backdrop Root; anime só `scale`/`transform` (ver [Integração](integracao.md)). |
+| Vidro some e volta durante o fade de um popup | Verifique cadeia de Backdrop Roots, prontidão e composição por frames. Preserve foco e fallback legível. Consulte [Integração](integracao.md#bibliotecas-de-componentes-movimento-e-arraste). |
 | Camadas do vidro somem depois de um re-render | O framework reescreveu o único texto do host; ponha o texto num elemento. |
 | Cena desalinha com host animado ou escalado por JS | Chame `syncScenes()` no frame da animação; transições CSS realinham sozinhas. |
 | Thumb ou indicador pequeno pisca em blur ao redimensionar | Abaixo do mínimo do nine-slice: `elastic: true, dynamic: true`. |

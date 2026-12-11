@@ -6,6 +6,8 @@ Ferramenta de desenvolvimento opcional em `playground/`. Usa só a API pública 
 node scripts/serve.mjs 4173   # http://127.0.0.1:4173/playground/index.html
 ~~~
 
+Em uma distribuição estática do playground, preserve todos os recursos que ele carrega. A opção Photo usa `scripts/photo.jpg`, além dos módulos e CSS em `assets/vanilla/`. Sirva o pacote final, abra a URL direta e confirme que a imagem carrega e é decodificada.
+
 ## O que permite
 
 - **Material**: preset, perfil, refração, índice, espessura, relevo, bisel, magnificação, reflexo, luz, saturação, blur, transparência, dispersão, fresnel, brilho, contraste ("Valores do preset" restaura).
@@ -34,6 +36,10 @@ node scripts/serve.mjs 4173   # http://127.0.0.1:4173/playground/index.html
 
 - `surface` (sem `size`) é literalmente o objeto de opções de `mountGlass`; `material` contém só o que difere do preset.
 - `components` mapeia para as opções de `glassTabs`, `glassGroup` e `springs[...]`.
-- Importar aceita apenas `format: "liquid-glass/config"`.
+- O formato é `liquid-glass/config` e a versão atual é `1`. A referência atual verifica `format` ao importar. O contrato de manutenção exige validar versão e campos antes de aplicar a configuração.
 
 Para o agente: copie `surface` para a montagem central do app (ou para tokens de material), nunca reimplemente a óptica a partir dos números.
+
+## Validação do playground
+
+Exercite presets, fontes, comparação de backends, mudança rápida, reset e stress. Cheque o backend ou fallback efetivo e a fonte de pixels por preset. Para manutenção da skill, compare o round-trip de todos os campos suportados e verifique se JSON inválido ou com versão incompatível preserva o estado anterior. Ao trocar um fundo de vídeo ou desmontar o playground, verifique o encerramento das tracks e dos callbacks. Consulte [Validação](validacao.md) para os runners e limites da cobertura histórica.

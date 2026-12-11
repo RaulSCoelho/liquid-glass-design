@@ -22,9 +22,9 @@ All visitors are anonymous and have the same access. There are no accounts or ro
 
 ## Positioning
 
-The skill renders glass by bending pixels, not by blurring them: Snell's-law refraction tables, analytic signed-distance geometry and displacement maps drive SVG and WebGL2 filters, with one shared engine (`mountGlass`) behind every surface. Neighbouring projects either ship blur-only glassmorphism or a web-component library; this one is an agent skill whose engine, backends, fallback rules and validation scripts travel together, so an agent can implement, extend and verify glass with the same code the website runs.
+Snell’s-law refraction tables, signed-distance geometry and displacement maps drive the skill’s SVG and WebGL2 effects. The skill ships one reference engine with its backends, fallback rules and validation tools. The website applies those contracts through its own TypeScript engine. Each project has its own implementation and validation.
 
-Claims stay inside what the repository proves. Real backdrop refraction (SVG Backdrop) renders in Blink only; SVG Scene and WebGL2 refract known sources (images, CSS-painted elements, video, canvas) in Blink and Playwright WebKit; everything else uses the shared blur or solid fallback. Firefox, physical Safari/iOS and real mobile devices are not yet validated and must not be presented as supported.
+Historical tests demonstrate SVG Backdrop on tested Blink configurations and refraction of supported explicit sources with SVG Scene and WebGL2 on tested Blink and Playwright WebKit configurations. Use [the skill’s validation record](skills/liquid-glass-design/references/validacao.md) for tested combinations and [the architecture](docs/architecture.md) for the website’s support policy. Report fallback and platform coverage from the relevant project’s own evidence.
 
 ## Operating Context
 
@@ -47,18 +47,18 @@ Claims stay inside what the repository proves. Real backdrop refraction (SVG Bac
 In priority order:
 
 1. Home page with a live glass hero, value proposition, capability overview and install command.
-2. Interactive capability showcase driven by the shared engine.
-3. Access to the existing playground.
+2. Interactive capability showcase driven by the website’s optical engine.
+3. A website editor and access to the skill’s full playground.
 4. Documentation pages derived from the skill's reference material.
 5. Benchmarks page with results and reproduction steps.
 6. GitHub Pages deployment.
 
 ## Out of scope
 
-- Changes to the skill itself, its source files or its distributed assets.
-- A second glass implementation, forks of the engine or website-only optical code.
-- Accounts, authentication, persistence, comments, analytics or any server runtime.
-- Publishing, pushing or deploying as part of the bootstrap.
+- Changes to the distributed skill in website-only work. Explicitly cross-project work can change both products within their independent boundaries.
+- Multiple optical engines within either project and optics forks for individual pages or components.
+- Accounts, authentication, server-side persistence, comments, analytics and request-time application code.
+- Publishing, pushing or deploying without explicit authorization.
 - Blur-only glassmorphism as a product feature (it appears only as the documented fallback or as a comparison).
 
 ## Requirements
@@ -67,7 +67,7 @@ In priority order:
 - Responsive from small phones to wide desktops; touch and pointer input.
 - Accessible: native semantics, keyboard support, visible focus, sufficient contrast over the effective background, and respect for `prefers-reduced-motion`, `prefers-reduced-transparency` and forced colors.
 - Progressive enhancement: every page is readable and usable when optical rendering, WebGL2 or JavaScript is unavailable, using the engine's shared fallback.
-- Lightweight: no runtime dependencies beyond the framework and UI foundation; the engine is loaded only where glass is rendered.
+- Lightweight: use the framework, UI foundation and deliberately scoped interaction dependencies specified in [architecture](docs/architecture.md). Load the engine where glass is rendered and measure deferred features.
 - UI built on shadcn/ui: reuse registry components before building new ones. Original shadcn/ui components live in `src/components/primitives/`; components derived from or composed of them live in `src/components/composites/`.
 - Styling with Tailwind CSS utilities and Class Variance Authority variants; custom CSS only when technically necessary.
 - Design follows the Impeccable skill guidelines.
@@ -76,8 +76,8 @@ In priority order:
 
 - Next.js (stable channel) with App Router, TypeScript, Tailwind CSS, ESLint, `src/` and the `@/*` alias; pnpm.
 - Static export (`output: 'export'`) so the site can be served by GitHub Pages, with a base path for the project page.
-- **No database.** The site has no user data, no writes and no server at request time; content comes from the repository at build time. Drizzle ORM and PostgreSQL are omitted for that reason.
-- **The website dogfoods the skill.** Its glass engine (`src/lib/liquid-glass/`) is generated from the skill's guidance and adapted to this stack (TypeScript, Tailwind, shadcn/ui on Base UI), exactly as the skill tells an agent to do in any project. The website never imports from `skills/`, and it adds no dependency to the distributed skill. Website code lives outside `skills/`; an engine fix found here is fixed in the skill too.
+- **No database or request-time application server.** Content comes from the repository at build time. Existing browser-local UI preferences are described in [architecture](docs/architecture.md#data-and-migrations). Adding application data storage requires a product decision.
+- **The website demonstrates the skill’s guidance.** It owns its TypeScript engine and integrates it with Tailwind and shadcn/ui on Base UI. The projects share contracts and comparable scenarios. Apply shared fixes to both when authorized and validate each implementation independently.
 - The skill's playground is a development tool; the website links to or serves it as-is and does not import it into product components.
 - Optical rendering is promoted only after verification with real pixels, following the skill's contract; until then the shared fallback is shown.
 
@@ -85,9 +85,9 @@ In priority order:
 
 - **Assumption (reversible):** the site is served as a GitHub Pages project page at `https://raulscoelho.github.io/liquid-glass-design/`, so the base path is `/liquid-glass-design`. A custom domain would remove the base path.
 - **Assumption (reversible):** documentation pages are written in English from the skill's Portuguese reference files, which remain the canonical source; the website summarizes and links to them rather than duplicating them verbatim.
-- **Assumption (reversible):** the playground is served as a static copy produced at build time from the skill folder (a build artifact, not a versioned duplicate).
-- **Pending (owner decision):** enabling GitHub Pages with GitHub Actions as the source in the repository settings, and whether to use a custom domain.
-- **Pending:** which benchmark results are published; the website shows only results reproduced with the skill's scripts.
+- **Playgrounds:** the site has its own editor for one surface. The complete Vanilla playground is distributed with the skill. Preserve a working entry point in the independent website and direct access in the Pages distribution that includes the Vanilla artefact. See [distribution in the architecture](docs/architecture.md#required-target-architecture-pending-implementation).
+- **Pending owner decision:** whether to use a custom domain. The existing [Pages workflow](.github/workflows/deploy-website.yml) reads the base path from GitHub Pages configuration.
+- Published benchmarks identify the project, revision, environment and methodology. The skill and website each use evidence from their own implementation.
 
 ## Brand Commitments
 
@@ -127,13 +127,14 @@ Product:
 
 Technical setup:
 
-- `pnpm check` passes without credentials.
-- `pnpm build` produces a static export that works under the GitHub Pages base path.
-- No file under `skills/` is modified by website work.
+- `pnpm check` passes without credentials, and the skill's independent suites pass for cross-project work.
+- `pnpm build` produces a static export that works under the GitHub Pages base path without the skill tree; separate optional playground distribution is verified independently.
+- No file under `skills/` is modified by website-only work. The skill is the primary product and must work independently; the site is its demonstration, not a required dependency.
+- Reusable glass components follow the configured shadcn/ui, CVA and Tailwind architecture; live DOM refraction is verified in context, with functional fallbacks, consistent interactions and no known defects in scope. Motion and drag decisions follow `AGENTS.md` and `docs/architecture.md`.
 
 ## Next delivery
 
-Build the home page hero: a live refractive surface mounted through the shared engine with the shared fallback, the value proposition and the install command, composed from shadcn/ui primitives.
+LGD-HARDENING-01: comprehensive skill and website hardening, architecture alignment, documented bug fixes and regression prevention. The home page and interactive site already exist; this is a corrective delivery, not another initial home build. See [execution plan](docs/tasks/liquid-glass-hardening/README.md), [findings](docs/tasks/liquid-glass-hardening/findings.md) and [validation gates](docs/tasks/liquid-glass-hardening/validation.md). The documentation has been reviewed. Implementation awaits explicit authorization.
 
 ## Maintenance
 

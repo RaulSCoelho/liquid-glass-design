@@ -25,19 +25,27 @@ To preview the GitHub Pages build:
 
 ```bash
 PAGES_BASE_PATH=/liquid-glass-design pnpm build
+PAGES_BASE_PATH=/liquid-glass-design node scripts/verify-export.mjs out
 ```
 
 PowerShell:
 
 ```powershell
-$env:PAGES_BASE_PATH = '/liquid-glass-design'; pnpm build; Remove-Item env:PAGES_BASE_PATH
+$previousPagesBasePath = $env:PAGES_BASE_PATH
+$env:PAGES_BASE_PATH = '/liquid-glass-design'
+try {
+    pnpm build
+    if ($LASTEXITCODE -eq 0) { node scripts/verify-export.mjs out }
+} finally {
+    $env:PAGES_BASE_PATH = $previousPagesBasePath
+}
 ```
 
-The result is in `out/`. `next start` does not serve a static export; use any static file server rooted at a folder whose `liquid-glass-design/` subfolder contains `out/` to test the base path.
+The result is in `out/`. `next start` does not serve a static export; serve the contents of `out/` at `/liquid-glass-design/` with a static file server to test the base path. See [LGD-HARDENING-01 validation](tasks/liquid-glass-hardening/validation.md#v2--comandos-e-ci-do-website-raiz-do-repo) for the root export, the isolated site and the assembled Pages artefact.
 
 ## Database
 
-None. The site is a static export without persistence (see `PRODUCT.md`).
+The site is a static export with no database or server-side persistence. See [browser preferences in the architecture](architecture.md#data-and-migrations).
 
 ## Verify
 

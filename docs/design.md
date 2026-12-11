@@ -22,9 +22,9 @@ Before building any element, check the shadcn/ui registry for a component to reu
 
 Breakpoints: Tailwind defaults (`sm` 40rem, `md` 48rem, `lg` 64rem, `xl` 80rem, `2xl` 96rem), mobile first.
 
-States to design per flow: optical mode, fallback mode (no verified optics, no WebGL2, no JavaScript), reduced motion, reduced transparency, forced colors, and the playground loading state.
+Design each flow for its supported optical modes and for a stable fallback when the requested path is unavailable or JavaScript is disabled. Include reduced motion, reduced transparency, forced colors and the playground loading state.
 
-Review workflow for interface changes: `modern-web-guidance` while building, then `web-design-guidelines` and `impeccable` critique before completion. The Impeccable critique/audit pass and Playwright accessibility checks of the implemented site have not run yet (see `docs/setup.md`).
+For interface changes, use `modern-web-guidance` while building, then `web-design-guidelines` and `impeccable` before completion. Check focus, layout, clipping, motion and contrast over the effective background. Record the tested contexts and findings in the delivery evidence. See [quality](quality.md).
 
 ## Maintenance
 

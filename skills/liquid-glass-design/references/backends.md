@@ -4,7 +4,7 @@ A seleção é automática e centralizada em `selectBackend`. O consumidor descr
 
 | Backend | Pixels | Quando | Custo |
 |---|---|---|---|
-| SVG Backdrop (`optical`) | backdrop ao vivo do compositor | `backdropVerified: true` e motor que renderiza `backdrop-filter: url()` (Blink) | mapas PNG por geometria; filtro compartilhado |
+| SVG Backdrop (`optical`) | backdrop ao vivo do compositor | `backdropVerified: true` e `backdrop-filter: url()` comprovado no contexto alvo | mapas PNG por geometria; filtro compartilhado |
 | SVG Scene (`scene`) | cópia de uma fonte conhecida (`<img>` ou elemento pintado por CSS) | `scene` informado, geometria estática | mesmos mapas; um filtro CSS na cópia |
 | WebGL2 (`webgl`) | textura da fonte (`<img>`, `<canvas>`, `<video>`) | fonte viva (canvas/vídeo), ou imagem com `dynamic`/união, ou `backend: 'webgl'` | um contexto compartilhado; 1 upload por fonte por frame, 1 draw por superfície |
 | Fallback (`blur`/`solid`) | backdrop desfocado / sólido | demais casos, transparência reduzida, cores forçadas, falha | CSS apenas |
@@ -41,4 +41,4 @@ Não adotado. Benefício não demonstrado para este caso: o WebGL2 já avalia o 
 2. Com `scene`: fonte viva, ou imagem com geometria contínua, ou `backend: 'webgl'` → WebGL2 (se disponível, não perdido e a forma tiver campo analítico). Senão, fonte estática → SVG Scene. Fonte viva sem GPU → fallback.
 3. Sem `scene`: `backdropVerified` + suporte de parser → SVG Backdrop. Senão → fallback.
 
-`backdropVerified` é a declaração do app de que o alvo renderiza `backdrop-filter: url()` **validado por pixels** (Blink). WebKit aceita a sintaxe e não desenha: com o valor verdadeiro ali, o modo reporta `optical` sem refração. Defina-o num ponto central (`configureGlass({ backdropVerified })`).
+`backdropVerified` declara que o app comprovou por pixels que o contexto alvo renderiza `backdrop-filter: url()`. Os ensaios históricos demonstraram o efeito em configurações Blink. No WebKit testado, a sintaxe foi aceita sem refração, mesmo com indicação de modo `optical`. Centralize a política e use fallback nos contextos sem prova. Veja [Validação](validacao.md) e [Contrato de qualidade](contrato-qualidade.md).

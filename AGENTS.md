@@ -41,14 +41,19 @@ This repository holds two things:
 - Build (static export to `out/`): `pnpm build`; GitHub Pages path: set `PAGES_BASE_PATH=/liquid-glass-design`
 - Verify foundation: `pnpm check`
 
-The skill keeps its own validation runners in `skills/liquid-glass-design/scripts/`; they are not part of `pnpm check`.
+The skill keeps its own validation runners in `skills/liquid-glass-design/scripts/`; they are not part of `pnpm check`. For a task touching both projects, run both independent validation suites and the integrated delivery gates in `docs/quality.md`.
 
-## Skill boundary
+## Skill boundary (non-negotiable)
 
-- Website work never edits files under `skills/`. The skill, its source files and its distributed assets change only when a task is explicitly about the skill.
-- The website owns its glass implementation in `src/lib/liquid-glass/` (entry `src/lib/glass.ts`), generated from the skill's guidance and adapted to this stack: TypeScript, Tailwind utilities on the decorators it creates, and one technically necessary optics stylesheet (`src/app/glass.css`). Website code never imports from `skills/`. Do not add dependencies to the skill.
-- The skill's playground is a development tool: serve or link it as-is; never import it into product components.
-- Follow the skill's contract when rendering glass: start in the shared fallback, promote optical rendering only after real-pixel verification, keep content outside the filtered layer.
+- The skill is the primary product: autonomous, stack-adaptive, dependency-free at runtime, with its own contract, reference implementation, playground, tests and documentation. Website work never edits `skills/` unless the task explicitly includes skill work; skill-only work never changes the website. A cross-project task validates each separately.
+- The website owns its glass implementation in `src/lib/liquid-glass/` (entry `src/lib/glass.ts`), adapted by the agent from the skill's guidance to this project's stack. Never import, alias, link, generate or copy skill code/assets/tests into the site's UI/runtime. Do not introduce website dependencies into the skill. The site must build, develop and test without `skills/`; a separate optional distribution/assembly of the unchanged, independently validated skill playground may be linked but is not a website build/runtime dependency.
+- The skill teaches adaptation, not blind copying; preserve existing libraries, language, style system, architecture and semantics in consumers. Read `skills/liquid-glass-design/SKILL.md` and its `references/contrato-qualidade.md` when implementing glass. Never mandate website-specific libraries in the skill.
+- One optical engine per project; one owner of semantic state per control. Keep content outside the filtered layer. Stable initial presentation and fallback are mandatory; optical mode requires real-pixel verification in context. Prefer live DOM backdrop for DOM refraction; explicit controlled sources are a separate rendering path.
+- Zero known defects open in the authorized scope; actively investigate undiscovered defects, add regressions and verify relevant visual/functional/performance behavior. No claim of absolute bug freedom or untested browser support. Do not hide failures with timeouts, extra blur, removed functionality or weakened checks.
+
+## Active delivery
+
+- Current delivery plan (implement only when explicitly requested): `docs/tasks/liquid-glass-hardening/README.md` (LGD-HARDENING-01). Read its `findings.md`, `validation.md` and evidence index before implementation; complete all applicable gates and record actual results. This is a cross-project exception to the usual one-project edit boundary, not permission to push or publish. After completion update the next delivery and archive/close the task with evidence.
 
 ## Working agreements
 
@@ -73,9 +78,11 @@ The skill keeps its own validation runners in `skills/liquid-glass-design/script
 
 ## Standards and documentation
 
-- No persistence: the site is static and has no database (reason in `PRODUCT.md`). Adding data storage requires a product decision first.
+- The site is static and has no database or server-side persistence. Keep existing browser-local UI preferences. Adding application data storage requires a product decision. See `PRODUCT.md` and `docs/architecture.md`.
 - Server-side code runs only at build time. Validate environment with Zod (`src/lib/env.ts`); log with Pino (`src/lib/logger.ts`) only from server code, never from Client Components, without secrets.
-- UI: check the shadcn/ui registry before creating a component. Original shadcn/ui components go in `src/components/primitives/` (the CLI's `ui` alias); components derived from or composed of them go in `src/components/composites/`. Use CVA and Tailwind utilities for variants and states; add custom CSS only when technically necessary. Merge classes with `cn` from `@/lib/utils`.
+- UI: always check installed primitives and the official shadcn/ui registry (including partial components/composition) before creating or refactoring any component. Keep the configured Base UI style. Original shadcn/ui components go in `src/components/primitives/` (the CLI's `ui` alias); reusable derivatives/composites go in `src/components/composites/`. Record a reason for custom controls where the registry cannot meet the need. Use CVA for meaningful variants and Tailwind utilities/tokens for layout and states; add custom CSS only when technically necessary, notably the optics layer. Merge classes with `cn` from `@/lib/utils`. Native semantic hosts are valid where no suitable library component is needed.
+- Glass components: centralize each reusable component family's glass mounting, updates, cleanup, variants, visual states and interaction adapters; recipes/pages consume these APIs rather than assembling bespoke surfaces. Centralize optical algorithms, materials, geometry, readiness and resources in the shared engine; keep state/ARIA/keyboard/focus with the owning component library/router. Do not create duplicated engines or wrappers without a concrete need.
+- Website animation: use `m` from `motion/react-m` under `LazyMotion` with `strict`, the smallest appropriate feature bundle and deliberate async loading; avoid full `motion` components. Preserve reduced motion, initial rendering and optical sync; measure initial and deferred chunks. Evaluate the current dnd-kit React API, legacy packages and alternatives by gesture; adopt only where it fits and avoids duplicate gesture ownership, never force sortable onto navigation selection. See `docs/architecture.md` for targets and official sources.
 - Static export limits apply: no request-time server features (route handlers that read the request, cookies, headers, rewrites, redirects, server actions, default image optimization). Browser APIs run only in client effects.
 - Consult current official sources and stable channels before changing stack/APIs. Apply compatible improvements within authorized scope; record source, reason, and outcome in `docs/setup.md`. Do not automatically migrate major versions or services.
 - `PRODUCT.md` owns scope; `docs/architecture.md`, structure and decisions; `docs/design.md`, interface; `docs/onboarding.md`, preparation; `docs/quality.md`, checks. Update the responsible document with each change without duplicating rules.

@@ -1,6 +1,8 @@
 # Setup and evidence
 
-## Source and context
+## Bootstrap evidence (2026-12-09)
+
+### Source and context
 
 - Verification date: 2026-12-09.
 - Toolkit: Vibe Coding Toolkit, single revision `7ef68dd7b00ddfc5cd464458855e4ab66dd2128f`, read from a temporary checkout outside the repository; recipe `docs/prompts/11-next-project-bootstrap.md`, guides `docs/04-project-bootstrap.md`, `docs/06-project-defaults.md`, `docs/tools/README.md`, `docs/tools/16-vercel-skills.md`, `docs/tools/17-nextjs-runtime-and-performance.md`, `docs/tools/21-shadcn-ui.md`, `docs/tools/23-harness2.md`, `docs/07-harness-evaluation.md`, `templates/README.md` and the project-docs manifest.
@@ -8,14 +10,14 @@
 - Client: Claude Code desktop app on Windows 11; main model Claude Opus 5.5, session authentication unchanged. Subagents used: one read-only clean-context agent on Claude Haiku (smoke case) and one web-reading agent.
 - Runtime: Node.js 24.21.0, pnpm 12.16.1, Git 2.56.
 
-## Decisions and sources
+### Decisions and sources
 
 | Decision | Reason | Source (2026-12-09) |
 |---|---|---|
 | Foundation at the repository root, next to `skills/`; scaffold generated in a temporary directory and merged without overwriting | Prompt 11: destination is the current directory; non-empty destination uses a temporary scaffold. `README.md` and `.gitignore` already existed and were merged, not replaced | Prompt 11 step 4 |
 | `create-next-app@16.5.1` (registry `latest`; `rc`/`canary` ignored) with `--typescript --tailwind --eslint --app --src-dir --import-alias '@/*' --use-pnpm --disable-git --no-react-compiler --no-cache-components --no-agent-feedback --agents-md` | Toolkit default flags checked against `create-next-app --help` | npm registry dist-tags; CLI help |
 | `output: 'export'`, `basePath` from `PAGES_BASE_PATH` | GitHub Pages hosts static files under `/<repo>` | Bundled `next/dist/docs/app/guides/static-exports.md` |
-| No Drizzle/PostgreSQL; lightweight ESLint profile; DB templates and scripts omitted; `env`/`logger` adapted without database variables | Static site without persistence (`PRODUCT.md`) | Toolkit defaults |
+| No Drizzle/PostgreSQL; lightweight ESLint profile; DB templates and scripts omitted; `env`/`logger` adapted without database variables | Static export without a database or request-time server (`PRODUCT.md`) | Toolkit defaults |
 | Zod, `server-only`, Pino, Vitest, `@next/env@16.5.1`, `@types/node@^24` installed | Default core; used at build time | Prompt 11 step 5 |
 | `clsx` and `tailwind-merge` installed, then removed | shadcn 4.24.1 init replaced `cn` with its `cn` package (maintainer shadcn, repo `shadcn-ui/cn`, MIT), leaving both unused | npm registry metadata |
 | shadcn/ui `init -d` (style `base-nova`, base Base UI, lucide), `aliases.ui` set to `@/components/primitives`; `src/components/composites/` created | User requirement for component directories | Context7 `/shadcn-ui/ui` (components.json `aliases.ui`), `shadcn info --json` |
@@ -24,7 +26,7 @@
 | Lint, TypeScript and Vitest exclude `skills/` | The skill has its own runners and must stay untouched | User requirement |
 | GitHub Pages workflow not added | Deployment configuration and publishing are a separate MVP task; the bootstrap does not publish | Prompt 11 limits |
 
-## Components
+### Components
 
 | Component | Action and reason | Scope | State and evidence |
 |---|---|---|---|
@@ -51,7 +53,7 @@
 
 Skills are copies (`--copy`, chosen for Windows) tracked by `skills-lock.json`. Update with `npx skills update --project --yes`, then review the diff and lockfile. No global skill shares a name with these project skills (global: `graphify`, `scopedoc`).
 
-## Documentation created
+### Documentation created
 
 - `PRODUCT.md`: new, written first from the product description.
 - `README.md`: existing skill README preserved; a Website section with commands and the document map was added.
@@ -60,7 +62,7 @@ Skills are copies (`--copy`, chosen for Windows) tracked by `skills-lock.json`. 
 - `docs/architecture.md`, `docs/design.md`, `docs/onboarding.md`, `docs/quality.md`, `docs/setup.md`: new, project-specific.
 - No `product.md` existed. The create-next-app README was discarded in favor of the existing one.
 
-## Checks
+### Checks
 
 | Item | State | Evidence |
 |---|---|---|
@@ -80,47 +82,18 @@ Skills are copies (`--copy`, chosen for Windows) tracked by `skills-lock.json`. 
 
 Temporary resources: toolkit checkout and scaffold directories in the session scratchpad; the dev server process was stopped. No Git hooks, remotes or pushes were added; the clone's push URL remains disabled.
 
-## Memory and harness evidence
+### Memory and harness evidence
 
 - Memory: canonical index is `AGENTS.md`, loaded by Claude Code through `CLAUDE.md` (`@AGENTS.md`) when a session opens at the repository root; details live in `PRODUCT.md` and `docs/`. Claude Code's native auto memory (user scope, outside the repository) is optional and holds no project facts from this setup. Convention: durable entries cite their source document, last verification date and invalidation trigger; conflicts are rechecked against code and these documents.
 - Clean-context retrieval smoke (native method adaptation, prompt 15 / harness evaluation guide): a fresh read-only Claude Haiku subagent answered seven questions from repository files only: canonical check, primitives vs. composites placement, skill boundary, paired UI skills order, persistence, next delivery and Pages build. Result: 7/7 correct with file:line citations. Observed failures: `docs/quality.md` and `docs/setup.md` did not exist yet (written afterwards), and a comment in `next.config.ts` referred to a nonexistent deploy workflow (corrected). This was a fresh subagent context, not a restarted client session; not run: boundary-fix, stale-handoff, read-only-review and other fixture cases (no material harness risk beyond documentation).
 - Security review prompt adopted by reference with pinned revision (`docs/quality.md`); reports stay private outside the repository.
 
-## Pending work and next delivery
+## Website baseline and next delivery
 
-- Deploy: `.github/workflows/deploy-website.yml` builds with `PAGES_BASE_PATH=/liquid-glass-design`, runs `pnpm check`, validates `out/` and publishes it with the official Pages actions on every push to `main`. Public URL: https://raulscoelho.github.io/liquid-glass-design/. Requires GitHub Pages source set to GitHub Actions.
-- Open decision: whether to use a custom domain (would change `PAGES_BASE_PATH`).
-- Machine preparation: install `agent-browser` 0.31.1+ (`npm i -g agent-browser`, then `agent-browser install`) to enable the `next-dev-loop` browser step.
-- Open Claude Code at the repository root to confirm project skill discovery.
-- Website implemented (2026-12-09, after Checkpoint 3 approval): Home, Components (27 recipes), Playground, Docs (11 pages) and Performance, built on the skill's engine imported in place. `pnpm typecheck`, `pnpm lint`, `pnpm lint:typed`, `pnpm lint:rules`, `pnpm test` and `pnpm build` (with `PAGES_BASE_PATH=/liquid-glass-design`) pass; the export was served under the base path and checked in headless Chrome. Not yet done: Impeccable critique/audit/polish pass, Playwright checks of keyboard, reduced motion, forced colours and the mobile menu, a contrast audit of glass text in the dark theme, and any check outside Chromium.
-- Engine ownership (2026-12-10): the website stopped importing the skill's `assets/vanilla/` engine. It now owns a TypeScript port in `src/lib/liquid-glass/` (same behaviour, Tailwind classes instead of `components.css`, optics CSS in `src/app/glass.css`), as an agent following the skill would generate for a Next.js + shadcn/ui project. Reason: the skill guides agents to adapt glass to each project; the site demonstrates that outcome. The skill's own playground is still copied as-is into `out/skill/` at build.
-
-### Next steps (handoff, 2026-12-10)
-
-State: shadcn/ui rebuild, own engine port, docs navigation and the interaction fixes of this session are in the working tree, uncommitted (the owner commits from another machine). `pnpm check` and the skill's 14 tests pass. Verified only in headless/automated Chrome on Windows. The steps below can run in any order, except the last one.
-
-- **Interface review:** `web-design-guidelines` pass over every page and recipe; fix findings or record why not.
-- **Modern platform review:** `modern-web-guidance` searches for each pattern in use (popovers and dialogs, sticky columns and scroll spy, scroll fades, scrollbars, sliders/switches, reduced motion and forced colours) and a check of the implementation against the retrieved guides and their fallbacks.
-- **Independent code review:** a reviewer that did not write the code reads the whole diff (engine port, adapters, recipes, docs), with connected callers and tests; findings resolved or dispositioned.
-- **Independent browser review with real input:** drive a real, headed browser with OS-level mouse and keyboard (or an equivalent that produces trusted events with real timing, not `element.click()` and not synthetic events dispatched in one task). Cover: dragging every tab list (site bar, Components family index, demo navbar, tabs, segmented controls, toolbar) and releasing on another item, then clicking again; dragging and clicking the switch; dragging sliders past both ends in a single stroke, horizontal and vertical; opening and closing every popup (menu, popover, tooltip, dialog, toast, mobile menu, docs sheet) repeatedly; scroll spy and TOC clicks on short last sections. Reason: several bugs in this session only appeared with the browser's own click timing.
-- **Mobile:** real phone or device emulation with touch: site bar menu, docs sheet and "On this page" disclosure, family index row, horizontal scroll fades, touch drag on tabs, switch and sliders (`touch-action`), safe areas.
-- **Dark theme:** every page, popups, sidebar, glass text contrast over refracted backgrounds, ink and colour tokens.
-- **Other browsers:** Safari (WebKit) and Firefox, including the scroll-fade fallback (no fade without scroll-driven animations) and the blur fallback of the glass.
-- **Accessibility pass:** keyboard order and focus rings, `prefers-reduced-motion`, `prefers-reduced-transparency`, forced colours.
-- **Deploy check:** after commit, build with `PAGES_BASE_PATH=/liquid-glass-design`, serve `out/` under the base path, check assets, the copied skill playground and the live Pages URL.
-- **Last: full skill review.** Review `skills/liquid-glass-design/` (SKILL.md, references, `assets/vanilla`, playground, scripts) so an agent adapts glass to any project's stack and does not repeat any mistake found in this session. Every item below must be either prevented by the engine or stated in the guidance, with a test where one is practical:
-  - Adapting to the project: the agent must generate the engine in the project's language and styling system (TypeScript, Tailwind/CVA, CSS Modules) instead of importing the vanilla files, keep only the optics layer as custom CSS, and never let the app import from the skill folder.
-  - Component libraries: glass decorates the library's own parts (shadcn/Base UI thumb, tabs list, popup); state, ARIA, keys and focus stay with the library; do not hand-build controls the library ships. Use the project's motion and drag libraries when present.
-  - React and other frameworks rewrite a lone text child through `textContent`, wiping the engine's decorator layers (the morph lost its glass when its label changed): changing text must live in its own element.
-  - `scene` refracts only the plate image: thumbs over a live track must not use a scene (switch and slider thumbs looked wrong).
-  - Popups: opacity < 1 on an ancestor creates a Backdrop Root and the glass vanishes during fades (popover flicker on close). Animate transform only, fade the children, and keep a freshly mounted popup hidden until the surface leaves the blur fallback (two to three fallback frames showed on every open).
-  - Tabs: the indicator must drag along the list's axis (vertical lists did nothing); link items start a native drag-and-drop and text selection (block both); after a drag the browser's own click can arrive a task or more after `pointerup`, so the release click is swallowed until it arrives, the next press or a short timeout, never a zero timeout (site bar went back then forward, family index and demo navbar returned to the original item).
-  - `follow` mode: when a library owns selection, the indicator reads `aria-selected`/`aria-checked`/`aria-pressed`/`aria-current` and a drag release clicks the nearest item.
-  - Switch: drag support, the same release-click swallow, and clamped colour mixes (spring overshoot outside 0–100% made `color-mix` invalid and the track blinked at the end of the transition).
-  - Slider thumbs: never scale the element the library measures. Base UI sizes the travel with `getBoundingClientRect()` (transforms included), so a press-scaled thumb stopped short of both ends; scale only the glass layer. Keep the track visible under a clear thumb as intended: the fill ends a little past the thumb's centre at every value, and the track ends hide under the thumb at the extremes (horizontal and vertical).
-  - Fusion (`glassGroup`): the hard union clip on the GPU path cut the bridges between members.
-  - `glassMorph` synced scenes twice per frame.
-  - Theme variables must inherit from the nearest `data-theme` scope, not only `:root`.
-  - Playground: scene sync in its own frame loop, text in elements, no `color: inherit` overriding ink, per-pane theme from the plate, sidebar overflow.
-  - Layout around glass: sticky columns must not jump when they stick, should rise to an ideal offset below floating chrome, keep room at the end of short pages (sticky boxes are limited by the parent's content box, padding does not count), and use scroll fades (mask) on glass-adjacent overflow rather than masks on ancestors of glass.
-  - Scroll spy: a clicked target must win until the reader scrolls by hand, since short last sections never reach the spy line.
+- The initial site (2026-12-09) included Home, Components, Playground, Docs and Performance. It used an in-place import of the skill’s engine. Website checks and a headless Chromium preview under the Pages base path were reported for that revision.
+- By `d1653b6592244256ab63b6e99e50b5d6ae3d0663` (verified locally 2026-12-10), the website owned its TypeScript port and used the shadcn rebuild and docs navigation. The baseline website build still copies part of the Vanilla directory tree to `out/skill/`. See [architecture](architecture.md#boundaries-and-flow) for the baseline and [findings](tasks/liquid-glass-hardening/findings.md) for coverage and packaging gaps.
+- The [Pages workflow](../.github/workflows/deploy-website.yml) shares `PAGES_BASE_PATH` across build and verification using the output of `configure-pages`. It is configured for pushes to `main` and manual runs. The [skill workflow](../.github/workflows/publish-skill.yml) records remote discovery/install. Their definitions establish the configured behavior. Current run results require execution evidence.
+- The documentary review on 2026-12-10 found the project skill files and `agent-browser` 0.41.2 on PATH, with cached Chromium, Firefox and WebKit binaries. The Playwright package was not resolvable from the repo root. The host ran Node 26.13.0 and pnpm 12.16.1. Use Node 24 for CI-compatible website evidence. Confirm tool discovery in a clean session, the dev endpoint and runnable browser dependencies before use. No fresh runtime or bundle result was recorded in that review.
+- Clean-context documentation smoke (2026-12-10): a fresh read-only reviewer recovered the checks, component organization, project boundary, review tools, data policy, authorization, execution order and acceptance gates from the repository. The review prompted clarifications about browser-local preferences, one optical engine per project and the B2-to-B5 dependency for packaging. This was a retrieval check for the plan, separate from implementation acceptance and runtime validation.
+- Before introducing Motion or evaluating a dnd-kit candidate, check the current references and available features in [architecture](architecture.md#required-target-architecture-pending-implementation). Record selected versions, official sources, access date, reasons, measurements and outcomes here when implemented.
+- Next delivery is the reviewed [LGD-HARDENING-01 plan](tasks/liquid-glass-hardening/README.md). Its [validation matrix](tasks/liquid-glass-hardening/validation.md) is the source for browser input, mobile, accessibility, isolation, performance and integrated gates. Implementation awaits explicit authorization. Keep the historical checks above attached to their original revision and environment.
