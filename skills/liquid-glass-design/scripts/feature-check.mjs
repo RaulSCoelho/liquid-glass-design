@@ -43,6 +43,9 @@ async function chromium(browser) {
   await page.goto(origin + '/scripts/features.html');
   await until(page, 'window.fx?.ready()');
   await until(page, "fx.group.surface?.inspect().mode === 'optical'");
+  // Streaming surfaces show a landed draft map first and converge after: wait until no map is queued or building.
+  await page.waitForFunction(() => new Promise(resolve => { const idle = () => { const s = fx.glassStats(); return !s.queued && !s.running && !s.decoding; };
+    const start = fx.glassStats().generated; setTimeout(() => resolve(idle() && fx.glassStats().generated === start), 300); }), null, { timeout: 8000, polling: 50 });
   const r = {};
 
   // 1. Color is composition: changing it, or the token behind it, builds zero maps.
@@ -159,8 +162,16 @@ async function chromium(browser) {
 
   // 8. Morph: circle to panel converges to exact geometry; radius streams small canonical maps.
   const mBuilds = await page.evaluate(() => fx.glassStats().generated);
-  await page.evaluate(() => fx.morph.to({ width: 320, height: 180, radius: 24 }));
+  // The radius animates with the size, so every frame asks for new maps: landed nine-slice maps must still be shown
+  // instead of the closed map stretched across the opening panel.
+  await page.evaluate(() => { const host = document.getElementById('morph'); window.__morphFrames = [];
+    const t0 = performance.now(); const frame = () => { const highlight = host.querySelector('.lg-highlight');
+      if (host.offsetWidth > 160) window.__morphFrames.push(getComputedStyle(highlight).borderImageSource !== 'none');
+      if (performance.now() - t0 < 1200) requestAnimationFrame(frame); };
+    requestAnimationFrame(frame); fx.morph.to({ width: 320, height: 180, radius: 24 }); });
   await page.waitForTimeout(1600);
+  r.morphFrames = await page.evaluate(() => window.__morphFrames);
+  assert.ok(r.morphFrames.length > 3 && r.morphFrames.slice(2).every(Boolean), 'opening morph shows nine-slice maps: ' + r.morphFrames);
   r.morph = await page.evaluate(b => ({ ...fx.surfaces && fx.morph.surface.inspect().geometry, mode: fx.morph.surface.inspect().mode,
     width: fx.morph.surface.inspect().width, builds: fx.glassStats().generated - b, motion: fx.motionStats() }), mBuilds);
   assert.equal(r.morph.mode, 'optical'); assert.equal(r.morph.width, 320);

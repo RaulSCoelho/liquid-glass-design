@@ -881,6 +881,15 @@ export function mountGlass(host,options={}) {
         &&candidate.backend?.source===nextBackend?.source;
       if(active&&!sameSource(active))fallback(false);
       if(pending&&!sameSource(pending))cancelPending();
+      const promote=ready=>{
+        install(ready);
+        pending=undefined;
+        if(active!==ready)active?.lease.release();
+        active=ready;
+      };
+      // Streaming installs maps that landed for an earlier geometry before requesting the current one: geometry that
+      // changes every frame (a morph animating its radius) would otherwise discard each landed map and stretch the old one.
+      if(streaming&&pending?.pack&&pending.key!==key)promote(pending);
       const inFlight=pending&&!pending.pack&&!pending.error;
       if(pending?.key!==key&&!(streaming&&inFlight)){
         cancelPending();
@@ -904,10 +913,7 @@ export function mountGlass(host,options={}) {
       }
       if(pending.pack){
         const ready=pending;
-        install(ready);
-        pending=undefined;
-        if(active!==ready)active?.lease.release();
-        active=ready;
+        promote(ready);
         // Streaming: the newest request may already differ from what just landed.
         if(streaming&&ready.key!==key)schedule(render);
       }else{

@@ -99,7 +99,7 @@ export default function MotionAndComponents() {
 
       <h2 id="morphing">Morphing</h2>
       <p>
-        <code>{"glassMorph(host).to({ x, y, width, height, radius })"}</code>. Size changes through the nine-slice (zero maps). Radius changes in 0.25 px steps by streaming a small canonical map (<code>dynamic: true</code>): at most one request in flight, the latest wins, the active map stays displayed, a low-resolution draft is shown while it changes, and it converges 140 ms later. The displayed outline always matches the displayed optics.
+        <code>{"glassMorph(host).to({ x, y, width, height, radius })"}</code>. Size changes through the nine-slice (zero maps). Radius changes in 0.25 px steps by streaming a small canonical map (<code>dynamic: true</code>): at most one request in flight, the latest wins, the active map stays displayed, a map that lands for an earlier radius is shown instead of discarded, a low-resolution draft is shown while it changes, and it converges 140 ms later. The displayed outline always matches the displayed optics.
       </p>
 
       <h2 id="fusion">Fusion (union SDF)</h2>

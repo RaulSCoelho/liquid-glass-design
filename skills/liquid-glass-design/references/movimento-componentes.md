@@ -39,7 +39,7 @@ Layout desses comportamentos fica em `components.css` (opcional; num projeto com
 
 ## Morphing
 
-`glassMorph(host).to({ x, y, width, height, radius })`. Tamanho muda pelo nine-slice (zero mapas). Raio muda em passos de 0,25 px por streaming de um mapa canônico pequeno (`dynamic: true`): no máximo um pedido em voo, o último vence, o mapa ativo continua exibido, rascunho de baixa resolução enquanto muda e convergência 140 ms depois. O contorno exibido sempre corresponde à óptica exibida.
+`glassMorph(host).to({ x, y, width, height, radius })`. Tamanho muda pelo nine-slice (zero mapas). Raio muda em passos de 0,25 px por streaming de um mapa canônico pequeno (`dynamic: true`): no máximo um pedido em voo, o último vence, o mapa ativo continua exibido, um mapa que chega para um raio anterior é exibido em vez de descartado, rascunho de baixa resolução enquanto muda e convergência 140 ms depois. O contorno exibido sempre corresponde à óptica exibida.
 
 ## Fusão (union SDF)
 

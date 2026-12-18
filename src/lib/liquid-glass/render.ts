@@ -117,6 +117,15 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
       candidate.backend?.kind === nextBackend?.kind && candidate.backend?.source === nextBackend?.source;
     if (s.active && !usesSameBackend(s.active)) fallback(s, false);
     if (s.pending && !usesSameBackend(s.pending)) cancelPending(s);
+    const promote = (ready: Candidate) => {
+      install(ready);
+      s.pending = undefined;
+      if (s.active !== ready) s.active?.lease.release();
+      s.active = ready;
+    };
+    // Streaming installs maps that landed for an earlier geometry before requesting the current one: geometry that
+    // changes every frame (a morph animating its radius) would otherwise discard each landed map and stretch the old one.
+    if (streaming && s.pending?.pack && s.pending.key !== key) promote(s.pending);
     const inFlight = s.pending && !s.pending.pack && !s.pending.error;
     if (s.pending?.key !== key && !(streaming && inFlight)) {
       cancelPending(s);
@@ -141,10 +150,7 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
     }
     if (pending.pack) {
       const ready = pending;
-      install(ready);
-      s.pending = undefined;
-      if (s.active !== ready) s.active?.lease.release();
-      s.active = ready;
+      promote(ready);
       // Streaming: the newest request may already differ from what just landed.
       if (streaming && ready.key !== key) schedule(s.render);
     } else {
