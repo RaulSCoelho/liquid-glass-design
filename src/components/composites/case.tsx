@@ -21,8 +21,8 @@ export function Case({
   return (
     <figure
       data-case
-      // The target and rays plates are light in both themes: their glass and text stay light-themed.
-      data-theme={plate === "target" || plate === "rays" ? "light" : undefined}
+      // The target and rays plates are light in both themes, waves is dark in both: their glass and text follow the plate.
+      data-theme={plate === "target" || plate === "rays" ? "light" : plate === "waves" ? "dark" : undefined}
       className={cn(
         "relative m-0 text-foreground overflow-hidden rounded-2xl bg-case shadow-[inset_0_2px_0_rgb(0_0_0/.05),0_30px_60px_-40px_rgb(0_0_0/.45)]",
         // The case's own view timeline drives its plate's parallax: the clipping boxes inside it never scroll.
