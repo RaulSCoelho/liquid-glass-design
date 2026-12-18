@@ -40,8 +40,15 @@ async function check(browser, label) {
   try {
     await page.waitForFunction(() => window.gx && gx.surfaces.gpu.inspect().mode === 'webgl' && gx.surfaces.svg.inspect().mode === 'scene', null, { timeout: 10000 });
   } catch (error) {
-    const modes = await page.evaluate(() => window.gx && { gpu: gx.gpuStats(),
-      modes: Object.fromEntries(Object.entries(gx.surfaces).map(([k, s]) => [k, s.inspect().mode])) });
+    // Record why WebGL2 is missing, so hosted runners without a GPU are diagnosable from the log.
+    const modes = await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      let reason = '';
+      canvas.addEventListener('webglcontextcreationerror', event => { reason = event.statusMessage; });
+      const webgl2 = Boolean(canvas.getContext('webgl2'));
+      return { webgl2, reason, ...(window.gx && { gpu: gx.gpuStats(),
+        modes: Object.fromEntries(Object.entries(gx.surfaces).map(([k, s]) => [k, s.inspect().mode])) }) };
+    });
     throw Error('backend not ready ' + JSON.stringify(modes) + ' ' + JSON.stringify(errors));
   }
   await page.waitForFunction(() => (!gx.surfaces.video || gx.surfaces.video.inspect().mode === 'webgl') && gx.surfaces.canvas.inspect().mode === 'webgl');
@@ -90,7 +97,9 @@ async function check(browser, label) {
 
 try {
   for (const label of ['chromium', 'firefox', 'webkit']) {
-    const options = label === 'chromium' && chromePath ? { executablePath: chromePath } : {};
+    // Firefox can block software WebGL on GPU-less hosts; the GPU path under test needs a context.
+    const options = label === 'chromium' && chromePath ? { executablePath: chromePath }
+      : label === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {};
     console.log(JSON.stringify(await run(playwright[label], options, label)));
   }
 } finally { server.close(); }
