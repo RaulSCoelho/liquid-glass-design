@@ -3,7 +3,7 @@
 // shadcn/ui components decorated with the skill's glass. The library keeps state, ARIA, keyboard and
 // focus; the engine only mounts glass on the part that shows it (a thumb, the active tab, the surface).
 
-import { useEffect, type ComponentProps, type Ref } from "react";
+import { useEffect, useState, type ComponentProps, type CSSProperties, type Ref } from "react";
 import { Slider } from "@/components/primitives/slider";
 import { Switch } from "@/components/primitives/switch";
 import { TabsList, TabsTrigger } from "@/components/primitives/tabs";
@@ -63,15 +63,30 @@ export function GlassSwitch({ glass, className, ref: outer, ...props }: Componen
   );
 }
 
-/** Slider: Base UI places the thumbs; each thumb is a clear glass circle larger than the track, whose rim bends the track; it grows on press and stretches with speed. */
-export function GlassSlider({ glass, className, ref: outer, ...props }: ComponentProps<typeof Slider> & WithGlass) {
+/**
+ * Slider: Base UI places the thumbs; each thumb is a clear glass circle larger than the track, whose rim bends the track;
+ * it grows on press and stretches with speed. Edge-aligned thumbs stay inside the control, as thick as the thumb, and the track is inset 9px
+ * (about a third of the thumb), so the thumb passes its ends by that much. The fill is linear along the track and reaches
+ * its end at the maximum; Base UI's edge-aligned indicator stops at the thumb centre, so its extent comes from the value.
+ */
+export function GlassSlider({ glass, className, style, ref: outer, onValueChange, ...props }: ComponentProps<typeof Slider> & WithGlass) {
   const ref = useGlassOptions<HTMLDivElement>(sliderThumbs, () => glass ?? {}, outer);
+  const min = props.min ?? 0, max = props.max ?? 100;
+  const [own, setOwn] = useState(props.defaultValue ?? min);
+  const values = [props.value ?? own].flat();
+  const percent = (value: number) => `${(100 * (value - min)) / (max - min || 1)}%`;
+  const fill = { "--lg-fill-start": values.length > 1 ? percent(values[0]) : "0%", "--lg-fill-end": percent(values[values.length - 1]) };
   return (
     <Slider
       ref={ref}
+      style={{ ...style, ...fill } as CSSProperties}
+      onValueChange={(value, details) => { setOwn(value); onValueChange?.(value, details); }}
       className={cn(
-        // Edge-aligned thumbs stay inside the control; the track is inset 4px so the thumb overhangs its ends by that much.
-        "[&_[data-slot=slider-range]]:bg-ray data-horizontal:[&_[data-slot=slider-track]]:mx-1 data-horizontal:[&_[data-slot=slider-track]]:h-2 data-vertical:[&_[data-slot=slider-track]]:my-1 data-vertical:[&_[data-slot=slider-track]]:w-2",
+        // The control is as thick as the thumb, so the thumb never leaves the component's box.
+        "[&_[data-slot=slider-range]]:bg-ray [&_[data-slot=slider-range]]:visible! data-horizontal:*:h-7 data-vertical:*:w-7",
+        "data-horizontal:[&_[data-slot=slider-track]]:mx-[9px] data-horizontal:[&_[data-slot=slider-track]]:h-2 data-vertical:[&_[data-slot=slider-track]]:my-[9px] data-vertical:[&_[data-slot=slider-track]]:w-2",
+        "data-horizontal:[&_[data-slot=slider-range]]:[inset-inline-start:var(--lg-fill-start)]! data-horizontal:[&_[data-slot=slider-range]]:w-[calc(var(--lg-fill-end)_-_var(--lg-fill-start))]!",
+        "data-vertical:[&_[data-slot=slider-range]]:bottom-(--lg-fill-start)! data-vertical:[&_[data-slot=slider-range]]:h-[calc(var(--lg-fill-end)_-_var(--lg-fill-start))]!",
         className,
       )}
       thumbClassName="size-7 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"

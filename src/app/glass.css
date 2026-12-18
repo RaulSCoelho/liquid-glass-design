@@ -117,8 +117,9 @@
 }
 /* Glass popups (see glassPopup) move on translate only and fade their children over the popup's own duration:
    opacity or filter keyframes on the popup would make it a Backdrop Root, while a child's opacity keeps the refraction. */
+/* The fallback fill (a popup whose glass is not mounted yet) also starts transparent, so no frame flashes an opaque box. */
 @keyframes lg-popup-enter {
-  from { transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0); }
+  from { transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0); background-color: transparent; }
 }
 @keyframes lg-popup-exit {
   to { transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0); }
@@ -128,3 +129,7 @@
 .lg-popup:is([data-open], [data-state="delayed-open"]) > * { animation: lg-popup-fade-in ease-out; animation-duration: inherit; }
 .lg-popup[data-closed] > * { animation: lg-popup-fade-out ease-in both; animation-duration: inherit; }
 @media (prefers-reduced-motion: reduce) { .lg-popup > * { animation: none; } }
+/* A glass dialog's overlay only dims: a full-viewport backdrop blur under the refracting glass doubled the cost of every
+   frame of the open and close, appeared in one jump, and left the frost refracting an already blurred page (an opaque look).
+   Important, since this layer sits below Tailwind's utilities. */
+[data-slot="dialog-overlay"]:has(~ .lg-popup) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
