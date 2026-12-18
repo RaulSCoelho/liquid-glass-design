@@ -1,7 +1,8 @@
 "use client";
 
 import { Case, Stage } from "@/components/composites/case";
-import { GlassButton } from "@/components/composites/glass";
+import { GlassMotion } from "@/components/composites/glass-motion";
+import { GlassButton } from "@/components/composites/glass-button";
 
 /** "Your first glass surface", live: the snippet's button over the ray plate, frosted so the label stays legible. */
 export function FirstSurfaceDemo() {
@@ -12,9 +13,11 @@ export function FirstSurfaceDemo() {
       tag="The snippet above, live, with material: 'frost' so the label stays legible over busy lines"
     >
       <Stage>
-        <GlassButton glass={{ material: "frost" }} className="h-11.5 px-5.5 text-base font-semibold">
-          Save
-        </GlassButton>
+        <GlassMotion>
+          <GlassButton glass={{ material: "frost" }} className="h-11.5 px-5.5 text-base font-semibold">
+            Save
+          </GlassButton>
+        </GlassMotion>
       </Stage>
     </Case>
   );

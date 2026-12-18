@@ -20,7 +20,6 @@
   [data-glass]:not(.lg-host) { background:#e8eefb; color:#101827; }
   [data-shape="circle"] { width:3rem; aspect-ratio:1; padding:0; }
   .card { width:min(100%,var(--width, 260px)); min-height:8rem; padding:1.3rem; }
-  .card strong { display:inline-block; padding:.1rem .45rem; border-radius:.45rem; color:#10203b; background:#edf2ff; }
   .map { display:grid; grid-template-columns:repeat(auto-fit,minmax(11rem,1fr)); gap:1rem; }
   figure { margin:0; }
   figure img { width:100%; height:6rem; object-fit:contain; background:#5d6271; }
@@ -57,10 +56,10 @@
 </div>
 <section class="stage" data-bg="lines" aria-label="Superfícies sobre fundo de teste">
   <div class="samples">
-    <article class="card" id="sample" data-glass data-shape="rounded"><strong>Card responsivo</strong></article>
+    <article class="card" id="sample" data-glass data-shape="rounded"><strong class="lg-contrast-label">Card responsivo</strong></article>
     <div data-glass data-shape="ellipse" data-material="lens" style="width:9rem;height:6rem" aria-label="Lente de aumento"></div>
     <div data-glass data-shape="path" style="width:9rem;height:6rem" aria-label="Forma irregular com recorte"></div>
-    <button type="button" data-glass data-shape="pill" aria-pressed="false" id="toggle">Salvar</button>
+    <button type="button" data-glass data-shape="pill" aria-pressed="false" id="toggle"><span>Salvar</span></button>
     <button type="button" data-glass data-shape="circle" aria-label="Informações" popovertarget="details">i</button>
     <span data-glass data-shape="pill">Disponível</span>
     <label data-glass>E-mail <input type="email" size="12"></label>
@@ -136,7 +135,7 @@
     const button = event.currentTarget;
     const saved = button.getAttribute('aria-pressed') !== 'true';
     button.setAttribute('aria-pressed', saved);
-    button.textContent = saved ? 'Salvo' : 'Salvar';
+    button.querySelector('span:not(.lg-layer)').textContent = saved ? 'Salvo' : 'Salvar';
   };
   document.querySelector('form[role="search"]').onsubmit = event => event.preventDefault();
   const preference = matchMedia('(prefers-reduced-transparency: reduce)');

@@ -5,10 +5,10 @@ export type MaterialValues = Record<(typeof keys)[number], number>;
 
 export type Settings = { preset: string; values: MaterialValues; shape: string; color: string };
 
-export function buildConfig(settings: Settings, preset: Record<string, unknown> | undefined) {
-  const material: Record<string, unknown> = { preset: settings.preset };
+export function buildConfig(settings: Settings, preset: MaterialValues | undefined) {
+  const material: Partial<MaterialValues> & { preset: string } = { preset: settings.preset };
   for (const key of keys) {
-    if (preset && settings.values[key] !== Number(preset[key])) material[key] = settings.values[key];
+    if (preset && settings.values[key] !== preset[key]) material[key] = settings.values[key];
   }
   const surface = {
     geometry: settings.shape === "rounded" ? { type: "rounded", radius: 32 } : settings.shape,

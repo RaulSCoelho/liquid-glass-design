@@ -12,10 +12,10 @@ Em uma distribuição estática do playground, preserve todos os recursos que el
 
 - **Material**: preset, perfil, refração, índice, espessura, relevo, bisel, magnificação, reflexo, luz, saturação, blur, transparência, dispersão, fresnel, brilho, contraste ("Valores do preset" restaura).
 - **Cor**: tokens semânticos, cor personalizada, tinta (`auto` ou do tema), tint, transmissão.
-- **Geometria**: pill, círculo, rounded (raio), elipse, path personalizado; largura/altura; elástico; dinâmico; stretch ao vivo (liga `dynamic`, pois a largura passa abaixo do nine-slice).
+- **Geometria**: pill, círculo, rounded (raio), elipse, squircle, path personalizado; largura/altura; elástico; dinâmico; stretch ao vivo (liga `dynamic`, pois a largura passa abaixo do nine-slice).
 - **Componentes**: tabs com Hover Echo (intensidade), indicador arrastável e modo `follow` (o playground simula uma biblioteca dona da seleção, do ARIA e das teclas), switch com thumb arrastável, fusão (suavidade), morph (spring). O movimento por JS do playground (estresse, stretch) chama `syncScenes()` a cada frame.
 - **Fundos**: sólido, gradiente, fotografia, ilustração, alto contraste, interface DOM real, texto, vídeo, canvas, dinâmico.
-- **Backends e comparações** lado a lado: backdrop × WebGL2, backdrop × SVG Scene, refração ligada × desligada.
+- **Backends e comparações** lado a lado em telas largas e empilhados no celular: backdrop × WebGL2, backdrop × SVG Scene, refração ligada × desligada.
 - **Tema**: "pelo fundo" (padrão) dá a cada painel o escopo claro ou escuro da placa sob o vidro; claro/escuro forçam um escopo para comparar contraste. **Backdrop verificado** (o mesmo `configureGlass` de um app).
 - **Estresse**: 1–100 superfícies, animação de posição.
 - **Diagnóstico**: capacidades (backdrop url, blur, color-mix, cor relativa, WebGL2, WebGPU, DPR, preferências), frame times (p50/p95/máx), mapas gerados, hits/misses, deduplicação, máscaras, filtros, cenas, GPU (draws, uploads, texturas, perda), motion; inspeção da superfície principal (modo, backend, tamanho dos mapas, tempo de geração, thread).
@@ -36,7 +36,7 @@ Em uma distribuição estática do playground, preserve todos os recursos que el
 
 - `surface` (sem `size`) é literalmente o objeto de opções de `mountGlass`; `material` contém só o que difere do preset.
 - `components` mapeia para as opções de `glassTabs`, `glassGroup` e `springs[...]`.
-- O formato é `liquid-glass/config` e a versão atual é `1`. A referência atual verifica `format` ao importar. O contrato de manutenção exige validar versão e campos antes de aplicar a configuração.
+- O formato é `liquid-glass/config` e a versão atual é `1`. A importação valida formato, versão e valores representáveis pelos controles antes de modificar o formulário. Ela aceita configurações parciais de superfície e usa os valores iniciais para campos ausentes. A forma personalizada corresponde ao path de demonstração do editor.
 
 Para o agente: copie `surface` para a montagem central do app (ou para tokens de material), nunca reimplemente a óptica a partir dos números.
 

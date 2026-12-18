@@ -28,7 +28,6 @@ export function Case({
       )}
       {...props}
     >
-      {/* Keyed: the engine reads a scene source once per element, so a new plate needs a new <img>. */}
       {plate && <Plate key={plate} name={plate} />}
       {children}
       {tag && (

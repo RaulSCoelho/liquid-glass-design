@@ -52,7 +52,17 @@ async function check(browser, label) {
   await page.keyboard.press('Escape');
   await page.click('#toast-trigger'); await page.waitForTimeout(300);
   r.recipes.toast = await page.evaluate(() => document.querySelectorAll('#toasts .lg-host').length);
+  await page.click('#morph');
+  assert.equal(await page.locator('#morph').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('#morph > .lg-layer').count(), 1, 'morph label keeps its optical layer');
+  await page.click('#morph');
   if (outDir) await page.screenshot({ path: join(outDir, label + '-recipes.png'), fullPage: true });
+
+  await page.goto(origin + '/assets/vanilla/index.html');
+  await page.waitForSelector('#toggle > .lg-layer', { state: 'attached' });
+  await page.click('#toggle');
+  assert.equal(await page.locator('#toggle').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#toggle > .lg-layer').count(), 1, 'save label keeps its optical layer');
 
   // Playground.
   await page.goto(origin + '/playground/index.html');
@@ -71,10 +81,40 @@ async function check(browser, label) {
   await page.selectOption('[name=shape]', 'rounded'); await page.dispatchEvent('[name=shape]', 'input');
   await page.click('#export');
   const exported = JSON.parse(await page.inputValue('#json'));
-  await page.evaluate(() => { playground.writeConfig({ format: 'liquid-glass/config', surface: { material: 'frost' } }); playground.update(); });
+  await page.evaluate(() => { playground.writeConfig({ format: 'liquid-glass/config', version: 1, surface: { material: 'frost' } }); playground.update(); });
   await page.click('#import');
   const reimported = await page.evaluate(() => playground.readConfig());
-  r.playground.roundTrip = JSON.stringify(reimported.surface) === JSON.stringify(exported.surface);
+  const { usage, ...expected } = exported;
+  assert.deepEqual(JSON.parse(JSON.stringify(reimported)), expected, 'all configuration groups round trip');
+
+  for (const invalid of [
+    JSON.stringify({ ...expected, version: 2 }),
+    JSON.stringify({ ...expected, surface: { ...expected.surface, geometry: { type: 'path', d: 'invalid' } } }),
+    JSON.stringify({ ...expected, surface: { ...expected.surface, material: { preset: 'frost', bezel: 999 } } }),
+    '{"format":"liquid-glass/config","version":1,"surface":{"size":{"width":1e999}}}',
+    '{',
+  ]) {
+    await page.fill('#json', invalid);
+    const unchanged = await page.evaluate(() => {
+      const current = window.playground.panes()[0];
+      document.querySelector('#import').click();
+      return { samePane: current === window.playground.panes()[0], error: document.querySelector('#json').validationMessage,
+        config: window.playground.readConfig() };
+    });
+    assert.equal(unchanged.samePane, true);
+    assert.ok(unchanged.error);
+    assert.deepEqual(JSON.parse(JSON.stringify(unchanged.config)), expected);
+  }
+  const websiteExport = { format: 'liquid-glass/config', version: 1,
+    surface: { geometry: { type: 'rounded', radius: 32 }, material: { preset: 'frost', specular: 0.35 }, color: 'success' } };
+  await page.fill('#json', JSON.stringify(websiteExport));
+  await page.click('#import');
+  const imported = await page.evaluate(() => playground.readConfig().surface);
+  assert.deepEqual(imported.geometry, websiteExport.surface.geometry);
+  assert.equal(imported.material.preset, 'frost');
+  assert.equal(imported.material.specular, 0.35);
+  assert.equal(imported.color, 'success');
+  r.playground.roundTrip = true;
   r.playground.usage = exported.usage;
   // Backgrounds, comparisons and stress.
   r.playground.modes = {};
@@ -84,10 +124,53 @@ async function check(browser, label) {
     await page.waitForTimeout(1200);
     r.playground.modes[bg + '/' + (compare || 'none')] = await page.evaluate(() => playground.panes().map(p => p.surfaces[0].inspect().mode));
   }
+  const stopped = await page.evaluate(() => {
+    const source = playground.panes()[0].source;
+    const tracks = source.srcObject?.getTracks() ?? [];
+    const wasLive = tracks.every(track => track.readyState === 'live');
+    const bg = document.querySelector('[name=bg]');
+    bg.value = 'photo';
+    bg.dispatchEvent(new Event('input', { bubbles: true }));
+    return { kind: source.localName, wasLive, released: source.srcObject == null && tracks.every(track => track.readyState === 'ended') };
+  });
+  assert.ok(stopped.wasLive && stopped.released);
+  assert.ok(await page.locator('img.source').evaluate(async source => {
+    await source.decode();
+    return source.naturalWidth;
+  }), 'Photo decodes');
+  r.playground.videoTeardown = stopped;
+  await page.uncheck('[name=verified]');
+  await page.selectOption('[name=backend]', 'svg');
+  await page.waitForFunction(() => playground.panes()[0].surfaces[0].inspect().mode === 'scene');
+  await page.selectOption('[name=backend]', 'auto');
+  await page.waitForFunction(() => ['blur', 'solid'].includes(playground.panes()[0].surfaces[0].inspect().mode));
+  assert.equal(await page.locator('.g .lg-scene').count(), 0, 'auto clears the explicitly selected scene');
+  r.playground.sourceReset = true;
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.check('[name=demos]');
+  const fusion = page.locator('.demo .fusion i').last();
+  const resting = await fusion.evaluate(el => el.getBoundingClientRect().left);
+  await page.waitForTimeout(350);
+  assert.equal(await fusion.evaluate(el => el.getBoundingClientRect().left), resting, 'fusion remains still under reduced motion');
+  await page.uncheck('[name=demos]');
   await page.fill('[name=count]', '60'); await page.dispatchEvent('[name=count]', 'input');
   await page.waitForTimeout(1500);
   r.playground.stress = await page.evaluate(() => playground.panes().map(p => p.surfaces.length));
   if (outDir) await page.screenshot({ path: join(outDir, label + '-playground.png') });
+  await page.fill('[name=count]', '1');
+  await page.selectOption('[name=compare]', 'refraction');
+  await page.setViewportSize({ width: 360, height: 800 });
+  r.playground.narrowLayout = await page.evaluate(() => {
+    const [first, second] = [...document.querySelectorAll('.pane')].map(pane => pane.getBoundingClientRect());
+    return { overflow: document.documentElement.scrollWidth - innerWidth, previewWidth: first.width,
+      stacked: second.top >= first.bottom };
+  });
+  assert.deepEqual(r.playground.narrowLayout, { overflow: 0, previewWidth: 360, stacked: true });
+  await page.selectOption('[name=bg]', 'photo');
+  await page.locator('img.source').first().evaluate(img => img.decode());
+  await page.setViewportSize({ width: 768, height: 1024 });
+  r.playground.tabletDiagnostics = await page.locator('main + aside').evaluate(el => el.getBoundingClientRect().width);
+  assert.equal(r.playground.tabletDiagnostics, 768, 'diagnostics span both tablet columns');
   r.errors = errors;
   assert.ok(r.recipes.layers >= 25, label + ' recipes mounted');
   assert.equal(r.recipes.colorBuilds, 0, 'recipe colour change builds no maps');
@@ -105,10 +188,9 @@ async function check(browser, label) {
 try {
   await new Promise(resolve => setTimeout(resolve, 400));
   const results = [];
-  for (const [type, options, label] of [[playwright.chromium, chromePath ? { executablePath: chromePath } : {}, 'chromium'], [playwright.webkit, {}, 'webkit']]) {
+  for (const [type, options, label] of [[playwright.chromium, chromePath ? { executablePath: chromePath } : {}, 'chromium'], [playwright.firefox, {}, 'firefox'], [playwright.webkit, {}, 'webkit']]) {
     const browser = await type.launch(options);
     try { results.push(await check(browser, label)); }
-    catch (error) { if (error.code === 'ERR_ASSERTION' || label === 'chromium') throw error; results.push({ browser: label, unavailable: String(error.message).split('\n')[0] }); }
     finally { await browser.close(); }
   }
   console.log(JSON.stringify(results, null, 1));

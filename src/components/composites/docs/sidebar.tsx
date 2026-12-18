@@ -30,16 +30,16 @@ export function DocsSidebar() {
         variant="outline"
         size="lg"
         onClick={() => setOpenMobile(true)}
-        className="hidden h-11 justify-start gap-2.5 rounded-xl bg-case px-3.5 max-nav:flex"
+        className="docs-sidebar-trigger hidden h-11 justify-start gap-2.5 rounded-xl bg-case px-3.5 max-nav:flex"
       >
         <MenuIcon data-icon="inline-start" />
         {current ? `${current.section} · ${current.item.label}` : "Documentation"}
       </Button>
       <Sidebar
         collapsible={isMobile ? "offcanvas" : "none"}
-        className="sticky top-20 h-auto max-h-[calc(100svh-6rem)] min-[80rem]:top-4 min-[80rem]:max-h-[calc(100svh-2rem)] w-auto self-start bg-transparent max-nav:hidden"
+        className="docs-sidebar sticky top-20 h-auto max-h-[calc(100svh-6rem)] min-[80rem]:top-4 min-[80rem]:max-h-[calc(100svh-2rem)] w-auto self-start bg-transparent max-nav:hidden"
       >
-        <SidebarContent className="scroll-fade-y gap-0">
+        <SidebarContent className="lg-scroll-fade-y gap-0">
           <nav aria-label="Documentation">
           {docsNav.map(({ title, items }) => (
             <SidebarGroup key={title} className="py-1.5 first:pt-0 nav:px-0">

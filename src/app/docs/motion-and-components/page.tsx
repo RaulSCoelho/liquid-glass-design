@@ -5,7 +5,17 @@ import { CodeBlock, ReportTable } from "@/components/composites/layout-blocks";
 
 export const metadata: Metadata = { title: "Motion and components" };
 
-const fusion = `mountGlass(host, { geometry: { type: 'union', smoothness: 16, shapes: [{ x, y, width, height, radius }, …] }, dynamic: true });
+const fusion = `mountGlass(host, {
+  geometry: {
+    type: 'union',
+    smoothness: 16,
+    shapes: [
+      { x: 8, y: 8, width: 64, height: 48, radius: 24 },
+      { x: 64, y: 8, width: 64, height: 48, radius: 24 },
+    ],
+  },
+  dynamic: true,
+});
 // or, with independent DOM members:
 const group = glassGroup(container, { members: ':scope > button', smoothness: 18 });`;
 
@@ -39,7 +49,8 @@ export default function MotionAndComponents() {
         { id: "rules", label: "Rules for new components" },
       ]}
     >
-      <h2 id="motion">Motion engine (motion.mjs, 1.7 KiB gzip)</h2>
+      <h2 id="motion">Motion engine (motion.mjs)</h2>
+      <p>See <Link href="/performance/#weight">Download weight</Link> for the historical measurement of this module.</p>
       <ul>
         <li>
           <b>One shared rAF</b> (<code>tick</code>) for every animation; it stops by itself when nothing moves (<code>motionStats().running === false</code>).

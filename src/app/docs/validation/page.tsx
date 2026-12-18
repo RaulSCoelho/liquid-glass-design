@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DocPage } from "@/components/composites/docs/doc-page";
 import { ReportTable } from "@/components/composites/layout-blocks";
+import { repoUrl } from "@/lib/site";
 import { acceptance, checks, diagnosis, matrix } from "./tables";
 
 export const metadata: Metadata = { title: "Validation" };
@@ -24,12 +25,12 @@ export default function Validation() {
     >
       <h2 id="antialiasing">Antialiasing and performance review</h2>
       <p>
-        The performance report records the current version, with pixel, load, concurrency, memory and composition-cost comparisons. The numbers below keep the visual baseline set during the antialiasing stage. See <Link href="/performance/">Performance</Link>.
+        The antialiasing and evolution results below were published in the <a href={`${repoUrl}/blob/21880ee52cceeb3eb5e7b8c3a9fe7f145889da76/skills/liquid-glass-design/references/validacao.md`}>original skill validation report</a> on <time dateTime="2026-12-09">December 9, 2026</time>. See <Link href="/performance/">Performance</Link> for the reference benchmarks and their environments.
       </p>
       <ul>
         <li>The Codex validator passed. Seven core tests cover Snell, derivatives, quantization, anisotropic EDT, geometry and parameters, continuity between arc and edge, supersampling and size limits.</li>
         <li>
-          Chrome 158.0.8127.108 and Edge 158.0.4370.61, headless on Windows. DPR 1/1.5/2/3 and viewports of 880/920 CSS px. The 24 px thumb generated maps of 60/60/64/72 texels per side. Over 72 evenly spaced samples on a circle 3 px from the edge, the largest alpha jump between neighbours fell from 15.49 in the initial reference to 7.45–7.97 in the current one, on a 0–255 scale. The highlight’s total amplitude went from 60.25 to 41.22–41.54, so this metric describes the local variation in the updated profile. The gallery was captured with the card and thumb at the four densities.
+          Chrome 158.0.8127.108 and Edge 158.0.4370.61, headless on Windows. DPR 1/1.5/2/3 and viewports of 880/920 CSS px. The 24 px thumb generated maps of 60/60/64/72 texels per side. Over 72 evenly spaced samples on a circle 3 px from the edge, the largest alpha jump between neighbours fell from 15.49 in the initial reference to 7.45–7.97 in the revised reference, on a 0–255 scale. The highlight’s total amplitude went from 60.25 to 41.22–41.54, so this metric describes the local variation in the updated profile. The gallery was captured with the card and thumb at the four densities.
         </li>
         <li>
           In both browsers, changing only the gain altered 448 pixels in the sampled bezel and zero in the central region, with zero alpha at the centre of the cavity in the highlight. Tab focus, arrow-key slider, resize, gain without regeneration, blur fallback, reduced transparency, unmounting and Canvas with <code>worker-src</code> blocked by CSP all passed. The batch passed with 24 unique IDs and a cache limited to 24 entries and 4 MiB.
@@ -57,7 +58,7 @@ export default function Validation() {
       <h2 id="limits">Limits of this validation</h2>
       <ul>
         <li>
-          <b>Gecko not validated</b>: Playwright’s Firefox does not start on this machine without administrator permissions. The expected path in Firefox is the fallback (no <code>backdrop-filter: url()</code>) and scene/GPU through <code>scene</code>, with no pixel proof here.
+          <b>Firefox</b> passed automated fallback and interaction checks during hardening. Controlled sources and the live DOM backdrop have separate capabilities. Verify the selected mode in the target app.
         </li>
         <li>
           <b>Playwright’s WebKit is not physical Safari</b> (macOS/iOS). There is no <code>canvas.captureStream</code> in WebKit on Windows: the video case is skipped and recorded (<code>video: false</code>).
@@ -70,7 +71,7 @@ export default function Validation() {
       <h2 id="run">Run</h2>
       <ul>
         <li>
-          Core: <code>node --test scripts/optics.test.mjs</code>.
+          Core: <code>node --test scripts/optics.test.mjs scripts/features.test.mjs</code>. Run <code>node scripts/lifecycle-check.mjs</code> with the external Playwright installation for gesture, source and teardown regressions.
         </li>
         <li>
           Local Chromium browser: <code>node scripts/browser-check.mjs &quot;path/to/chrome&quot;</code>. The script starts a loopback server, uses a temporary profile and drives the browser over CDP. It requires Node 22+ and an installed Chromium. Pass a PNG path as a second argument to save the gallery capture at DPR 2. An optional third argument takes an existing directory to save the four densities.

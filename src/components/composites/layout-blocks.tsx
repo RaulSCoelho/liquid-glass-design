@@ -32,7 +32,7 @@ export function PageHead({ title, children }: { title: React.ReactNode; children
   return (
     <div className="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-12 pt-6 pb-12 max-nav:grid-cols-1 max-nav:gap-4 max-nav:pb-8">
       <h1 className="text-[clamp(2.4rem,4.6vw,4rem)] leading-none font-semibold tracking-[-0.03em] text-balance">{title}</h1>
-      <div className="grid gap-4 text-[1.0625rem] leading-relaxed text-muted-foreground">{children}</div>
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 text-[1.0625rem] leading-relaxed text-muted-foreground">{children}</div>
     </div>
   );
 }
@@ -41,7 +41,7 @@ export function PageHead({ title, children }: { title: React.ReactNode; children
 export function CodeBlock({ code, copy = false, label, className }: { code: string; copy?: boolean; label?: string; className?: string }) {
   return (
     <div className={cn("relative", className)}>
-      <pre aria-label={label} className={cn("scroll-fade-x rounded-xl bg-code px-4.5 py-4 font-mono text-[13px] leading-relaxed", copy && "pt-13")}>
+      <pre aria-label={label} className={cn("lg-scroll-fade-x rounded-xl bg-code px-4.5 py-4 font-mono text-[13px] leading-relaxed", copy && "pt-13")}>
         <code>{code}</code>
       </pre>
       {copy && <CopyButton text={code} variant="outline" size="sm" className="absolute top-2.5 right-2.5 bg-case" aria-label={label ? `Copy ${label}` : "Copy code"} />}

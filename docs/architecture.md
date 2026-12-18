@@ -3,7 +3,7 @@
 ## Actual stack
 
 - Next.js 16.5.1 with App Router and Turbopack, `output: 'export'` (static HTML in `out/`).
-- React 19.3.1, TypeScript 5.9 (strict), Tailwind CSS 4.3.3 through `@tailwindcss/turbopack`.
+- React 19.3.1, TypeScript 5.9 (strict), Tailwind CSS 4.3.3 through `@tailwindcss/turbopack`, and Motion 15.0.2 for button press and morph.
 - shadcn/ui CLI 4.24.1, style `base-nova` on Base UI (`@base-ui/react`), icons from `lucide-react`, variants with `class-variance-authority`, class merging with `cn` (shadcn's package, replacing `clsx` + `tailwind-merge`).
 - Zod 4 for build-time environment validation, Pino 10 for build-time server logging, `server-only` to keep both out of client bundles.
 - Vitest 5 (Node environment), ESLint 10 with the official Next.js presets and toolkit rules.
@@ -18,14 +18,13 @@
 │   ├── app/                       # App Router: layout.tsx (theme script, bar, footer), page.tsx (Home),
 │   │                              # components/, playground/, docs/** (11 pages), performance/, globals.css, icons
 │   ├── components/
-│   │   ├── primitives/            # original shadcn/ui components (CLI `ui` alias): button.tsx
+│   │   ├── primitives/            # original shadcn/ui components (CLI `ui` alias)
 │   │   └── composites/            # site shell, case/plate, layout blocks, copy/install; home/, recipes/, playground/, docs/
 │   ├── hooks/use-glass.ts         # callback ref: mounts engine surfaces when an element connects, destroys them when it leaves
 │   └── lib/                       # glass.ts (engine loader, backdrop target heuristic), site.ts, utils.ts (cn), env, logger, tests
 │       └── liquid-glass/          # the site's glass engine (TypeScript, client-only) and its unit tests
 ├── public/                        # brand logos and the three plates (target, rays, photo)
-├── scripts/publish-skill-playground.mjs  # baseline post-build copy of selected skill directories into out/skill/
-├── public/                        # static assets copied to out/
+├── scripts/assemble-skill-playground.mjs  # separate Pages assembly from a validated artifact
 ├── eslint-rules/                  # toolkit lint rules and shared Next.js baseline
 ├── scripts/verify-quality-rules.mjs
 ├── components.json                # shadcn/ui configuration
@@ -37,14 +36,14 @@
 ## Boundaries and flow
 
 - **Skill boundary.** `skills/liquid-glass-design/` is owned by the skill. Website-only changes leave it untouched. Lint (`globalIgnores(["skills/**"])`), TypeScript (`exclude`) and Vitest (`include: src/**/*.test.ts`) skip it, so its scripts and tests stay under the skill's own runners.
-- **Engine access.** The site owns its glass engine in `src/lib/liquid-glass/`, a TypeScript port written from the skill's guidance; nothing in `src/` imports from `skills/`. Modules by concern: `optics`, `geometry`, `distance-transform`, `maps` (+ `maps-worker`, the Worker entry), `resources` (map cache and queue), `svg-defs` (clips and filters), `scenes` (scene alignment), `environment` (capabilities, observers, scheduler), `surface` + `render` + `mount` (`mountGlass`), `gpu` + `webgl` (on-demand GPU backend), `motion`, `tabs`, `components`, `decorators` (Tailwind classes for the decorators). `src/lib/glass.ts` is the only entry to the engine: it dynamically imports `src/lib/liquid-glass/index.ts` in the browser, sets `backdropVerified` from a Chromium brand heuristic on this baseline and types the slice of the API the site uses. `useGlass` returns a React 19 callback ref, so it also mounts on elements a component library renders later (popups in portals) and destroys them when they leave. `src/components/composites/glass.tsx` adapts shadcn/ui primitives (Button, Switch, Slider, Tabs, ToggleGroup) with the engine; the library owns state and semantics. Turbopack bundles the `maps-worker.ts` Worker (`new Worker(new URL(...), { type: "module" })`) and the on-demand `webgl.ts` chunk. Component layout (tabs indicator and echo, group surface) is Tailwind utilities set by the engine on its own decorators; classes it adds to application elements are wrapped in `:where()` so the application's utilities win. The optics layer (`src/app/glass.css`: `.lg-host`, `.lg-layer`, theme variables, reduced-transparency and forced-colours fallbacks) is imported by `globals.css` into the `engine` cascade layer, between Tailwind's base and utilities.
-- **Skill playground.** On this baseline, `pnpm build` copies `skills/liquid-glass-design/playground/` and `assets/vanilla/` to `out/skill/`. The site links to that output and dev does not serve it. See the [task inventory](tasks/liquid-glass-hardening/findings.md) for the missing Photo resource and the current build coupling.
+- **Engine access.** The site owns its glass engine in `src/lib/liquid-glass/`, a TypeScript port written from the skill's guidance; nothing in `src/` imports from `skills/`. Modules by concern: `optics`, `geometry`, `distance-transform`, `maps` (+ `maps-worker`, the Worker entry), `resources` (map cache and queue), `svg-defs` (clips and filters), `scenes` (scene alignment), `environment` (capabilities, observers, scheduler), `surface` + `render` + `mount` (`mountGlass`), `gpu` + `webgl` (on-demand GPU backend), `motion`, `tabs`, `components`, `decorators` (Tailwind classes for the decorators). `src/lib/glass.ts` is the only entry to the engine: it dynamically imports `src/lib/liquid-glass/index.ts` in the browser, uses the engine’s own TypeScript API and admits the tested Chromium family for live backdrop. The engine also checks for intervening Backdrop Roots; each scheduler frame reads that context for every ready surface before any surface writes, so the check costs one style flush per frame rather than one per surface. `useGlass` returns a React 19 callback ref, so it also mounts on elements a component library renders later (popups in portals) and destroys them when they leave. Failed mounts retain the CSS presentation and expose a diagnostic attribute. `useGlassSurface` updates a surface as its props change. The glass composites adapt shadcn/ui primitives (Button, Card, Badge, Input Group, Switch, Slider, Tabs, ToggleGroup); the library owns state and semantics. Turbopack bundles the `maps-worker.ts` Worker (`new Worker(new URL(...), { type: "module" })`) and the on-demand `webgl.ts` chunk. Component layout (tabs indicator and echo, group surface) is Tailwind utilities set by the engine on its own decorators; classes it adds to application elements are wrapped in `:where()` so the application's utilities win. The optics layer (`src/app/glass.css`: `.lg-host`, `.lg-layer`, theme variables, reduced-transparency and forced-colours fallbacks) is imported by `globals.css` into the `engine` cascade layer, between Tailwind's base and utilities.
+- **Skill playground.** The site’s standalone export links to the [skill instructions](https://github.com/RaulSCoelho/liquid-glass-design/blob/main/skills/liquid-glass-design/references/playground.md). The Pages variant receives its public URL via `SKILL_PLAYGROUND_URL`. After export, assembly consumes the separately tested skill artifact, including the Photo asset. `pnpm check` verifies site imports and aliases through `scripts/verify-site-boundary.mjs`.
 - **Build time vs. browser.** Server Components run only during `next build`. `src/lib/env.ts` and `src/lib/logger.ts` import `server-only`; Client Components must not import them. Client lifecycle code owns browser APIs and engine setup/cleanup. HTML and CSS provide a usable initial fallback in the target architecture.
 - **Base path.** `next.config.ts` reads `PAGES_BASE_PATH` (for example `/liquid-glass-design`). Local development leaves it empty. `next.config.ts` also exposes it as `NEXT_PUBLIC_BASE_PATH`, because `next/image` does not prefix static `src` strings with the base path in export mode; use that variable for any absolute asset path in `src/`.
 
-## Required target architecture (pending implementation)
+## Required target architecture
 
-The preceding map describes the current baseline, not proof of compliance. LGD-HARDENING-01 owns the migration and verification: [plan](tasks/liquid-glass-hardening/README.md), [findings](tasks/liquid-glass-hardening/findings.md), [gates](tasks/liquid-glass-hardening/validation.md).
+The preceding map describes the current implementation. LGD-HARDENING-01 tracks verification against the target and records remaining coverage. [Plan](tasks/liquid-glass-hardening/README.md) · [Findings](tasks/liquid-glass-hardening/findings.md) · [Gates](tasks/liquid-glass-hardening/validation.md) · [Execution](tasks/liquid-glass-hardening/result.md).
 
 | Responsibility | Website target |
 |---|---|
@@ -59,6 +58,8 @@ The preceding map describes the current baseline, not proof of compliance. LGD-H
 Audit every existing component against the target. Check [shadcn components](https://ui.shadcn.com/docs/components), [components.json](https://ui.shadcn.com/docs/components-json) and the installed Base UI primitives before adding or changing a component.
 
 For Motion, compare the feature sets available in the selected version. `domAnimation` covers basic animation and gestures such as tap. `domDrag` adds drag without layout. `domLayout` adds layout without drag. `domMax` covers their combination. The approximately 5 KB figure describes the minimal Motion entry. Measure the website’s actual initial and deferred chunks and confirm that lazy features preserve the first interaction. [LazyMotion](https://motion.dev/docs/react-lazy-motion) · [Feature bundles](https://motion.dev/docs/react-reduce-bundle-size) · [Motion drag](https://motion.dev/docs/react-drag)
+
+The morph recipe uses a native `details` and `summary` disclosure so the exported HTML can open before hydration. CSS supplies its two endpoint sizes until Motion takes over the spring. Motion reads the browser-owned `open` state and updates the same glass surface as the visual radius changes. [HTML disclosure](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/details)
 
 Evaluate dnd-kit separately for active-indicator selection, free drag, reorder, sensors (mouse, touch, keyboard), collision, constraints, elasticity, inertia and fusion. Keep slider and switch semantics with Base UI. Record versions, maturity, peer compatibility, accessibility, measured cost and the single owner of the gesture. Compare the current API with `@dnd-kit/core`, `@dnd-kit/sortable`, `@dnd-kit/utilities` and the existing or specialized adapter where relevant. [React quickstart](https://dndkit.com/react/quickstart/) · [Migration guide](https://dndkit.com/react/guides/migration/)
 

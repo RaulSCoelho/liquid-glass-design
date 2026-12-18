@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { PageHead, Note } from "@/components/composites/layout-blocks";
 import { Bench } from "@/components/composites/playground/bench";
 import { Wrap } from "@/components/composites/wrap";
-import { asset } from "@/lib/site";
+import { getSkillPlaygroundUrl } from "@/lib/env";
+import { repoUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Playground" };
 
-// The skill's own playground, copied as-is into out/skill/ by scripts/publish-skill-playground.mjs.
-const fullPlayground = asset("/skill/playground/index.html");
+const fullPlayground = getSkillPlaygroundUrl() ??
+  `${repoUrl}/blob/main/skills/liquid-glass-design/references/playground.md`;
 
 export default function PlaygroundPage() {
   return (

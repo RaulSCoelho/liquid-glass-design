@@ -1,0 +1,53 @@
+name: Validate local skill candidate
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "skills/liquid-glass-design/**"
+      - ".github/workflows/validate-skill-candidate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install browser test tools outside the distribution
+        run: |
+          npm install --prefix "$RUNNER_TEMP/lg-browser" --no-audit --no-fund playwright@1.66.0
+          "$RUNNER_TEMP/lg-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          echo "LG_PLAYWRIGHT=$RUNNER_TEMP/lg-browser/node_modules/playwright" >> "$GITHUB_ENV"
+      - name: Package, install and test the exact candidate in isolation
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/lg-package" "$RUNNER_TEMP/lg-install"
+          git archive HEAD skills/liquid-glass-design | gzip > "$RUNNER_TEMP/lg-package/skill.tar.gz"
+          cd "$RUNNER_TEMP/lg-package"
+          sha256sum skill.tar.gz > skill.sha256
+          sha256sum -c skill.sha256
+          tar -xzf skill.tar.gz -C "$RUNNER_TEMP/lg-install" --strip-components=1
+          cd "$RUNNER_TEMP/lg-install/liquid-glass-design"
+          test -f SKILL.md
+          chromium="$(node -p 'require(process.env.LG_PLAYWRIGHT).chromium.executablePath()')"
+          node --test scripts/*.test.mjs
+          node scripts/browser-check.mjs "$chromium"
+          node scripts/feature-check.mjs
+          node scripts/gpu-check.mjs
+          node scripts/pages-check.mjs
+          node scripts/lifecycle-check.mjs
+      - name: Save validated skill for Pages assembly
+        uses: actions/upload-artifact@v4
+        with:
+          name: validated-skill
+          path: ${{ runner.temp }}/lg-package
+          if-no-files-found: error

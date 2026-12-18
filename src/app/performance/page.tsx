@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CodeBlock, Note, PageHead, ReportTable, Room } from "@/components/composites/layout-blocks";
 import { Wrap } from "@/components/composites/wrap";
+import { repoUrl } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Performance" };
 
@@ -42,7 +43,7 @@ const checks = [
 ];
 
 const gaps = [
-  ["Firefox", "Not validated: Playwright’s Firefox did not start on the test machine. The expected path is the fallback, plus the scene backends."],
+  ["Firefox performance data", "The reference performance tables have no Firefox measurements. Later automated checks exercised the fallback and keyboard interaction."],
   ["Physical Safari, iOS and Android devices", "Playwright WebKit on Windows is not Safari on macOS or iOS."],
   ["Presented FPS and long sessions", "The fixture measures callback cadence and local costs, not dropped frames or hours of use."],
   ["Screen readers and a full WCAG audit", "Keyboard and ARIA were checked by script only."],
@@ -57,7 +58,7 @@ export default function PerformancePage() {
   return (
     <Wrap>
       <PageHead title="Measured, not promised.">
-        <p>Every number on this page comes from the runners that ship with the skill. The environment is listed with the results, and so is what has not been tested.</p>
+        <p>These historical skill benchmarks were published on <time dateTime="2026-12-09">December 9, 2026</time>. The <a className="underline" href={`${repoUrl}/blob/21880ee52cceeb3eb5e7b8c3a9fe7f145889da76/skills/liquid-glass-design/references/desempenho.md`}>original report</a> records the workload and test environment.</p>
       </PageHead>
       <dl aria-label="Test environment" className="mb-16 grid grid-cols-4 overflow-hidden rounded-2xl border bg-case max-nav:grid-cols-2">
         {environment.map(([term, value]) => (
@@ -87,7 +88,7 @@ export default function PerformancePage() {
           <div>
             <h3 className="mb-4 font-semibold">Checked by script</h3>
             <ReportTable head={["Check", "Chromium", "Playwright WebKit"]} rows={checks} />
-            <Note>Unit tests for springs, the union gradient, the elastic plan and colours: 14 of 14 pass in Node.</Note>
+            <Note>The historical Node run passed all 14 unit tests, including springs, the union gradient, the elastic plan and colours.</Note>
           </div>
           <div>
             <h3 className="mb-4 font-semibold">Not covered yet</h3>

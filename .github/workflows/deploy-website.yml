@@ -13,8 +13,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate-skill:
+    uses: ./.github/workflows/validate-skill-candidate.yml
+
   build:
     name: Build static export
+    needs: validate-skill
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -53,6 +57,40 @@ jobs:
 
       - name: Validate static export
         run: node scripts/verify-export.mjs out
+
+      - name: Download validated skill
+        uses: actions/download-artifact@v4
+        with:
+          name: validated-skill
+          path: ${{ runner.temp }}/lg-package
+
+      - name: Build Pages variant and assemble the skill playground
+        run: |
+          set -euo pipefail
+          (
+            cd "$RUNNER_TEMP/lg-package"
+            sha256sum -c skill.sha256
+            mkdir extracted
+            tar -xzf skill.tar.gz -C extracted --strip-components=1
+          )
+          SKILL_PLAYGROUND_URL="$PAGES_BASE_PATH/skill/playground/index.html" pnpm build
+          node scripts/assemble-skill-playground.mjs "$RUNNER_TEMP/lg-package/extracted/liquid-glass-design" out
+          node scripts/verify-export.mjs out
+
+      - name: Exercise the assembled static export
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/lg-browser" --no-audit --no-fund playwright@1.66.0
+          "$RUNNER_TEMP/lg-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
+          export LG_PLAYWRIGHT="$RUNNER_TEMP/lg-browser/node_modules/playwright"
+          preview="$RUNNER_TEMP/lg-preview"
+          mkdir -p "$preview$PAGES_BASE_PATH"
+          cp -a out/. "$preview$PAGES_BASE_PATH/"
+          python3 -m http.server 4176 --bind 127.0.0.1 --directory "$preview" &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --fail --retry 5 --retry-connrefused --silent --output /dev/null "http://127.0.0.1:4176$PAGES_BASE_PATH/"
+          node scripts/website-check.mjs "http://127.0.0.1:4176$PAGES_BASE_PATH/" assembled
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

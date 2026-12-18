@@ -19,6 +19,7 @@ mountGlass(host, { scene: img, backend: 'webgl', live: false }); // força GPU; 
 
 - Uma camada `.lg-scene` quadrada (lado `max(w, h) + 2·pad`) pinta a fonte **como seu próprio background**: `<img>` com `object-fit`/`object-position` resolvidos; elementos CSS com camadas de background reposicionadas. A cor de fundo vira uma camada limitada à caixa da fonte.
 - Por que quadrada e sem filho: com `filterUnits=objectBoundingBox` o WebKit escala por eixo e calcula a caixa incluindo descendentes que transbordam; o Blink usa a caixa do elemento. Quadrado + nenhum descendente torna a escala idêntica nos dois (medido: paridade SVG×GPU 2,18% Blink, 2,46% WebKit; antes da correção 9,45% no WebKit).
+- Mudanças na fonte, no `picture`, no carregamento de imagens e nos atributos de tema observados dos ancestrais invalidam a pintura. Após mudanças programáticas na folha de estilos, chame `update({ scene })` para invalidar a pintura manualmente.
 - Alinhamento em lote no scroll/resize: todas as leituras, depois todas as escritas (`syncScenes`); deriva de 0 px no teste de scroll.
 - Limite: reproduz a pintura da fonte, não DOM arbitrário (texto, filhos). Para DOM real use o backdrop (Blink) ou o fallback. shortcut documentado: bordas, `background-origin/clip` e `cover/contain` de camadas `url()` CSS são aproximados.
 
@@ -39,6 +40,8 @@ Não adotado. Benefício não demonstrado para este caso: o WebGL2 já avalia o 
 
 1. Sem tamanho, fora da viewport + 192 px, página oculta, `mode: blur|solid`, transparência reduzida ou cores forçadas → fallback.
 2. Com `scene`: fonte viva, ou imagem com geometria contínua, ou `backend: 'webgl'` → WebGL2 (se disponível, não perdido e a forma tiver campo analítico). Senão, fonte estática → SVG Scene. Fonte viva sem GPU → fallback.
-3. Sem `scene`: `backdropVerified` + suporte de parser → SVG Backdrop. Senão → fallback.
+3. Sem `scene`: `backdropVerified` + suporte de parser + cadeia até a raiz do documento sem uma barreira intermediária → SVG Backdrop. Senão → fallback.
 
 `backdropVerified` declara que o app comprovou por pixels que o contexto alvo renderiza `backdrop-filter: url()`. Os ensaios históricos demonstraram o efeito em configurações Blink. No WebKit testado, a sintaxe foi aceita sem refração, mesmo com indicação de modo `optical`. Centralize a política e use fallback nos contextos sem prova. Veja [Validação](validacao.md) e [Contrato de qualidade](contrato-qualidade.md).
+
+A referência Vanilla verifica o host e seus ancestrais compostos a cada renderização do motor. Se detectar um [Backdrop Root](https://drafts.csswg.org/filter-effects-2/#BackdropRoot) intermediário, usa fallback para a captura do documento. O agendador lê esse contexto de todas as superfícies prontas antes de qualquer escrita do quadro. Assim, a verificação força um recálculo de estilo por quadro, e não um por superfície. Se o app mudar a cadeia de pintura por estilo, animação, portal ou reparenting, invalide a prova com `update({ backdropVerified: false })` e volte a habilitar depois de medir o novo contexto. Para refração deliberada de uma fonte dentro de um Backdrop Root, declare `scene` ou valide e adapte a política do consumidor aos pixels daquele contexto.

@@ -17,3 +17,7 @@
 | [19](19.webp) | BUG-08: demonstração de fusão com recorte visível no círculo B. O frame não identifica qual camada causou o recorte. |
 
 Relato, hipóteses e critérios por ID: [findings.md](../findings.md). Na execução, vincular capturas e logs ao ID, à revisão, ao ambiente, aos passos e à comparação antes/depois em `result.md`. Redigir dados pessoais e segredos.
+
+## Evidências de execução
+
+O [registro de execução](../result.md) identifica os manifestos, pacotes, logs e capturas locais para a baseline e os candidatos, com o vínculo aos IDs, às variantes de export e aos browsers. O registro também indica os cenários com cobertura parcial. As evidências da sessão foram preservadas em `~/.local/share/liquid-glass-design/hardening-7417bc5/`.

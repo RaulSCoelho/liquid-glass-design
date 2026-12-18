@@ -2,6 +2,7 @@ import { elasticPlan, resolveGeometry } from './geometry.mjs';
 import { mapResolution } from './maps.mjs';
 import { materials, resolveMaterial } from './optics.mjs';
 import { effectiveResolution, peekMaps, retainMaps, resourceClient, resourceStats } from './resources.mjs';
+import { offsetParts } from './source-position.mjs';
 export { materials };
 
 const svgNS='http://www.w3.org/2000/svg';
@@ -11,6 +12,10 @@ const algorithm='liquid-glass-aa-2';
 const namespace='lg-'+Math.random().toString(36).slice(2)+'-';
 const defaults={};
 let hub, frame=0, timer=0, filterCount=0, clipCount=0, nextId=0, sceneFrame=0;
+// Per scheduled render, the host whose document backdrop it will check (null when it cannot pick it),
+// and the verdicts read at the start of the current flush.
+const renderHosts=new WeakMap();
+let frameVerdicts;
 
 // Application-wide defaults (for example the verified backdrop capability), merged under
 // per-surface options. Changing them re-renders every mounted surface.
@@ -232,12 +237,20 @@ function schedule(render,delay=0) {
 function flush() {
   frame=0;
   const started=performance.now();
+  // Read phase: one style flush for the frame instead of one per surface between writes.
+  frameVerdicts=new Map();
   for(const [render,ready] of updates){
-    if(ready>started)continue;
-    updates.delete(render);
-    render();
-    if(performance.now()-started>=6)break;
+    const host=ready<=started?renderHosts.get(render)?.():null;
+    if(host?.isConnected)frameVerdicts.set(host,readSamplesDocument(host));
   }
+  try{
+    for(const [render,ready] of updates){
+      if(ready>started)continue;
+      updates.delete(render);
+      render();
+      if(performance.now()-started>=6)break;
+    }
+  }finally{frameVerdicts=undefined;}
   requestFlush();
 }
 
@@ -257,31 +270,46 @@ function requestSceneSync() {
 // frame callback: while a geometric transition or animation runs on a scene host, its source or an
 // ancestor of either, scenes re-align every frame. JS-driven motion calls syncScenes() itself.
 const cssMotion=new Map();
-let cssFrame=0, cssWatching=false;
+let cssFrame=0, stopCssWatch;
+let sceneRemoved=false;
+const hasSceneUnder=target=>[...scenes].some(scene=>target.contains(scene.node)||target.contains(scene.source));
+function removeScene(entry) {
+  if(scenes.delete(entry))sceneRemoved=true;
+}
 function cssMotionLoop() {
   cssFrame=0;
+  for(const target of cssMotion.keys()) {
+    if(!target.isConnected||(sceneRemoved&&!hasSceneUnder(target)))cssMotion.delete(target);
+  }
+  sceneRemoved=false;
+  if(!cssMotion.size||!scenes.size)return;
   syncScenes();
-  for(const target of cssMotion.keys())if(!target.isConnected)cssMotion.delete(target);
-  if(cssMotion.size&&scenes.size)cssFrame=requestAnimationFrame(cssMotionLoop);
+  cssFrame=requestAnimationFrame(cssMotionLoop);
 }
 function watchCssMotion() {
-  if(cssWatching||typeof document==='undefined')return;
-  cssWatching=true;
-  const moves=event=>!/color|opacity|shadow|outline|filter/.test(event.propertyName??'')
-    &&[...scenes].some(scene=>event.target.contains?.(scene.node)||event.target.contains?.(scene.source));
+  if(stopCssWatch||typeof document==='undefined')return;
+  const controller=new AbortController();
+  const options={capture:true,signal:controller.signal};
+  stopCssWatch=()=>{controller.abort();cancelAnimationFrame(cssFrame);cssFrame=0;cssMotion.clear();stopCssWatch=undefined;};
+  const keyOf=event=>JSON.stringify([event.propertyName,event.animationName,event.pseudoElement]);
   const start=event=>{
-    if(!scenes.size||!moves(event))return;
-    cssMotion.set(event.target,(cssMotion.get(event.target)??0)+1);
+    const target=event.target;
+    if(!(target instanceof Node)||/color|opacity|shadow|outline|filter/.test(event.propertyName??'')||!hasSceneUnder(target))return;
+    const runs=cssMotion.get(target)??new Map();
+    const key=keyOf(event);
+    runs.set(key,(runs.get(key)??0)+1);
+    cssMotion.set(target,runs);
     if(!cssFrame)cssFrame=requestAnimationFrame(cssMotionLoop);
   };
   const end=event=>{
-    if(!cssMotion.has(event.target))return;
-    const left=cssMotion.get(event.target)-1;
-    if(left>0)cssMotion.set(event.target,left);else cssMotion.delete(event.target);
+    const runs=cssMotion.get(event.target), key=keyOf(event), count=runs?.get(key);
+    if(!count)return;
+    if(count===1)runs.delete(key);else runs.set(key,count-1);
+    if(!runs.size)cssMotion.delete(event.target);
     requestSceneSync();
   };
-  for(const type of ['transitionrun','animationstart'])document.addEventListener(type,start,true);
-  for(const type of ['transitionend','transitioncancel','animationend','animationcancel'])document.addEventListener(type,end,true);
+  for(const type of ['transitionrun','animationstart'])document.addEventListener(type,start,options);
+  for(const type of ['transitionend','transitioncancel','animationend','animationcancel'])document.addEventListener(type,end,options);
 }
 
 // Scene paint helpers. WebKit sizes objectBoundingBox from overflowing descendants, so the
@@ -296,15 +324,6 @@ const splitLayers=list=>{
   out.push(list.slice(start).trim());
   return out;
 };
-// A computed offset as percent + px ("50%", "10px", "calc(100% - 10px)").
-function offsetParts(token) {
-  let percent=0,px=0;
-  for(const [,sign,number,unit] of token.matchAll(/([+-]?)\s*([\d.]+)(%|px)/g)){
-    const value=(sign==='-'?-1:1)*Number(number);
-    if(unit==='%')percent+=value;else px+=value;
-  }
-  return {percent,px};
-}
 // Background layers that reproduce the source's painting at (x,y,w,h) inside a square of side.
 function scenePaint(source,computed,x,y,w,h,side,scaleX=1,scaleY=1) {
   if(source.localName==='img'){
@@ -421,6 +440,7 @@ function startHub() {
       if(frame)cancelAnimationFrame(frame);
       if(sceneFrame)cancelAnimationFrame(sceneFrame);
       frame=0;sceneFrame=0;
+      stopCssWatch?.();
       hub=undefined;
     };
   };
@@ -437,13 +457,33 @@ function sceneSource(scene) {
   return element instanceof Element&&element.isConnected?element:null;
 }
 
+const backdropProperties=['filter','backdrop-filter','-webkit-backdrop-filter','clip-path','mask-image','mask-border-source'];
+const backdropHints=new Set([...backdropProperties,'opacity','mix-blend-mode','mask','mask-border','-webkit-mask-image']);
+
+// Inside a flush, the verdict read before any render wrote.
+const samplesDocument=host=>frameVerdicts?.get(host)??readSamplesDocument(host);
+// A document backdrop proof does not cross another Backdrop Root.
+function readSamplesDocument(host) {
+  for(let node=host;node&&node!==document.documentElement;){
+    const computed=getComputedStyle(node);
+    const hasEffect=name=>{
+      const value=computed.getPropertyValue(name);
+      return value&&value!=='none';
+    };
+    if(Number(computed.opacity)<1||computed.mixBlendMode!=='normal'||backdropProperties.some(hasEffect)
+      ||computed.willChange.split(',').some(name=>backdropHints.has(name.trim())))return false;
+    node=node.assignedSlot??node.parentElement??node.parentNode?.host;
+  }
+  return true;
+}
+
 // The GPU backend is a separate module, fetched only when a surface needs it.
 let gpu, gpuLoading, gpuLost=false;
 function loadGpu() {
   gpuLoading??=import('./webgl.mjs').then(module=>{
     gpu=module.gpuAvailable()?module:null;
     gpu?.watchGpu(lost=>{gpuLost=lost;for(const info of observed.values())info.environment();});
-  },()=>{gpu=null;});
+  }).catch(()=>{gpu=null;});
   return gpuLoading;
 }
 export function gpuStats() { return gpu?.gpuStats() ?? null; }
@@ -478,7 +518,13 @@ export function mountGlass(host,options={}) {
   let resizeDeadline=0, lastGeometryChange=0, settleTimer=0;
   let shape,shapeOption,shapeWidth,shapeHeight,clip,filter,mode,issue,resolvedMaterial,backend;
   let active, pending, color, colorRgb, colorDirty=true, scene, progressive, gpuSurface, gpuEntry;
+  let revision=0, sourceWatch, rejectedGpuSource;
+  options={...options};
   const effective=()=>({...defaults,...options});
+  renderHosts.set(render,()=>{
+    const o=effective();
+    return !o.scene&&o.backdropVerified===true&&o.mode!=='blur'&&o.mode!=='solid'?host:null;
+  });
 
   function setMode(next) {
     if(mode!==next){
@@ -508,14 +554,33 @@ export function mountGlass(host,options={}) {
       style(progressive,name,layer.style.getPropertyValue(name));
   }
 
+  function trackSource(source) {
+    if(sourceWatch?.source===source)return;
+    sourceWatch?.stop();
+    sourceWatch=undefined;rejectedGpuSource=undefined;
+    if(!source)return;
+    const signaler=new AbortController();
+    const invalidate=()=>{
+      if(stopped||sourceWatch?.source!==source)return;
+      rejectedGpuSource=undefined;schedule(render);
+    };
+    for(const event of ['load','loadeddata','emptied','error'])source.addEventListener(event,invalidate,{signal:signaler.signal});
+    const watcher=new MutationObserver(invalidate);
+    const picture=source.parentElement?.localName==='picture'?source.parentElement:null;
+    watcher.observe(picture??source,{attributes:true,subtree:Boolean(picture),childList:Boolean(picture)});
+    for(let parent=(picture??source).parentElement;parent;parent=parent.parentElement)
+      watcher.observe(parent,{attributes:true,attributeFilter:['class','style','data-theme','dir']});
+    sourceWatch={source,stop(){watcher.disconnect();signaler.abort();}};
+  }
+
   function clearScene() {
     if(!scene)return;
-    scenes.delete(scene);
+    removeScene(scene);
     scene.node.remove();
     scene=undefined;
   }
 
-  function fallback() {
+  function fallback(preserveMask=true) {
     const o=effective();
     const solid=o.mode==='solid'||environment.reduced.matches||environment.forced.matches
       ||!environment.canBlur;
@@ -528,7 +593,7 @@ export function mountGlass(host,options={}) {
     releaseFilter(scope,filter);
     filter=undefined;
     // A fused silhouette keeps its coverage mask in fallback; analytic shapes keep their clip.
-    const keepMask=shape?.mask&&active?.maskUrl;
+    const keepMask=preserveMask&&active?.clipShape===shape&&shape?.mask&&active?.maskUrl;
     if(shape)applyClip(shape,keepMask);
     if(!keepMask){active?.lease.release();active=undefined;}
   }
@@ -590,24 +655,22 @@ export function mountGlass(host,options={}) {
       const node=document.createElement('span');
       node.className='lg-scene';
       layer.insertBefore(node,highlight);
-      // The square reproduces the source's own painting (read once); refresh with glass.update({scene}).
-      const computed=getComputedStyle(source);
-      const paint={objectFit:computed.objectFit,objectPosition:computed.objectPosition,
-        backgroundImage:computed.backgroundImage,backgroundSize:computed.backgroundSize,
-        backgroundPositionX:computed.backgroundPositionX,backgroundPositionY:computed.backgroundPositionY,
-        backgroundRepeat:computed.backgroundRepeat,backgroundColor:computed.backgroundColor};
       scene={node,source,key:'',
         measure(){
-          if(!scene||!scene.node.isConnected)return null;
-          const s=scene.source.getBoundingClientRect(), l=layer.getBoundingClientRect();
+          const owner=scene;
+          if(!owner||!owner.node.isConnected)return null;
+          const s=source.getBoundingClientRect(), l=layer.getBoundingClientRect();
           const scaleX=l.width/(layer.offsetWidth||1)||1, scaleY=l.height/(layer.offsetHeight||1)||1;
+          const computed=owner.paint;
+          const sourceKey=source.localName==='img'?[source.currentSrc||source.src,source.naturalWidth,source.naturalHeight]:[];
           return ()=>{
-            const dx=(s.left-l.left)/scaleX+scene.pad, dy=(s.top-l.top)/scaleY+scene.pad;
+            if(scene!==owner)return;
+            const dx=(s.left-l.left)/scaleX+owner.pad, dy=(s.top-l.top)/scaleY+owner.pad;
             const w=s.width/scaleX, h=s.height/scaleY;
-            const key=[dx,dy,w,h,scene.side,scaleX,scaleY].map(v=>v.toFixed(3)).join();
-            if(key===scene.key)return;
-            scene.key=key;
-            const p=scenePaint(scene.source,paint,dx,dy,w,h,scene.side,scaleX,scaleY);
+            const key=JSON.stringify([[dx,dy,w,h,owner.side,scaleX,scaleY].map(v=>v.toFixed(3)),computed,sourceKey]);
+            if(key===owner.key)return;
+            owner.key=key;
+            const p=scenePaint(source,computed,dx,dy,w,h,owner.side,scaleX,scaleY);
             style(node,'background-image',p.image);style(node,'background-repeat',p.repeat);
             style(node,'background-size',p.size);style(node,'background-position',p.position);
           };
@@ -620,6 +683,9 @@ export function mountGlass(host,options={}) {
         source.decode().then(()=>{if(scene===owner){owner.key='';requestSceneSync();}},()=>{});
       }
     }
+    const computed=getComputedStyle(source);
+    const {objectFit,objectPosition,backgroundImage,backgroundSize,backgroundPositionX,backgroundPositionY,backgroundRepeat,backgroundColor}=computed;
+    scene.paint={objectFit,objectPosition,backgroundImage,backgroundSize,backgroundPositionX,backgroundPositionY,backgroundRepeat,backgroundColor};
     if(scene.pad!==pad||scene.side!==side){
       scene.pad=pad;scene.side=side;scene.key='';
       style(scene.node,'left',-pad+'px');style(scene.node,'top',-pad+'px');
@@ -630,7 +696,7 @@ export function mountGlass(host,options={}) {
 
   function clearGpu() {
     if(!gpuSurface)return;
-    scenes.delete(gpuEntry);
+    removeScene(gpuEntry);
     gpuSurface.detach();
     gpuSurface=gpuEntry=undefined;
   }
@@ -648,7 +714,21 @@ export function mountGlass(host,options={}) {
     clearScene();
     if(gpuSurface&&gpuEntry.source!==source)clearGpu();
     if(!gpuSurface){
-      gpuSurface=gpu.attachGpuSurface(layer,highlight);
+      setMode('blur');
+      const handle=gpu.attachGpuSurface(layer,highlight,{
+        ready(){
+          if(stopped||gpuSurface!==handle||!shape)return;
+          applyClip(shape,undefined,true);
+          setMode('webgl');
+        },
+        failed(error){
+          if(stopped||gpuSurface!==handle)return;
+          rejectedGpuSource=source;
+          issue=String(error?.message??error);
+          fallback(false);schedule(render);
+        }
+      });
+      gpuSurface=handle;
       if(!gpuSurface){fallback();return;}
       gpuEntry={source,node:layer,measure(){
         if(!gpuSurface||!layer.isConnected)return null;
@@ -665,26 +745,25 @@ export function mountGlass(host,options={}) {
     gpuSurface.update({width,height,dpr:environment.dpr,...gpuShapes(shape,width,height),material,bezel,source,live:o.live,
       glaze:color&&colorRgb?[...colorRgb,Number.isFinite(o.tint)?o.tint:0.5]:[...tint,material.tintOpacity],
       transmit:color&&colorRgb?colorRgb.map(c=>1+(c-1)*strength):[1,1,1]});
-    applyClip(shape,undefined,true);
-    setMode('webgl');
+    applyClip(shape,undefined,mode==='webgl');
     resolvedMaterial=material;
   }
 
-  function selectBackend(o) {
+  function selectBackend(o,source) {
     if(width<5||height<5||(!near&&!visible)||document.hidden||o.mode==='blur'||o.mode==='solid'
       ||environment.reduced.matches||environment.forced.matches)return null;
     if(o.scene){
-      const source=sceneSource(o.scene);
-      if(!source)return null;
+      if(!source||(source.localName==='img'&&(!source.complete||!source.naturalWidth))
+        ||(source.localName==='video'&&source.readyState<2)||(source.localName==='canvas'&&(!source.width||!source.height)))return null;
       // Policy: live pixels, or geometry that keeps changing over pixels, go to the GPU;
       // static geometry over images or CSS paintings stays on the SVG scene filter.
       const live=source.localName==='video'||source.localName==='canvas';
-      const wantsGpu=o.backend==='webgl'||live||(source.localName==='img'&&(o.dynamic||shape?.mask));
-      if(wantsGpu&&o.backend!=='svg'&&gpu!==null&&!gpuLost&&gpuShapes(shape,width,height))return {kind:'webgl',source};
+      const wantsGpu=live||(source.localName==='img'&&(o.backend==='webgl'||o.dynamic||shape?.mask));
+      if(wantsGpu&&o.backend!=='svg'&&source!==rejectedGpuSource&&gpu!==null&&!gpuLost&&gpuShapes(shape,width,height))return {kind:'webgl',source};
       if(!live&&environment.canScene)return {kind:'scene',source};
       return null;
     }
-    if(environment.canOptical&&o.backdropVerified===true)return {kind:'optical'};
+    if(environment.canOptical&&o.backdropVerified===true&&samplesDocument(host))return {kind:'optical'};
     return null;
   }
 
@@ -733,6 +812,7 @@ export function mountGlass(host,options={}) {
   function render(peekOnly=false) {
     if(stopped)return false;
     const o=effective();
+    const renderedRevision=revision;
     const material=resolveMaterial(o.material);
     const priority=visible?2:1;
     issue=undefined;
@@ -743,7 +823,9 @@ export function mountGlass(host,options={}) {
       applyColor(o);
       ensureProgressive(o);
       if(width&&height)prepareShape(o);
-      const nextBackend=selectBackend(o);
+      const source=sceneSource(o.scene);
+      if(!peekOnly)trackSource(source);
+      const nextBackend=selectBackend(o,source);
       if(nextBackend?.kind==='webgl'){if(!peekOnly)renderGpu(o,material,nextBackend.source);return true;}
       if(gpuSurface)clearGpu();
       const streaming=Boolean(o.dynamic||shape?.mask);
@@ -779,6 +861,10 @@ export function mountGlass(host,options={}) {
         if(candidate.backend)applyOptics(candidate,material);
         else{fallback();applyClip(candidate.clipShape,candidate.maskUrl);}
       };
+      const fitsLayer=({plan:old})=>!old||
+        ((!old.sliceX||width>=old.width)&&(!old.sliceY||height>=old.height));
+      if(active&&!fitsLayer(active))fallback(false);
+      if(pending&&!fitsLayer(pending))cancelPending();
       if(active?.key===key&&(active.backend?.kind??null)===(nextBackend?.kind??null)){
         cancelPending();
         active.backend=nextBackend;
@@ -788,6 +874,10 @@ export function mountGlass(host,options={}) {
       // A geometry change makes the shown maps misaligned unless the surface streams.
       const geometryKey=JSON.stringify([mapWidth,mapHeight,mapShape.path,mapShape.fillRule,mapShape.analytic?.union]);
       if(!streaming&&active&&active.geometryKey!==geometryKey){cancelPending();fallback();}
+      const sameSource=candidate=>candidate&&(candidate.backend?.kind??null)===(nextBackend?.kind??null)
+        &&candidate.backend?.source===nextBackend?.source;
+      if(active&&!sameSource(active))fallback(false);
+      if(pending&&!sameSource(pending))cancelPending();
       const inFlight=pending&&!pending.pack&&!pending.error;
       if(pending?.key!==key&&!(streaming&&inFlight)){
         cancelPending();
@@ -811,9 +901,8 @@ export function mountGlass(host,options={}) {
       }
       if(pending.pack){
         const ready=pending;
-        pending=undefined;
-        ready.backend=nextBackend;
         install(ready);
+        pending=undefined;
         if(active!==ready)active?.lease.release();
         active=ready;
         // Streaming: the newest request may already differ from what just landed.
@@ -826,18 +915,22 @@ export function mountGlass(host,options={}) {
       if(!active)resolvedMaterial=material;
     }catch(error){
       cancelPending();
-      fallback();
-      issue=String(error.message??error);
+      fallback(false);
+      issue=String(error?.message??error);
       resolvedMaterial=material;
     }finally{
-      if(typeof options.onRender==='function'&&!peekOnly)queueMicrotask(options.onRender);
+      const notify=options.onRender;
+      if(typeof notify==='function'&&!peekOnly)queueMicrotask(()=>{
+        if(!stopped&&revision===renderedRevision)notify();
+      });
     }
     return true;
   }
 
-  layer.addEventListener('transitionrun',event=>{
+  const onColorTransition=event=>{
     if(event.target===layer&&event.propertyName==='color'){colorDirty=true;schedule(render);}
-  });
+  };
+  layer.addEventListener('transitionrun',onColorTransition);
   fallback();
   const stopObservation=environment.watch(layer,{
     resize(rect){
@@ -871,6 +964,7 @@ export function mountGlass(host,options={}) {
     update(changes){
       if(stopped)return;
       if('geometry' in changes&&changes.geometry!==options.geometry)lastGeometryChange=performance.now();
+      revision++;
       options={...options,...changes};
       if(effective().dynamic&&'geometry' in changes){render();return;}
       schedule(render);
@@ -889,9 +983,11 @@ export function mountGlass(host,options={}) {
     destroy(){
       if(stopped)return;
       stopped=true;
+      layer.removeEventListener('transitionrun',onColorTransition);
       updates.delete(render);
       clearTimeout(settleTimer);
       stopObservation();
+      trackSource(null);
       cancelPending();
       active?.lease.release();active=undefined;
       fallback();

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { SiteBar } from "@/components/composites/site-bar";
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
 // Runs before first paint: stored choice, else the system preference. The engine reads data-theme too.
 const themeScript = `try{document.documentElement.dataset.theme=localStorage.getItem("lgd-theme")??(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light")}catch(e){}`;
 
+// Inline the checked-in wordmark so its first paint needs no separate request.
+const wordmark = readFileSync("public/brand/horizontal-color.svg", "utf8").replaceAll('fill="#0E1116"', 'fill="currentColor"');
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
@@ -40,7 +44,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <SiteBar />
+        <SiteBar>
+          <span aria-hidden className="block h-[22px] w-full text-ink dark:text-paper [&>svg]:size-full" dangerouslySetInnerHTML={{ __html: wordmark }} />
+        </SiteBar>
         <main id="main" className="pt-26 max-nav:pt-22">
           {children}
         </main>

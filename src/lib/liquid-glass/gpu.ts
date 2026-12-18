@@ -13,7 +13,7 @@ export function loadGpu() {
   gpuLoading ??= import("./webgl").then((module) => {
     gpu = module.gpuAvailable() ? module : null;
     gpu?.watchGpu((lost) => { gpuLost = lost; notifyEnvironment(); });
-  }, () => { gpu = null; });
+  }).catch(() => { gpu = null; });
   return gpuLoading;
 }
 

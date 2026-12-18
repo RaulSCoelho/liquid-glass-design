@@ -76,6 +76,7 @@ export function animate(initial, { spring = springs.smooth, precision = 0.01, on
     onRest?.(values);
   };
   const step = dt => {
+    if (reducedMotion()) { settle(); return false; }
     let moving = false;
     for (const key in values) {
       const [x, v] = springStep(values[key] - targets[key], velocities[key], dt,
@@ -123,39 +124,32 @@ export function stretch(vx, vy = 0, { gain = 0.00028, max = 0.18 } = {}) {
 
 // Press, release, pointer follow and velocity stretch on any element, applied via
 // the individual translate/scale properties so author transforms stay untouched.
-export function pressable(element, { grow = 4, follow = 6, spring = springs.snappy, disabled = () => false } = {}) {
-  let size = 0, width = 0, height = 0, originX = 0, originY = 0, pointer = null, lastMove = 0;
-  let px = 0, py = 0, vx = 0, vy = 0;
+export function pressable(element, { grow = 4, follow = 6, spring = springs.snappy, disabled = () => false, visual = element } = {}) {
+  let size = 0, originX = 0, originY = 0, pointer = null;
   const motion = animate({ press: 0, x: 0, y: 0 }, { spring, onFrame(values, velocity) {
     const base = 1 + values.press * grow * 2 / Math.max(28, size);
     const { sx, sy } = stretch(velocity.x * 6, velocity.y * 6, { max: 0.08 });
-    element.style.scale = (base * sx).toFixed(4) + ' ' + (base * sy).toFixed(4);
-    element.style.translate = values.x.toFixed(2) + 'px ' + values.y.toFixed(2) + 'px';
+    visual.style.scale = (base * sx).toFixed(4) + ' ' + (base * sy).toFixed(4);
+    visual.style.translate = values.x.toFixed(2) + 'px ' + values.y.toFixed(2) + 'px';
   }, onRest(values) {
-    if (!values.press && !values.x && !values.y) { element.style.removeProperty('scale'); element.style.removeProperty('translate'); }
+    if (!values.press && !values.x && !values.y) { visual.style.removeProperty('scale'); visual.style.removeProperty('translate'); }
   }});
-  const soft = (offset, limit) => limit * Math.tanh(offset / (limit * 4));
+  const soft = (offset, limit) => limit > 0 ? limit * Math.tanh(offset / (limit * 4)) : 0;
   const down = event => {
     if (disabled() || event.button > 0 || pointer !== null) return;
     const rect = element.getBoundingClientRect();
-    width = rect.width; height = rect.height; size = Math.min(width, height);
-    originX = rect.left + width / 2; originY = rect.top + height / 2;
-    pointer = event.pointerId; px = event.clientX; py = event.clientY; lastMove = event.timeStamp;
+    size = Math.min(rect.width, rect.height);
+    originX = rect.left + rect.width / 2; originY = rect.top + rect.height / 2;
+    pointer = event.pointerId;
     motion.to({ press: 1 });
   };
   const move = event => {
     if (event.pointerId !== pointer) return;
-    const dt = Math.max(8, event.timeStamp - lastMove) / 1000;
-    vx = (event.clientX - px) / dt; vy = (event.clientY - py) / dt;
-    px = event.clientX; py = event.clientY; lastMove = event.timeStamp;
     const limit = Math.min(follow, size * 0.14);
-    motion.to({ x: soft(px - originX, limit), y: soft(py - originY, limit) });
+    motion.to({ x: soft(event.clientX - originX, limit), y: soft(event.clientY - originY, limit) });
   };
-  const up = event => {
-    if (event.pointerId !== pointer) return;
-    pointer = null;
-    motion.to({ press: 0, x: 0, y: 0 });
-  };
+  const reset = () => { pointer = null; motion.to({ press: 0, x: 0, y: 0 }); };
+  const up = event => { if (event.pointerId === pointer) reset(); };
   const key = event => {
     if (disabled() || (event.key !== ' ' && event.key !== 'Enter') || event.repeat) return;
     size ||= Math.min(element.offsetWidth, element.offsetHeight);
@@ -167,6 +161,9 @@ export function pressable(element, { grow = 4, follow = 6, spring = springs.snap
   window.addEventListener('pointercancel', up);
   element.addEventListener('keydown', key);
   element.addEventListener('keyup', key);
+  element.addEventListener('lostpointercapture', up);
+  element.addEventListener('blur', reset);
+  window.addEventListener('blur', reset);
   return {
     motion,
     destroy() {
@@ -177,7 +174,10 @@ export function pressable(element, { grow = 4, follow = 6, spring = springs.snap
       window.removeEventListener('pointercancel', up);
       element.removeEventListener('keydown', key);
       element.removeEventListener('keyup', key);
-      element.style.removeProperty('scale'); element.style.removeProperty('translate');
+      element.removeEventListener('lostpointercapture', up);
+      element.removeEventListener('blur', reset);
+      window.removeEventListener('blur', reset);
+      visual.style.removeProperty('scale'); visual.style.removeProperty('translate');
     }
   };
 }

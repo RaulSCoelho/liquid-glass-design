@@ -1,0 +1,336 @@
+diff --git a/slider/control/SliderControl.js b/slider/control/SliderControl.js
+index 52c6f2e..34b22b8 100644
+--- a/slider/control/SliderControl.js
++++ b/slider/control/SliderControl.js
+@@ -45,9 +45,9 @@ function getControlOffset(styles, vertical) {
+     end: parseSize(styles[`border${end}Width`]) + parseSize(styles[`padding${end}`])
+   };
+ }
+-function getFingerCoords(event, touchIdRef) {
++function getFingerCoords(event, touchIdRef, pointerIdRef) {
+   // The event is TouchEvent
+-  if (touchIdRef.current != null && event.changedTouches) {
++  if (event.changedTouches) {
+     const touchEvent = event;
+     for (let i = 0; i < touchEvent.changedTouches.length; i += 1) {
+       const touch = touchEvent.changedTouches[i];
+@@ -61,7 +61,10 @@ function getFingerCoords(event, touchIdRef) {
+     return null;
+   }
+ 
+-  // The event is PointerEvent
++  // Ignore pointer events belonging to another contact, even outside this slider.
++  if (event.pointerId !== pointerIdRef.current) {
++    return null;
++  }
+   return {
+     x: event.clientX,
+     y: event.clientY
+@@ -92,6 +95,8 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     minStepsBetweenValues,
+     onValueCommitted,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     pressedValuesRef,
+@@ -117,8 +122,6 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     }
+   });
+ 
+-  // A number that uniquely identifies the current finger in the touch session.
+-  const touchIdRef = React.useRef(null);
+   // The number of touch/pointermove events that have fired.
+   const moveCountRef = React.useRef(0);
+   // The offset amount to each side of the control for inset sliders.
+@@ -263,7 +266,7 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     return applied;
+   }
+   const handleTouchMove = (0, _useStableCallback.useStableCallback)(nativeEvent => {
+-    const fingerCoords = getFingerCoords(nativeEvent, touchIdRef);
++    const fingerCoords = getFingerCoords(nativeEvent, touchIdRef, pointerIdRef);
+     if (fingerCoords == null) {
+       return;
+     }
+@@ -287,7 +290,7 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     }
+   });
+   const handleTouchEnd = (0, _useStableCallback.useStableCallback)(nativeEvent => {
+-    if (getFingerCoords(nativeEvent, touchIdRef) == null) {
++    if (getFingerCoords(nativeEvent, touchIdRef, pointerIdRef) == null) {
+       return;
+     }
+     setActive(-1);
+@@ -325,7 +328,7 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     // the flag here where it can't outlive a cancelled gesture.
+     const startedByPointer = pointerGestureRef.current;
+     pointerGestureRef.current = false;
+-    if (disabled) {
++    if (disabled || touchIdRef.current != null || (pointerIdRef.current != null && !startedByPointer)) {
+       return;
+     }
+     if (isTargetDisabledThumb((0, _utils.getTarget)(nativeEvent))) {
+@@ -370,10 +373,12 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     doc.removeEventListener('pointermove', handleTouchMove);
+     doc.removeEventListener('pointerup', handleTouchEnd);
+     doc.removeEventListener('pointercancel', handlePointerCancel);
++    doc.removeEventListener('lostpointercapture', handlePointerCancel);
+     doc.removeEventListener('touchmove', handleTouchMove);
+     doc.removeEventListener('touchend', handleTouchEnd);
+     doc.removeEventListener('touchcancel', handleTouchEnd);
+     touchIdRef.current = null;
++    pointerIdRef.current = null;
+     pressedValuesRef.current = null;
+     currentInteractionValueRef.current = null;
+     pointerGestureRef.current = false;
+@@ -404,6 +409,11 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+     props: [{
+       ['data-base-ui-slider-control']: renderBeforeHydration ? '' : undefined,
+       onPointerDown(event) {
++        if (pointerIdRef.current != null || touchIdRef.current != null) {
++          // A distinct pointer cannot claim the owner's compatibility touchstart.
++          if (event.pointerId !== pointerIdRef.current) pointerGestureRef.current = false;
++          return;
++        }
+         // Replace a flag left by a cancelled gesture that had no `touchstart` to consume it.
+         pointerGestureRef.current = false;
+         const control = controlRef.current;
+@@ -426,6 +436,7 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+         if (finger == null) {
+           return;
+         }
++        pointerIdRef.current = event.pointerId;
+         const pressedOnFocusedThumb = (0, _utils.contains)(thumbRefs.current[finger.thumbIndex], (0, _utils.activeElement)((0, _owner.ownerDocument)(control)));
+         if (pressedOnFocusedThumb) {
+           event.preventDefault();
+@@ -449,12 +460,9 @@ const SliderControl = exports.SliderControl = /*#__PURE__*/React.forwardRef(func
+         doc.addEventListener('pointermove', handleTouchMove, {
+           passive: true
+         });
+-        doc.addEventListener('pointerup', handleTouchEnd, {
+-          once: true
+-        });
+-        doc.addEventListener('pointercancel', handlePointerCancel, {
+-          once: true
+-        });
++        doc.addEventListener('pointerup', handleTouchEnd);
++        doc.addEventListener('pointercancel', handlePointerCancel);
++        doc.addEventListener('lostpointercapture', handlePointerCancel);
+       }
+     }, elementProps],
+     stateAttributesMapping: _stateAttributesMapping.sliderStateAttributesMapping
+diff --git a/slider/control/SliderControl.mjs b/slider/control/SliderControl.mjs
+index bb911c4..bf07337 100644
+--- a/slider/control/SliderControl.mjs
++++ b/slider/control/SliderControl.mjs
+@@ -39,9 +39,9 @@ function getControlOffset(styles, vertical) {
+     end: parseSize(styles[`border${end}Width`]) + parseSize(styles[`padding${end}`])
+   };
+ }
+-function getFingerCoords(event, touchIdRef) {
++function getFingerCoords(event, touchIdRef, pointerIdRef) {
+   // The event is TouchEvent
+-  if (touchIdRef.current != null && event.changedTouches) {
++  if (event.changedTouches) {
+     const touchEvent = event;
+     for (let i = 0; i < touchEvent.changedTouches.length; i += 1) {
+       const touch = touchEvent.changedTouches[i];
+@@ -55,7 +55,10 @@ function getFingerCoords(event, touchIdRef) {
+     return null;
+   }
+ 
+-  // The event is PointerEvent
++  // Ignore pointer events belonging to another contact, even outside this slider.
++  if (event.pointerId !== pointerIdRef.current) {
++    return null;
++  }
+   return {
+     x: event.clientX,
+     y: event.clientY
+@@ -86,6 +89,8 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     minStepsBetweenValues,
+     onValueCommitted,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     pressedValuesRef,
+@@ -111,8 +116,6 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     }
+   });
+ 
+-  // A number that uniquely identifies the current finger in the touch session.
+-  const touchIdRef = React.useRef(null);
+   // The number of touch/pointermove events that have fired.
+   const moveCountRef = React.useRef(0);
+   // The offset amount to each side of the control for inset sliders.
+@@ -257,7 +260,7 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     return applied;
+   }
+   const handleTouchMove = useStableCallback(nativeEvent => {
+-    const fingerCoords = getFingerCoords(nativeEvent, touchIdRef);
++    const fingerCoords = getFingerCoords(nativeEvent, touchIdRef, pointerIdRef);
+     if (fingerCoords == null) {
+       return;
+     }
+@@ -281,7 +284,7 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     }
+   });
+   const handleTouchEnd = useStableCallback(nativeEvent => {
+-    if (getFingerCoords(nativeEvent, touchIdRef) == null) {
++    if (getFingerCoords(nativeEvent, touchIdRef, pointerIdRef) == null) {
+       return;
+     }
+     setActive(-1);
+@@ -319,7 +322,7 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     // the flag here where it can't outlive a cancelled gesture.
+     const startedByPointer = pointerGestureRef.current;
+     pointerGestureRef.current = false;
+-    if (disabled) {
++    if (disabled || touchIdRef.current != null || (pointerIdRef.current != null && !startedByPointer)) {
+       return;
+     }
+     if (isTargetDisabledThumb(getTarget(nativeEvent))) {
+@@ -364,10 +367,12 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     doc.removeEventListener('pointermove', handleTouchMove);
+     doc.removeEventListener('pointerup', handleTouchEnd);
+     doc.removeEventListener('pointercancel', handlePointerCancel);
++    doc.removeEventListener('lostpointercapture', handlePointerCancel);
+     doc.removeEventListener('touchmove', handleTouchMove);
+     doc.removeEventListener('touchend', handleTouchEnd);
+     doc.removeEventListener('touchcancel', handleTouchEnd);
+     touchIdRef.current = null;
++    pointerIdRef.current = null;
+     pressedValuesRef.current = null;
+     currentInteractionValueRef.current = null;
+     pointerGestureRef.current = false;
+@@ -398,6 +403,11 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+     props: [{
+       ['data-base-ui-slider-control']: renderBeforeHydration ? '' : undefined,
+       onPointerDown(event) {
++        if (pointerIdRef.current != null || touchIdRef.current != null) {
++          // A distinct pointer cannot claim the owner's compatibility touchstart.
++          if (event.pointerId !== pointerIdRef.current) pointerGestureRef.current = false;
++          return;
++        }
+         // Replace a flag left by a cancelled gesture that had no `touchstart` to consume it.
+         pointerGestureRef.current = false;
+         const control = controlRef.current;
+@@ -420,6 +430,7 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+         if (finger == null) {
+           return;
+         }
++        pointerIdRef.current = event.pointerId;
+         const pressedOnFocusedThumb = contains(thumbRefs.current[finger.thumbIndex], activeElement(ownerDocument(control)));
+         if (pressedOnFocusedThumb) {
+           event.preventDefault();
+@@ -443,12 +454,9 @@ export const SliderControl = /*#__PURE__*/React.forwardRef(function SliderContro
+         doc.addEventListener('pointermove', handleTouchMove, {
+           passive: true
+         });
+-        doc.addEventListener('pointerup', handleTouchEnd, {
+-          once: true
+-        });
+-        doc.addEventListener('pointercancel', handlePointerCancel, {
+-          once: true
+-        });
++        doc.addEventListener('pointerup', handleTouchEnd);
++        doc.addEventListener('pointercancel', handlePointerCancel);
++        doc.addEventListener('lostpointercapture', handlePointerCancel);
+       }
+     }, elementProps],
+     stateAttributesMapping: sliderStateAttributesMapping
+diff --git a/slider/root/SliderRoot.js b/slider/root/SliderRoot.js
+index 2f7b7d4..56d81a7 100644
+--- a/slider/root/SliderRoot.js
++++ b/slider/root/SliderRoot.js
+@@ -101,6 +101,8 @@ const SliderRoot = exports.SliderRoot = /*#__PURE__*/React.forwardRef(function S
+   });
+   const sliderRef = React.useRef(null);
+   const controlRef = React.useRef(null);
++  const pointerIdRef = React.useRef(null);
++  const touchIdRef = React.useRef(null);
+   const thumbRefs = React.useRef([]);
+   // The px distance between the pointer and the center of a pressed thumb.
+   const pressedThumbCenterOffsetRef = React.useRef(null);
+@@ -251,6 +253,8 @@ const SliderRoot = exports.SliderRoot = /*#__PURE__*/React.forwardRef(function S
+     name,
+     onValueCommitted,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     pressedValuesRef,
+diff --git a/slider/root/SliderRoot.mjs b/slider/root/SliderRoot.mjs
+index 6d52899..1603abc 100644
+--- a/slider/root/SliderRoot.mjs
++++ b/slider/root/SliderRoot.mjs
+@@ -95,6 +95,8 @@ export const SliderRoot = /*#__PURE__*/React.forwardRef(function SliderRoot(comp
+   });
+   const sliderRef = React.useRef(null);
+   const controlRef = React.useRef(null);
++  const pointerIdRef = React.useRef(null);
++  const touchIdRef = React.useRef(null);
+   const thumbRefs = React.useRef([]);
+   // The px distance between the pointer and the center of a pressed thumb.
+   const pressedThumbCenterOffsetRef = React.useRef(null);
+@@ -245,6 +247,8 @@ export const SliderRoot = /*#__PURE__*/React.forwardRef(function SliderRoot(comp
+     name,
+     onValueCommitted,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     pressedValuesRef,
+diff --git a/slider/thumb/SliderThumb.js b/slider/thumb/SliderThumb.js
+index 8902f6e..0179739 100644
+--- a/slider/thumb/SliderThumb.js
++++ b/slider/thumb/SliderThumb.js
+@@ -101,6 +101,8 @@ const SliderThumb = exports.SliderThumb = /*#__PURE__*/React.forwardRef(function
+     form,
+     name,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     renderBeforeHydration,
+@@ -383,8 +385,8 @@ const SliderThumb = exports.SliderThumb = /*#__PURE__*/React.forwardRef(function
+       }),
+       id,
+       onPointerDown(event) {
+-        // Keep disabled thumbs from writing transient pointer state.
+-        if (disabled) {
++        // A second contact cannot change the active thumb or its grab offset.
++        if (disabled || pointerIdRef.current != null || touchIdRef.current != null || event.button !== 0) {
+           return;
+         }
+         pressedThumbIndexRef.current = index;
+diff --git a/slider/thumb/SliderThumb.mjs b/slider/thumb/SliderThumb.mjs
+index 5f0f23d..d61c0f1 100644
+--- a/slider/thumb/SliderThumb.mjs
++++ b/slider/thumb/SliderThumb.mjs
+@@ -95,6 +95,8 @@ export const SliderThumb = /*#__PURE__*/React.forwardRef(function SliderThumb(co
+     form,
+     name,
+     orientation,
++    pointerIdRef,
++    touchIdRef,
+     pressedThumbCenterOffsetRef,
+     pressedThumbIndexRef,
+     renderBeforeHydration,
+@@ -377,8 +379,8 @@ export const SliderThumb = /*#__PURE__*/React.forwardRef(function SliderThumb(co
+       }),
+       id,
+       onPointerDown(event) {
+-        // Keep disabled thumbs from writing transient pointer state.
+-        if (disabled) {
++        // A second contact cannot change the active thumb or its grab offset.
++        if (disabled || pointerIdRef.current != null || touchIdRef.current != null || event.button !== 0) {
+           return;
+         }
+         pressedThumbIndexRef.current = index;

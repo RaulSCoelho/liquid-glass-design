@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const logLevelSchema = z.enum(["trace", "debug", "info", "warn", "error", "fatal", "silent"]).default("info");
+export const skillPlaygroundUrlSchema = z.string().regex(/^\/(?:[\w-]+\/)*skill\/playground\/index\.html$/).optional();
 
 export function parseEnv<T>(key: string, value: unknown, schema: z.ZodType<T>): T {
   const result = schema.safeParse(value);

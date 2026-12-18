@@ -13,6 +13,7 @@ export type Recipe = {
   label: string[];
   /** The call the demo makes, minus the site's `scene` plate argument. */
   mount: string;
+  allowOvershoot?: boolean;
   Demo: React.ComponentType;
 };
 
@@ -26,7 +27,7 @@ export const families: Family[] = [
     name: "Actions",
     recipes: [
       { name: "Button", plate: "target", label: ["Button (ghost)", "pill · primary", "press · stretch"], mount: "glassButton(button, { color: 'primary', tint: 0.85, ink: 'theme' })", Demo: ButtonDemo },
-      { name: "Icon button", plate: "rays", label: ["Button size=icon + aria-label", "circle · frost", "press · stretch"], mount: "glassButton(button, { geometry: 'circle', material: 'frost' })", Demo: IconButtonDemo },
+      { name: "Icon button", plate: "target", label: ["Button size=icon + aria-label", "circle · frost", "press · stretch"], mount: "glassButton(button, { geometry: 'circle', material: 'frost' })", Demo: IconButtonDemo },
       { name: "Toolbar", plate: "target", label: ["ToggleGroup multiple > ToggleGroupItem", "pill · frost · elastic", "arrows · Home · End"], mount: "mountGlass(group, { geometry: 'pill', material: 'frost', elastic: true })", Demo: ToolbarDemo },
     ],
   },
@@ -58,7 +59,7 @@ export const families: Family[] = [
     recipes: [
       { name: "Card", plate: "target", label: ["Card > CardHeader + CardTitle", "rounded 19 · frost · elastic"], mount: "mountGlass(card, { geometry: { type: 'rounded', radius: 19 }, material: 'frost', elastic: true })", Demo: CardDemo },
       { name: "Panel", plate: "photo", label: ["Card[role=region] + aria-labelledby", "rounded 22 · frost · elastic"], mount: "mountGlass(panel, { geometry: { type: 'rounded', radius: 22 }, material: 'frost', elastic: true })", Demo: PanelDemo },
-      { name: "Badge", plate: "photo", label: ["Badge (shadcn)", "pill · semantic colour · tint 0.7"], mount: "mountGlass(badge, { geometry: 'pill', color: badge.dataset.color, tint: 0.7 })", Demo: BadgeDemo },
+      { name: "Badge", plate: "photo", label: ["Badge (shadcn)", "pill · semantic colour · tint 0.9"], mount: "mountGlass(badge, { geometry: 'pill', color: badge.dataset.color, tint: 0.9, ink: 'theme' })", Demo: BadgeDemo },
     ],
   },
   {
@@ -76,10 +77,10 @@ export const families: Family[] = [
     id: "motion-and-shape",
     name: "Motion and shape",
     recipes: [
-      { name: "Lens", plate: "target", label: ["focusable div", "circle · lens", "drag · arrows"], mount: "glassDraggable(lens, { geometry: 'circle', material: 'lens', bounds: lens.parentElement })", Demo: LensDemo },
-      { name: "Draggable", plate: "rays", label: ["div[role=button][tabindex=0]", "pill · frost · inertia", "drag · arrows"], mount: "glassDraggable(handle, { material: 'frost', bounds: handle.parentElement })", Demo: DraggableDemo },
-      { name: "Morphing", plate: "target", label: ["button[aria-expanded]", "rounded · primary · spring"], mount: "const morph = glassMorph(button, { color: 'primary', tint: 0.85, ink: 'theme' }); morph.to({ width: 240, height: 130, radius: 20 })", Demo: MorphDemo },
-      { name: "Fusion", plate: "rays", label: ["buttons in a group", "smooth union · draggable members"], mount: "const group = glassGroup(row, { members: ':scope > button', smoothness: 22, color: 'primary', tint: 0.6, ink: 'theme' }); for (const b of buttons) glassDraggable(b, { glass: false, bounds: row, onMove: group.refresh })", Demo: FusionDemo },
+      { name: "Lens", plate: "target", allowOvershoot: true, label: ["focusable div", "circle · lens", "drag · arrows"], mount: "glassDraggable(lens, { geometry: 'circle', material: 'lens', bounds: lens.parentElement })", Demo: LensDemo },
+      { name: "Draggable", plate: "rays", allowOvershoot: true, label: ["div[role=button][tabindex=0]", "pill · frost · inertia", "drag · arrows"], mount: "glassDraggable(handle, { material: 'frost', bounds: handle.parentElement })", Demo: DraggableDemo },
+      { name: "Morphing", plate: "target", label: ["details + summary", "rounded · primary · spring"], mount: "const morph = glassMorph(summary, { color: 'primary', tint: 0.85, ink: 'theme' }); morph.to({ width: 240, height: 130, radius: 20 })", Demo: MorphDemo },
+      { name: "Fusion", plate: "rays", allowOvershoot: true, label: ["buttons in a group", "smooth union · draggable members"], mount: "const group = glassGroup(row, { members: ':scope > button', smoothness: 22, color: 'primary', tint: 0.6, ink: 'theme' }); for (const b of buttons) glassDraggable(b, { glass: false, bounds: row, onMove: group.refreshNow })", Demo: FusionDemo },
       { name: "Dock", plate: "rays", label: ["nav > button", "smooth union"], mount: "glassGroup(dock, { members: ':scope > button', smoothness: 14 })", Demo: DockDemo },
       { name: "Custom shape", plate: "photo", label: ["decorative div[role=img]", "path · evenodd"], mount: "mountGlass(el, { geometry: { type: 'path', fillRule: 'evenodd', d } })", Demo: CustomShapeDemo },
     ],

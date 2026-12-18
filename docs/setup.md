@@ -1,5 +1,9 @@
 # Setup and evidence
 
+## Base UI slider patch
+
+pnpm applies a version-specific patch to Base UI 1.9.0. The slider tracks the pointer and touch that started each drag, so a second contact cannot move or finish it. Recheck the patch on Base UI upgrades and remove it when the upstream implementation passes the multi-touch regression in `scripts/website-check.mjs`. See the [P6 evidence](tasks/liquid-glass-hardening/result.md#retomada-p6--inputs-surfaces-e-overlays) and the [pnpm patch documentation](https://pnpm.io/cli/patch).
+
 ## Bootstrap evidence (2026-12-09)
 
 ### Source and context
@@ -91,11 +95,11 @@ Temporary resources: toolkit checkout and scaffold directories in the session sc
 ## Website baseline and next delivery
 
 - The initial site (2026-12-09) included Home, Components, Playground, Docs and Performance. It used an in-place import of the skill’s engine. Website checks and a headless Chromium preview under the Pages base path were reported for that revision.
-- By `d1653b6592244256ab63b6e99e50b5d6ae3d0663` (verified locally 2026-12-10), the website owned its TypeScript port and used the shadcn rebuild and docs navigation. The baseline website build still copies part of the Vanilla directory tree to `out/skill/`. See [architecture](architecture.md#boundaries-and-flow) for the baseline and [findings](tasks/liquid-glass-hardening/findings.md) for coverage and packaging gaps.
+- By `d1653b6592244256ab63b6e99e50b5d6ae3d0663` (verified locally 2026-12-10), the website owned its TypeScript port and used the shadcn rebuild and docs navigation. That baseline website build copied part of the Vanilla directory tree to `out/skill/`. See [findings](tasks/liquid-glass-hardening/findings.md) for the baseline gaps and [architecture](architecture.md#boundaries-and-flow) for the current Pages assembly.
 - The [Pages workflow](../.github/workflows/deploy-website.yml) shares `PAGES_BASE_PATH` across build and verification using the output of `configure-pages`. It is configured for pushes to `main` and manual runs. The [skill workflow](../.github/workflows/publish-skill.yml) records remote discovery/install. Their definitions establish the configured behavior. Current run results require execution evidence.
 - Clean-context documentation smoke (2026-12-10): a fresh read-only reviewer recovered the checks, component organization, project boundary, review tools, data policy, authorization, execution order and acceptance gates from the repository. The review prompted clarifications about browser-local preferences, one optical engine per project and the B2-to-B5 dependency for packaging. This was a retrieval check for the plan, separate from implementation acceptance and runtime validation.
-- Before introducing Motion or evaluating a dnd-kit candidate, check the current references and available features in [architecture](architecture.md#required-target-architecture-pending-implementation). Record selected versions, official sources, access date, reasons, measurements and outcomes here when implemented.
-- Next delivery is the reviewed [LGD-HARDENING-01 plan](tasks/liquid-glass-hardening/README.md). Its [validation matrix](tasks/liquid-glass-hardening/validation.md) is the source for browser input, mobile, accessibility, isolation, performance and integrated gates. Implementation awaits explicit authorization. Keep the historical checks above attached to their original revision and environment.
+- Before introducing Motion or evaluating a dnd-kit candidate, check the current references and available features in [architecture](architecture.md#required-target-architecture). Record selected versions, official sources, access date, reasons, measurements and outcomes here when implemented.
+- Next delivery is the reviewed [LGD-HARDENING-01 plan](tasks/liquid-glass-hardening/README.md). Its [validation matrix](tasks/liquid-glass-hardening/validation.md) is the source for browser input, mobile, accessibility, isolation, performance and integrated gates. The [execution record](tasks/liquid-glass-hardening/result.md) tracks the current candidate. The historical checks above describe the revisions and environments that produced them.
 
 ## Local browser preflight (2026-12-11)
 
@@ -106,4 +110,4 @@ Verified at `c0dfab85f36fc89d87066ffbb341b6d69a4f3073` on Ubuntu 24.04.5 LTS. Th
 - `agent-browser` 0.41.2 opened the home page with React DevTools enabled, using the installed Chromium. The local `/_next/mcp` endpoint listed its tools, `get_compilation_issues` returned an empty list and `get_routes` returned the route map.
 - Next.js emitted an aspect-ratio warning for the dark-theme logo (`horizontal-color-reversed.svg`). The temporary server was shut down after the smoke.
 
-This preflight verifies the tools on this machine. Recheck it when the runtime, packages or browsers change. LGD-HARDENING-01 and its project test suites remain pending.
+This preflight verifies the tools on this machine. Recheck it when the runtime, packages or browsers change. This preflight preceded the execution of LGD-HARDENING-01. See the [execution record](tasks/liquid-glass-hardening/result.md) for later suites.

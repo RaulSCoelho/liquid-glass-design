@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { GlassTabsList, GlassTabsTrigger, GlassToggleGroup, GlassToggleGroupItem } from "@/components/composites/glass";
+import { useState } from "react";
+import { glassPopup, useFrostPopup, useGlassNavigation, GlassTabsList, GlassTabsTrigger, GlassToggleGroup, GlassToggleGroupItem } from "@/components/composites/glass";
+import { FrostTrack } from "@/components/composites/glass-surfaces";
 import { buttonVariants } from "@/components/primitives/button";
 import { Menubar, MenubarContent, MenubarGroup, MenubarItem, MenubarMenu, MenubarTrigger } from "@/components/primitives/menubar";
 import { Tabs, TabsContent } from "@/components/primitives/tabs";
@@ -9,27 +10,21 @@ import { useGlass } from "@/hooks/use-glass";
 import { plateOf } from "@/lib/glass";
 import { cn } from "@/lib/utils";
 
-/** Tabs over a busy plate get a frosted track on a wrapper: mounting it on the list itself breaks the indicator. */
-function FrostTrack({ children }: { children: ReactNode }) {
-  const ref = useGlass<HTMLDivElement>((track, glass) =>
-    glass.mountGlass(track, { geometry: "pill", material: "frost", scene: plateOf(track) }),
-  );
-  return <div ref={ref} className="w-fit rounded-full">{children}</div>;
-}
-
 const link = "cursor-pointer rounded-full px-4 py-2 text-sm font-medium text-foreground no-underline";
 
 export function NavbarDemo() {
-  const ref = useGlass<HTMLElement>((nav, glass) =>
-    glass.glassTabs(nav, { items: ":scope > a", color: "primary", scene: plateOf(nav) }),
-  );
+  const ref = useGlassNavigation(true);
+  const [current, setCurrent] = useState("Library");
   return (
     <FrostTrack>
       {/* Demo links stay on this page. */}
-      <nav ref={ref} aria-label="Demo navbar" className="flex p-1.5" onClick={(event) => event.preventDefault()}>
-        <a href="#library" aria-current="page" className={link}>Library</a>
-        <a href="#radio" className={link}>Radio</a>
-        <a href="#search" className={link}>Search</a>
+      <nav ref={ref} aria-label="Demo navbar" className="flex p-1.5">
+        {["Library", "Radio", "Search"].map((name) => (
+          <a key={name} href={`#${name.toLowerCase()}`} aria-current={current === name ? "page" : undefined}
+            className={link} onClick={(event) => { event.preventDefault(); setCurrent(name); }}>
+            {name}
+          </a>
+        ))}
       </nav>
     </FrostTrack>
   );
@@ -109,15 +104,13 @@ export function MenubarDemo() {
     glass.mountGlass(menubar, { geometry: "pill", material: "frost", elastic: true, scene: plateOf(menubar) }),
   );
   // One callback ref serves every menu: only the open popup is mounted, in a portal without a plate.
-  const popup = useGlass<HTMLDivElement>((menu, glass) =>
-    glass.mountGlass(menu, { geometry: { type: "rounded", radius: 16 }, material: "frost" }),
-  );
+  const popup = useFrostPopup<HTMLDivElement>(16);
   return (
     <Menubar ref={bar} aria-label="Application" className="h-auto rounded-full border-0 p-1.5">
       {Object.entries(menus).map(([name, items]) => (
         <MenubarMenu key={name}>
           <MenubarTrigger className="rounded-full px-4 py-2">{name}</MenubarTrigger>
-          <MenubarContent ref={popup} className="overflow-visible rounded-2xl bg-transparent p-1.5 text-foreground shadow-none ring-0">
+          <MenubarContent ref={popup} className={cn(glassPopup, "rounded-2xl p-1.5")}>
             <MenubarGroup>
               {items.map((item) => (
                 <MenubarItem key={item} className="rounded-[10px] px-3 py-2">{item}</MenubarItem>

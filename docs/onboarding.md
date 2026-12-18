@@ -52,9 +52,24 @@ The site is a static export with no database or server-side persistence. See [br
 pnpm check
 ```
 
-Runs lint, typecheck, typed async lint, the rule self-check, unit tests and the static build. Every step works offline from credentials; `next build` downloads Geist through `next/font/google`, so the build needs network access to Google Fonts.
+Checks that the website can build independently of the skill. It then runs lint, typecheck, typed async lint, the rule self-check, unit tests and the static build. The build fetches Geist through `next/font/google` and requires network access to Google Fonts.
 
 The skill has separate runners in `skills/liquid-glass-design/scripts/` (see its `references/validacao.md`); they are not part of `pnpm check`.
+
+## Assemble the Pages playground locally
+
+Build the standalone export with `pnpm build`. In dev and this export, the Playground links to the skill’s run instructions.
+
+For the Pages variant, install and test the skill separately. Verify the archive digest and extract the tested artifact into a temporary directory. Use that directory as the assembly input.
+
+```sh
+export PAGES_BASE_PATH=/liquid-glass-design
+SKILL_PLAYGROUND_URL="$PAGES_BASE_PATH/skill/playground/index.html" pnpm build
+node scripts/assemble-skill-playground.mjs /path/to/validated/liquid-glass-design out
+node scripts/verify-export.mjs out
+```
+
+Serve the export at `$PAGES_BASE_PATH`. Follow the Playground link and select Photo to verify the asset loads. The static browser check accepts the same URL and the variant name `assembled`.
 
 ## Optional browser tools
 

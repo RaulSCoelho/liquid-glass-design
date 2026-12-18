@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeOffset, resolveMaterial, slope, trace, sampleTable, interpolate } from '../assets/vanilla/optics.mjs';
 import { analyticField, distanceTransform, resolveGeometry } from '../assets/vanilla/geometry.mjs';
-import { mapResolution } from '../assets/vanilla/maps.mjs';
+import { createMaps, mapResolution } from '../assets/vanilla/maps.mjs';
+import { retainMaps, resourceStats } from '../assets/vanilla/resources.mjs';
 
 test('Snell produces signed, finite offsets and neutral transmission', () => {
   assert.equal(trace(0.8, 1, 10), 0);
@@ -103,3 +104,48 @@ test('small surfaces supersample by default, react to DPR and fit central budget
   assert.equal(mapResolution(64,64,'standard',1,{radii:[1,0,20,18]}).cols,192);
 });
 
+
+test('distance transform has no finite distance when the mask has no matching seed', () => {
+  assert.deepEqual([...distanceTransform(new Uint8Array(6), 3, 2, 1, 2, 1)], Array(6).fill(Infinity));
+});
+
+test('map leases deduplicate the same key and discard unused jobs independently', async () => {
+  const before = resourceStats();
+  const first = retainMaps({ displacement: 'test-displacement-a' }, {}, 0);
+  const shared = retainMaps({ displacement: 'test-displacement-a' }, {}, 0);
+  const distinct = retainMaps({ displacement: 'test-displacement-b' }, {}, 0);
+  const queued = resourceStats();
+  assert.equal(queued.misses - before.misses, 2);
+  assert.equal(queued.deduplicated - before.deduplicated, 1);
+  assert.equal(queued.queued - before.queued, 2);
+  for (const lease of [first, shared, distinct]) lease.release();
+  const results = await Promise.allSettled([first.ready, shared.ready, distinct.ready]);
+  for (const result of results) {
+    assert.equal(result.status, 'rejected');
+    assert.equal(result.reason.name, 'AbortError');
+  }
+  assert.equal(results[0].reason, results[1].reason);
+  assert.notEqual(results[0].reason, results[2].reason);
+  assert.equal(resourceStats().queued, before.queued);
+});
+
+test('analytic circle mask keeps a transparent exterior and partial edge coverage', async () => {
+  let pixels;
+  const canvas = {
+    getContext: () => ({
+      createImageData: (width, height) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+      putImageData: image => { pixels = image.data; }
+    }),
+    convertToBlob: () => new Blob([pixels])
+  };
+  const args = { width: 9, height: 9, cols: 9, rows: 9, shape: resolveGeometry('circle', 9, 9),
+    material: resolveMaterial(), mask: true };
+  const { maskBlob } = await createMaps(args, canvas);
+  const rgba = new Uint8Array(await maskBlob.arrayBuffer());
+  const alpha = (x, y) => rgba[(y * args.cols + x) * 4 + 3];
+  assert.equal(alpha(0, 0), 0);
+  assert.equal(alpha(4, 4), 255);
+  assert.ok(alpha(1, 1) > 0 && alpha(1, 1) < 255);
+  assert.equal(alpha(1, 1), alpha(7, 7));
+  await assert.rejects(createMaps(args, { getContext: () => null }), /Canvas 2D unavailable/);
+});

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { GlassMotion } from "@/components/composites/glass-motion";
 import { InstallCommand } from "@/components/composites/install-command";
 import { PageHead } from "@/components/composites/layout-blocks";
 import { families } from "@/components/composites/recipes/data";
@@ -25,16 +26,18 @@ export default function ComponentsPage() {
       <div className="grid grid-cols-[200px_minmax(0,1fr)] gap-12 pb-8 max-nav:grid-cols-1 max-nav:gap-6">
         <FamilyIndex families={families.map(({ id, name }) => ({ id, name }))} />
         <div>
-          {families.map(({ id, name, recipes }) => (
-            <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 pb-14">
-              <h2 id={`${id}-title`} className="mb-5 text-2xl font-semibold tracking-[-0.02em]">
-                {name}
-              </h2>
-              <div className="grid grid-cols-2 gap-x-6 gap-y-7 max-nav:grid-cols-1">
-                {recipes.map((recipe) => <RecipeCase key={recipe.name} recipe={recipe} />)}
-              </div>
-            </section>
-          ))}
+          <GlassMotion>
+            {families.map(({ id, name, recipes }) => (
+              <section key={id} id={id} aria-labelledby={`${id}-title`} className="scroll-mt-24 pb-14">
+                <h2 id={`${id}-title`} className="mb-5 text-2xl font-semibold tracking-[-0.02em]">
+                  {name}
+                </h2>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-7 max-nav:grid-cols-1">
+                  {recipes.map((recipe) => <RecipeCase key={recipe.name} recipe={recipe} />)}
+                </div>
+              </section>
+            ))}
+          </GlassMotion>
         </div>
       </div>
     </Wrap>

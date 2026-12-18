@@ -1,9 +1,11 @@
 "use client";
 
-import { Button } from "@/components/primitives/button";
+import { GlassButton } from "@/components/composites/glass-button";
+
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/primitives/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "@/components/primitives/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/primitives/popover";
+import { useState, type ComponentProps } from "react";
 import {
   createToastManager,
   Toast,
@@ -16,9 +18,7 @@ import {
   useToastManager,
 } from "@/components/primitives/toast";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/primitives/tooltip";
-import { GlassButton, glassPopup, useFrostPopup } from "@/components/composites/glass";
-import { useGlass } from "@/hooks/use-glass";
-import { plateOf } from "@/lib/glass";
+import { glassPopup, useFrostPopup } from "@/components/composites/glass";
 
 // Base UI keeps state, ARIA, keyboard and focus; glass mounts on the popup while it is open.
 // Popups render in a portal, away from the plate, so they mount without a scene.
@@ -26,18 +26,13 @@ import { plateOf } from "@/lib/glass";
 const clear = glassPopup;
 const useFrost = useFrostPopup;
 
-/** A glass trigger: Base UI renders the shadcn Button and merges this ref with its own anchor ref. */
-function useTrigger() {
-  return useGlass<HTMLButtonElement>((button, glass) => glass.glassButton(button, { material: "frost", scene: plateOf(button) }));
-}
-const trigger = <Button variant="ghost" size="lg" className="rounded-full px-4 hover:bg-transparent aria-expanded:bg-transparent" />;
+const trigger = <GlassButton size="lg" className="px-4" glass={{ material: "frost" }} />;
 
 export function DropdownDemo() {
-  const button = useTrigger();
   const menu = useFrost<HTMLDivElement>(16);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger ref={button} render={trigger}>Sort by</DropdownMenuTrigger>
+      <DropdownMenuTrigger render={trigger}>Sort by</DropdownMenuTrigger>
       <DropdownMenuContent ref={menu} className={`${clear} w-auto min-w-44 rounded-2xl p-1.5`}>
         <DropdownMenuGroup>
           {["Newest", "Oldest", "Name"].map((name) => (
@@ -50,11 +45,10 @@ export function DropdownDemo() {
 }
 
 export function PopoverDemo() {
-  const button = useTrigger();
   const popover = useFrost<HTMLDivElement>(16);
   return (
     <Popover>
-      <PopoverTrigger ref={button} render={trigger}>Details</PopoverTrigger>
+      <PopoverTrigger render={trigger}>Details</PopoverTrigger>
       <PopoverContent ref={popover} className={`${clear} w-64 rounded-2xl px-4 py-3`}>
         Light dismiss, Escape and focus return come from Base UI.
       </PopoverContent>
@@ -63,11 +57,10 @@ export function PopoverDemo() {
 }
 
 export function TooltipDemo() {
-  const button = useTrigger();
   const tooltip = useFrost<HTMLDivElement>(10);
   return (
     <Tooltip>
-      <TooltipTrigger ref={button} render={trigger}>Help</TooltipTrigger>
+      <TooltipTrigger render={trigger}>Help</TooltipTrigger>
       {/* The arrow is shadcn's solid fill: hidden, the glass carries the shape. */}
       <TooltipContent ref={tooltip} sideOffset={8} className={`${clear} rounded-[10px] px-2.5 py-1 text-sm [&>div]:hidden`}>
         Shortcut: Ctrl+H
@@ -77,11 +70,10 @@ export function TooltipDemo() {
 }
 
 export function ModalDemo() {
-  const button = useTrigger();
   const dialog = useFrost<HTMLDivElement>(22, true);
   return (
     <Dialog>
-      <DialogTrigger ref={button} render={trigger}>Open modal</DialogTrigger>
+      <DialogTrigger render={trigger}>Open modal</DialogTrigger>
       <DialogContent ref={dialog} className={`${clear} max-w-sm rounded-[22px] p-5`}>
         <DialogTitle className="text-lg font-semibold">Confirm</DialogTitle>
         <DialogDescription className="text-foreground">
@@ -92,23 +84,27 @@ export function ModalDemo() {
   );
 }
 
-// A manager of its own keeps the demo's toasts out of any app-wide Toaster.
-const toasts = createToastManager();
 
-function GlassToasts() {
-  const { toasts: list } = useToastManager();
-  const toast = useFrost<HTMLDivElement>(16);
-  return list.map((item) => (
-    <Toast key={item.id} toast={item} ref={toast} className={`${clear} border-0`}>
+
+function GlassToast({ toast }: Pick<ComponentProps<typeof Toast>, "toast">) {
+  const ref = useFrost<HTMLDivElement>(16);
+  return (
+    <Toast toast={toast} ref={ref} className={`${clear} border-0`}>
       <ToastContent className="overflow-visible px-4 py-3">
         <ToastTitle className="flex-1" />
         <ToastClose />
       </ToastContent>
     </Toast>
-  ));
+  );
+}
+
+function GlassToasts() {
+  const { toasts } = useToastManager();
+  return toasts.map((item) => <GlassToast key={item.id} toast={item} />);
 }
 
 export function ToastDemo() {
+  const [toasts] = useState(() => createToastManager());
   return (
     <ToastProvider toastManager={toasts}>
       <GlassButton glass={{ material: "frost" }} size="lg" className="px-4" onClick={() => toasts.add({ title: "Changes saved." })}>

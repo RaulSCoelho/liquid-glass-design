@@ -187,38 +187,58 @@ async function sceneRefraction(page) {
   return { changed: result.changed, mode: await page.evaluate(() => fx.surfaces.scene.inspect().mode), scrollDrift: drift };
 }
 
-async function webkitScene(browser) {
+async function sceneAndFallback(browser, label) {
   const page = await browser.newPage({ viewport: { width: 900, height: 820 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', error => errors.push(String(error)));
-  // No verified backdrop in WebKit: the scene backend is the refractive path.
+  // Test whether an opt-in paints displaced pixels before exercising the unverified fallback.
+  await page.goto(origin + '/scripts/fixture.html');
+  await until(page, 'window.fixture && fixture.buttonGlass.inspect().maps?.displacement');
+  const clip = { x: 24, y: 24, width: 240, height: 100 };
+  await frames(page);
+  const flat = await region(page, clip);
+  await page.evaluate(() => fixture.gain(1));
+  await until(page, 'fixture.buttonGlass.inspect().material.refraction === 1');
+  await frames(page);
+  const backdropPixels = compare(flat, await region(page, clip), 24).changed;
+  assert.ok(backdropPixels === 0 || backdropPixels > 120, label + ' ambiguous backdrop probe: ' + backdropPixels);
+  await page.evaluate(() => fixture.buttonGlass.update({ backdropVerified: false }));
+  await until(page, "fixture.buttonGlass.inspect().mode === 'blur'");
+  await page.keyboard.press('Tab');
+  assert.equal(await page.locator('#target:focus-visible').count(), 1);
+  const fallback = await page.evaluate(() => fixture.buttonGlass.inspect().mode);
+
   await page.goto(origin + '/scripts/features.html?optical=0');
   await until(page, "fx.surfaces.scene.inspect().mode === 'scene'");
   const r = await sceneRefraction(page);
+  r.backdropPixels = backdropPixels;
+  r.fallback = fallback;
   r.colored = await page.evaluate(() => fx.surfaces.colored.inspect().mode);
+  assert.equal(r.colored, 'blur', label + ' DOM fallback with a parallel SVG scene');
+  assert.ok(r.changed > 300, label + ' scene refraction: ' + JSON.stringify(r));
+  assert.ok(r.scrollDrift < 40, label + ' scene stays aligned on scroll');
+  assert.deepEqual(errors, []);
   r.errors = errors;
-  if (outDir) await writeFile(join(outDir, 'webkit-features.png'), await page.screenshot());
+  if (outDir) await writeFile(join(outDir, label + '-features.png'), await page.screenshot());
   await page.close();
   return r;
 }
 
 try {
-  const chrome = await playwright.chromium.launch(chromePath ? { executablePath: chromePath } : {});
-  report.chromium = chrome.version();
-  report.results.chromium = await chromium(chrome);
-  if (outDir) { const p = await chrome.newPage({ viewport: { width: 900, height: 820 } }); await p.goto(origin + '/scripts/features.html');
-    await until(p, 'window.fx?.ready()'); await p.waitForTimeout(500); await writeFile(join(outDir, 'chromium-features.png'), await p.screenshot()); await p.close(); }
-  await chrome.close();
-  try {
-    const webkit = await playwright.webkit.launch();
-    report.webkit = webkit.version();
-    report.results.webkit = await webkitScene(webkit);
-    assert.ok(report.results.webkit.changed > 300, 'scene refraction in WebKit: ' + JSON.stringify(report.results.webkit));
-    assert.ok(report.results.webkit.scrollDrift < 40, 'scene stays aligned on scroll in WebKit');
-    await webkit.close();
-  } catch (error) {
-    if (error.code === 'ERR_ASSERTION') throw error;
-    report.webkit = 'unavailable: ' + String(error.message).split('\n')[0];
+  for (const label of ['chromium', 'firefox', 'webkit']) {
+    const options = label === 'chromium' && chromePath ? { executablePath: chromePath } : {};
+    const browser = await playwright[label].launch(options);
+    try {
+      report[label] = browser.version();
+      report.results[label] = label === 'chromium' ? await chromium(browser) : await sceneAndFallback(browser, label);
+      if (outDir && label === 'chromium') {
+        const page = await browser.newPage({ viewport: { width: 900, height: 820 } });
+        await page.goto(origin + '/scripts/features.html');
+        await until(page, 'window.fx?.ready()');
+        await writeFile(join(outDir, 'chromium-features.png'), await page.screenshot());
+      }
+      console.error(label + ' ' + report[label] + ': passed');
+    } finally { await browser.close(); }
   }
   console.log(JSON.stringify(report, null, 1));
 } finally {

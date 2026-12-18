@@ -2,7 +2,7 @@
 
 ## HTML mínimo
 
-Só para HTML sem infraestrutura (sem bundler, linguagem tipada ou sistema de estilos); nos demais casos, siga [Adaptar ao projeto](#adaptar-ao-projeto). Copie liquid-glass.css, liquid-glass.mjs, optics.mjs, geometry.mjs, maps.mjs, resources.mjs **e webgl.mjs** do diretório assets/vanilla (webgl.mjs só é baixado por import() quando uma superfície usa a GPU, mas precisa existir ao lado). Opcionais: motion.mjs para movimento e components.mjs + components.css para os comportamentos de referência. Sirva por HTTP (por exemplo, node scripts/serve.mjs). Preserve maps.mjs como ponto de entrada de Worker no bundler. O modo blur fica disponível sem confirmar capacidade óptica. Para o modo completo passe a capacidade verificada em um ponto central depois de validar pixels no alvo.
+Só para HTML sem infraestrutura (sem bundler, linguagem tipada ou sistema de estilos); nos demais casos, siga [Adaptar ao projeto](#adaptar-ao-projeto). Copie liquid-glass.css, liquid-glass.mjs, optics.mjs, geometry.mjs, maps.mjs, resources.mjs, source-position.mjs **e webgl.mjs** do diretório assets/vanilla (webgl.mjs só é baixado por import() quando uma superfície usa a GPU, mas precisa existir ao lado). Opcionais: motion.mjs para movimento e components.mjs + components.css para os comportamentos de referência. Sirva por HTTP (por exemplo, node scripts/serve.mjs). Preserve maps.mjs como ponto de entrada de Worker no bundler. O modo blur fica disponível sem confirmar capacidade óptica. Para o modo completo passe a capacidade verificada em um ponto central depois de validar pixels no alvo.
 
 ~~~html
 <link rel="stylesheet" href="./glass/liquid-glass.css">

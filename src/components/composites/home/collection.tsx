@@ -1,5 +1,7 @@
 "use client";
 
+import { GlassButton } from "@/components/composites/glass-button";
+
 import Link from "next/link";
 import { useState } from "react";
 import { ShareIcon } from "lucide-react";
@@ -8,7 +10,9 @@ import { Tabs, TabsContent } from "@/components/primitives/tabs";
 import { useGlass } from "@/hooks/use-glass";
 import { plateOf } from "@/lib/glass";
 import { Case, Stage } from "../case";
-import { GlassButton, GlassSwitch, GlassTabsList, GlassTabsTrigger } from "../glass";
+import { GlassMotion } from "../glass-motion";
+import { FrostTrack } from "../glass-surfaces";
+import { useGlassNavigation, GlassSwitch, GlassTabsList, GlassTabsTrigger } from "../glass";
 
 // The brand pane (symbol body), normalised to the unit square for geometry type 'path'.
 const pane = "M.21 0H.79C.94 0 1 .06 1 .3V.7C1 .94 .94 1 .79 1H.21C.06 1 0 .94 0 .7V.3C0 .06 .06 0 .21 0Z";
@@ -22,33 +26,31 @@ const drawers = [
 
 function Actions() {
   return (
-    <div className="flex items-center gap-3.5">
-      <GlassButton glass={{ color: "primary", tint: 0.85, ink: "theme" }} className="h-12 px-6 text-[15px] font-semibold">Continue</GlassButton>
-      <GlassButton glass={{ geometry: "circle", material: "frost" }} aria-label="Share" className="size-13 [&_svg:not([class*='size-'])]:size-5.5">
-        <ShareIcon strokeWidth={1.8} />
-      </GlassButton>
-    </div>
+    <GlassMotion>
+      <div className="flex items-center gap-3.5">
+        <GlassButton glass={{ color: "primary", tint: 0.85, ink: "theme" }} className="h-12 px-6 text-[15px] font-semibold">Continue</GlassButton>
+        <GlassButton glass={{ geometry: "circle", material: "frost" }} aria-label="Share" className="size-13 [&_svg:not([class*='size-'])]:size-5.5">
+          <ShareIcon strokeWidth={1.8} />
+        </GlassButton>
+      </div>
+    </GlassMotion>
   );
 }
 
 function Navigation() {
   const [current, setCurrent] = useState(0);
-  // A frosted track on a wrapper keeps unselected labels legible; the tabs keep their own host.
-  const track = useGlass<HTMLDivElement>((host, g) => g.mountGlass(host, { geometry: "pill", material: "frost", scene: plateOf(host) }));
-  const tabs = useGlass<HTMLElement>((host, g) =>
-    g.glassTabs(host, { items: ":scope > a", color: "primary", scene: plateOf(host), onChange: setCurrent }),
-  );
+  const tabs = useGlassNavigation(true);
   return (
-    <div ref={track} className="rounded-full">
+    <FrostTrack>
       <nav ref={tabs} aria-label="Demo navigation" className="flex p-1.25 [&>a]:rounded-full [&>a]:px-4.5 [&>a]:py-2.5 [&>a]:text-[15px] [&>a]:font-medium [&>a]:text-ink [&>a]:no-underline">
         {["Library", "Radio", "Search"].map((label, i) => (
           // Demo links: the selection is the demonstration, so they do not navigate.
-          <a key={label} href={`#${label.toLowerCase()}`} aria-current={i === current ? "page" : undefined} onClick={(e) => e.preventDefault()}>
+          <a key={label} href={`#${label.toLowerCase()}`} aria-current={i === current ? "page" : undefined} onClick={(e) => { e.preventDefault(); setCurrent(i); }}>
             {label}
           </a>
         ))}
       </nav>
-    </div>
+    </FrostTrack>
   );
 }
 

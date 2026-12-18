@@ -93,7 +93,7 @@ Run it with Node.js 24 and pnpm:
 ```bash
 pnpm install
 pnpm dev     # local development
-pnpm check   # lint, types, rules, tests and static build
+pnpm check   # site boundary, lint, types, rules, tests and static build
 ```
 
 Website documentation:
@@ -106,7 +106,7 @@ Website documentation:
 - [Agent instructions](AGENTS.md)
 - [Setup and evidence](docs/setup.md)
 
-Next delivery: [LGD-HARDENING-01](docs/tasks/liquid-glass-hardening/README.md), the reviewed plan for hardening the skill and its independent demonstration website. Implementation awaits explicit authorization.
+Next delivery: [LGD-HARDENING-01](docs/tasks/liquid-glass-hardening/README.md), the reviewed plan for hardening the skill and its independent demonstration website. Follow the [execution record](docs/tasks/liquid-glass-hardening/result.md) for evidence and open gates.
 
 ## License
 

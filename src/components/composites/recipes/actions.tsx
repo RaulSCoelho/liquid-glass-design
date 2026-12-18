@@ -1,7 +1,7 @@
 "use client";
 
 import { Share2Icon } from "lucide-react";
-import { GlassButton } from "@/components/composites/glass";
+import { GlassButton } from "@/components/composites/glass-button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/primitives/toggle-group";
 import { useGlass } from "@/hooks/use-glass";
 import { plateOf } from "@/lib/glass";

@@ -1,14 +1,14 @@
 // mountGlass: the glass primitive. It adds a decorator (.lg-layer with .lg-highlight) as the host's first
 // child, keeps the host's content and semantics untouched, and re-renders on resize, visibility and environment.
-import { environment, unschedule, schedule, type GlassOptions } from "./environment";
-import { render } from "./render";
+import { environment, renderHosts, unschedule, schedule, type GlassOptions } from "./environment";
+import { isRoundBackdrop, render } from "./render";
 import { resourceClient } from "./resources";
 import { requestSceneSync } from "./scenes";
-import { cancelPending, clearScene, effective, fallback, type SurfaceState } from "./surface";
+import { cancelPending, clearScene, effective, fallback, trackSource, type SurfaceState } from "./surface";
 import { acquireDefinitions, releaseClip, releaseDefinitions } from "./svg-defs";
 
 export type Surface = {
-  update(changes: GlassOptions): void;
+  update(changes: GlassOptions, options?: { replace?: boolean }): void;
   inspect(): { mode: string } & Record<string, unknown>;
   destroy(): void;
 };
@@ -31,15 +31,20 @@ export function mountGlass(host: HTMLElement, options: GlassOptions = {}): Surfa
   layer.append(highlight);
   host.classList.add("lg-host");
   host.prepend(layer);
-  const s: SurfaceState = { host, layer, highlight, scope, environment: hub, options,
+  const s: SurfaceState = { host, layer, highlight, scope, environment: hub, options: { ...options },
     // One function per surface: the scheduler keys pending renders by its identity.
     render: (peekOnly) => render(s, peekOnly),
     width: 0, height: 0, near: false, visible: false, stopped: false,
     resizeDeadline: 0, lastGeometryChange: 0, settleTimer: undefined, colorDirty: true };
-
-  layer.addEventListener("transitionrun", (event) => {
-    if (event.target === layer && event.propertyName === "color") { s.colorDirty = true; schedule(s.render); }
+  renderHosts.set(s.render, () => {
+    const o = effective(s);
+    return !o.scene && o.backdropVerified === true && o.mode !== "blur" && o.mode !== "solid" ? host : null;
   });
+
+  const onColorTransition = (event: TransitionEvent) => {
+    if (event.target === layer && event.propertyName === "color") { s.colorDirty = true; schedule(s.render); }
+  };
+  layer.addEventListener("transitionrun", onColorTransition);
   fallback(s);
   const stopObservation = hub.watch(layer, {
     resize(rect) {
@@ -49,8 +54,15 @@ export function mountGlass(host: HTMLElement, options: GlassOptions = {}): Surfa
       if (changed) {
         s.lastGeometryChange = performance.now();
         const o = effective(s);
-        // Maps that already exist for the new size (or a nine-slice stretch) apply in this frame.
-        if (o.dynamic || o.elastic || render(s, true)) { render(s); if (s.scene) requestSceneSync(); return; }
+        const circularResize = s.active?.backend?.kind === "optical" && isRoundBackdrop(s.active.clipShape)
+          && s.width === s.height && s.shapeOption === o.geometry;
+        // Compatible maps, including a uniformly resized circle, apply in this frame.
+        if (o.dynamic || o.elastic || circularResize || render(s, true)) {
+          s.resizeDeadline = 0;
+          render(s);
+          if (s.scene) requestSceneSync();
+          return;
+        }
         s.resizeDeadline = performance.now() + 48;
       }
       cancelPending(s); fallback(s);
@@ -70,10 +82,10 @@ export function mountGlass(host: HTMLElement, options: GlassOptions = {}): Surfa
   });
 
   const api: Surface = {
-    update(changes) {
+    update(changes, { replace = false } = {}) {
       if (s.stopped) return;
       if ("geometry" in changes && changes.geometry !== s.options.geometry) s.lastGeometryChange = performance.now();
-      s.options = { ...s.options, ...changes };
+      s.options = replace ? { ...changes } : { ...s.options, ...changes };
       if (effective(s).dynamic && "geometry" in changes) { render(s); return; }
       schedule(s.render);
     },
@@ -92,9 +104,11 @@ export function mountGlass(host: HTMLElement, options: GlassOptions = {}): Surfa
     destroy() {
       if (s.stopped) return;
       s.stopped = true;
+      layer.removeEventListener("transitionrun", onColorTransition);
       unschedule(s.render);
       clearTimeout(s.settleTimer);
       stopObservation();
+      trackSource(s, null);
       cancelPending(s);
       s.active?.lease.release(); s.active = undefined;
       fallback(s);

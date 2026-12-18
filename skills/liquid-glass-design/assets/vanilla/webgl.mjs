@@ -3,6 +3,7 @@
 // It evaluates the same analytic geometry and the same optics tables (optics.mjs) per pixel,
 // so morphing and fusion need no map generation. It cannot see DOM pixels: none can.
 import { sampleTable, trace } from './optics.mjs';
+import { offsetParts } from './source-position.mjs';
 
 const MAX_SHAPES = 32;
 const vertex = `#version 300 es
@@ -183,14 +184,18 @@ function uploadTable(state, material, bezel) {
 
 // Map the source's displayed box (object-fit fill/cover/contain) to texture uv.
 function sourceMatrix(source, rect, offsetX, offsetY) {
-  const iw = source.videoWidth || source.naturalWidth || source.width, ih = source.videoHeight || source.naturalHeight || source.height;
-  const fit = source.localName === 'canvas' ? 'fill' : getComputedStyle(source).objectFit;
-  let w = rect.width, h = rect.height, x = 0, y = 0;
-  if (fit === 'cover' || fit === 'contain') {
-    const scale = (fit === 'cover' ? Math.max : Math.min)(rect.width / iw, rect.height / ih);
-    w = iw * scale; h = ih * scale; x = (rect.width - w) / 2; y = (rect.height - h) / 2;
-  }
-  // uv = (p + offset - origin) / displayed size
+  const iw = source.videoWidth || source.naturalWidth || source.width;
+  const ih = source.videoHeight || source.naturalHeight || source.height;
+  const style = source.localName === 'canvas' ? null : getComputedStyle(source);
+  const fit = style?.objectFit ?? 'fill';
+  const cover = Math.max(rect.width / iw, rect.height / ih);
+  const contain = Math.min(rect.width / iw, rect.height / ih);
+  const scale = fit === 'cover' ? cover : fit === 'contain' ? contain : fit === 'scale-down' ? Math.min(1, contain) : 1;
+  const w = fit === 'fill' ? rect.width : iw * scale;
+  const h = fit === 'fill' ? rect.height : ih * scale;
+  const [px, py] = (style?.objectPosition || '50% 50%').split(/\s+(?![^(]*\))/).map(offsetParts);
+  const x = px.percent / 100 * (rect.width - w) + px.px;
+  const y = py.percent / 100 * (rect.height - h) + py.px;
   return { matrix: new Float32Array([1 / w, 0, 0, 0, 1 / h, 0, (offsetX - x) / w, (offsetY - y) / h, 1]), scale: iw / w };
 }
 
@@ -203,17 +208,23 @@ export function gpuStats() {
 }
 
 // A surface draws into its own 2D canvas inside the glass decorator.
-export function attachGpuSurface(layer, before) {
+export function attachGpuSurface(layer, before, { ready: presented, failed } = {}) {
   const state = context();
   if (!state || state.lost) return null;
   const canvas = document.createElement('canvas');
   canvas.className = 'lg-gpu';
-  layer.insertBefore(canvas, before);
   const output = canvas.getContext('2d');
+  if (!output) return null;
+  layer.insertBefore(canvas, before);
   const surface = { invalid: true, config: null, offset: [0, 0], rect: null, frame: 0, video: 0 };
   state.surfaces.add(surface);
-  let raf = 0;
-  const request = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  let raf = 0, closed = false, hasPresented = false;
+  const request = () => {
+    if (!raf && !closed) raf = requestAnimationFrame(() => {
+      try { draw(); }
+      catch (error) { failed?.(error); }
+    });
+  };
   function draw() {
     raf = 0;
     const config = surface.config;
@@ -229,7 +240,8 @@ export function attachGpuSurface(layer, before) {
     gl.useProgram(state.program);
     gl.bindVertexArray(state.vao);
     const u = state.uniforms;
-    sourceTexture(state, source, source.localName === 'img' ? 0 : surface.frame);
+    const frameId = source.localName === 'img' ? [source.currentSrc || source.src, source.naturalWidth, source.naturalHeight].join() : surface.frame;
+    sourceTexture(state, source, frameId);
     uploadTable(state, material, bezel);
     gl.uniform1i(u.source, 0); gl.uniform1i(u.lut, 1);
     const { matrix, scale } = sourceMatrix(source, surface.rect, surface.offset[0], surface.offset[1]);
@@ -263,6 +275,7 @@ export function attachGpuSurface(layer, before) {
     output.clearRect(0, 0, pw, ph);
     output.drawImage(state.canvas, 0, 0, pw, ph, 0, 0, pw, ph);
     surface.invalid = false;
+    if (!hasPresented) { hasPresented = true; presented?.(); }
   }
   // Live sources redraw per decoded video frame, or per animation frame while asked to.
   function follow(source) {
@@ -277,13 +290,23 @@ export function attachGpuSurface(layer, before) {
       surface.stopFollow = () => cancelAnimationFrame(surface.video);
     }
   }
+  function releaseTexture(source) {
+    if (!source || [...state.surfaces].some(entry => entry.config?.source === source)) return;
+    const entry = state.textures.get(source);
+    if (entry) state.gl.deleteTexture(entry.texture);
+    state.textures.delete(source);
+  }
   return {
     canvas,
     update(config) {
-      if (surface.config?.source !== config.source) { surface.stopFollow?.(); surface.video = 0; }
+      const previous = surface.config?.source;
+      if (previous !== config.source || config.live === false) {
+        surface.stopFollow?.();
+        surface.stopFollow = undefined;
+        surface.video = 0;
+      }
       surface.config = config;
-      if (config.source.localName === 'img' && !config.source.complete) config.source.addEventListener('load', request, { once: true });
-      if (config.source.localName === 'video') config.source.addEventListener('loadeddata', request, { once: true });
+      if (previous !== config.source) releaseTexture(previous);
       if (config.live !== false) follow(config.source);
       request();
     },
@@ -291,14 +314,12 @@ export function attachGpuSurface(layer, before) {
     align(rect, offsetX, offsetY) { surface.rect = rect; surface.offset = [offsetX, offsetY]; request(); },
     redraw() { surface.frame++; request(); },
     detach() {
+      closed = true;
       cancelAnimationFrame(raf);
       surface.stopFollow?.();
       state.surfaces.delete(surface);
       canvas.remove();
-      if (!state.surfaces.size) {
-        for (const entry of state.textures.values()) state.gl.deleteTexture(entry.texture);
-        state.textures.clear();
-      }
+      releaseTexture(surface.config?.source);
     }
   };
 }

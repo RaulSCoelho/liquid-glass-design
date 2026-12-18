@@ -38,9 +38,9 @@ The engine's `--lg-color-primary` follows `--ray`. Glass colours come only from 
 
 All in `src/components/composites/`, composed of shadcn/ui primitives (`src/components/primitives/`) and Tailwind utilities. Glass decorates the shadcn part that shows it; Base UI keeps state, ARIA, keyboard and focus.
 
-- **Glass adapters** (`glass.tsx`): `GlassButton` (ghost Button + `glassButton`), `GlassSwitch` and `GlassSlider` (glass on `[data-slot=switch-thumb]`/`[data-slot=slider-thumb]`, `elastic` + `dynamic`), `GlassTabsList`/`GlassTabsTrigger` and `GlassToggleGroup`/`GlassToggleGroupItem` (`glassTabs` in `follow` mode: the library selects, the indicator follows and can be dragged). Popups (DropdownMenu, Popover, Tooltip, Dialog, Toast, Menubar) mount `frost` glass on their content through `useGlass`.
+- **Glass adapters** (`glass.tsx`, `glass-button.tsx`, `glass-surfaces.tsx`): `GlassButton` (ghost Button with a Motion-animated optical layer and stable label), `GlassSwitch` and `GlassSlider` (glass on `[data-slot=switch-thumb]`/`[data-slot=slider-thumb]`, `elastic` + `dynamic`), `GlassTabsList`/`GlassTabsTrigger` and `GlassToggleGroup`/`GlassToggleGroupItem` (`glassTabs` in `follow` mode: the library selects, the indicator follows and can be dragged). Popups (DropdownMenu, Popover, Tooltip, Dialog, Toast, Menubar) mount `frost` glass on their content through `useGlass`.
 
-- **Site bar** (`site-bar.tsx`): fixed, centred pill, `material: 'frost'`; links use `glassTabs` with Active Indicator and Hover Echo, `color: 'primary'`. Below 900 px: logo, theme, GitHub and a menu button opening a native `popover` in frosted glass.
+- **Site bar** (`site-bar.tsx`): fixed, centred pill, `material: 'frost'`; links use `glassTabs` with Active Indicator and Hover Echo, `color: 'primary'`. Below 900 px: logo, theme, GitHub and a menu button opening a Base UI Dropdown Menu in frosted glass.
 - **Case** (`case.tsx`): recessed figure, 16 px radius, inset top shadow and a long soft drop shadow. Its plate (`target`, `rays`, `photo`) is the known image that glass inside refracts through the scene backend (`plateOf`).
 - **Labels**: museum-label captions under cases (name in sans 600, host/geometry/material in mono muted), and `tag` chips inside cases.
 - **Install command**, **Copy button**, **Code block** (copy optional), **Report table** (mono, right-aligned numbers, horizontal scroll on narrow screens), **Note**.
@@ -58,4 +58,4 @@ All in `src/components/composites/`, composed of shadcn/ui primitives (`src/comp
 
 ## Motion
 
-Press, stretch, indicator glide, morph and drag inertia should preserve readable content, responsive input, reduced motion and optical alignment. The [architecture](docs/architecture.md#required-target-architecture-pending-implementation) specifies Motion and gesture ownership for the website.
+Press, stretch, indicator glide, morph and drag inertia should preserve readable content, responsive input, reduced motion and optical alignment. The [architecture](docs/architecture.md#required-target-architecture) specifies Motion and gesture ownership for the website.

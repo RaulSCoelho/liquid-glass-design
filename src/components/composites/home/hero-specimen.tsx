@@ -2,25 +2,21 @@
 
 import { createContext, use, useState } from "react";
 import { useGlass } from "@/hooks/use-glass";
-import { plateOf } from "@/lib/glass";
 import { Case } from "../case";
 
-const BackendContext = createContext("loading");
+const BackendContext = createContext("fallback");
 
 /** The hero case: a draggable lens specimen over the test target. Children (the label) can read its backend. */
 export function HeroSpecimen({ children }: { children: React.ReactNode }) {
-  const [mode, setMode] = useState("loading");
+  const [mode, setMode] = useState("fallback");
   const specimen = useGlass<HTMLDivElement>((host, glass) => {
     const drag = glass.glassDraggable(host, {
       geometry: { type: "rounded", radius: 40 },
       material: "clear",
-      scene: plateOf(host),
-      bounds: host.parentElement,
+      onRender: () => setMode(drag.surface?.inspect().mode ?? "fallback"),
+      bounds: host.parentElement ?? undefined,
     });
-    const read = () => setMode(drag.surface.inspect().mode);
-    read();
-    const timer = setInterval(read, 1000);
-    return { destroy: () => (clearInterval(timer), drag.destroy()) };
+    return drag;
   });
   return (
     <BackendContext value={mode}>
@@ -34,7 +30,7 @@ export function HeroSpecimen({ children }: { children: React.ReactNode }) {
             tabIndex={0}
             role="img"
             aria-label="Glass specimen. Drag it, or use the arrow keys, to see the target bend behind it."
-            className="absolute top-[28%] left-[30%] h-[40%] w-[38%] max-sm:top-[24%] max-sm:left-[20%] max-sm:h-[50%] max-sm:w-[56%] cursor-grab touch-none rounded-[40px] active:cursor-grabbing"
+            className="absolute top-[28%] left-[30%] h-[40%] w-[38%] max-sm:top-[24%] max-sm:left-[20%] max-sm:h-[50%] max-sm:w-[56%] cursor-grab touch-none rounded-[40px] not-has-[>.lg-layer]:bg-case/75 active:cursor-grabbing"
           />
         </Case>
         {children}

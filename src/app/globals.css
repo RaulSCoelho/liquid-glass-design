@@ -204,6 +204,9 @@
   initial-value: 0px;
 }
 @keyframes reveal-fade-start {
+  from {
+    --fade-start: 0px;
+  }
   to {
     --fade-start: var(--fade-size);
   }
@@ -212,8 +215,11 @@
   from {
     --fade-end: var(--fade-size);
   }
+  to {
+    --fade-end: 0px;
+  }
 }
-@utility scroll-fade-y {
+@utility lg-scroll-fade-y {
   --fade-size: 2.5rem;
   overflow-y: auto;
   scroll-padding-block: var(--fade-size);
@@ -221,11 +227,15 @@
     linear-gradient(black, black) no-clip subtract,
     linear-gradient(to bottom, black, transparent) 0 0 / 100% var(--fade-start) no-repeat no-clip,
     linear-gradient(to bottom, transparent, black) 0 100% / 100% var(--fade-end) no-repeat no-clip;
-  animation: reveal-fade-start linear both, hide-fade-end linear both;
+  animation: reveal-fade-start 1ms linear both, hide-fade-end 1ms linear both;
   animation-timeline: scroll(self block);
   animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  @supports not (animation-timeline: scroll(self block)) {
+    mask: none;
+    animation: none;
+  }
 }
-@utility scroll-fade-x {
+@utility lg-scroll-fade-x {
   --fade-size: 2.5rem;
   --fade-dir: right;
   --fade-start-pos: 0;
@@ -236,9 +246,13 @@
     linear-gradient(black, black) no-clip subtract,
     linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--fade-start) 100% no-repeat no-clip,
     linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--fade-end) 100% no-repeat no-clip;
-  animation: reveal-fade-start linear both, hide-fade-end linear both;
+  animation: reveal-fade-start 1ms linear both, hide-fade-end 1ms linear both;
   animation-timeline: scroll(self inline);
   animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  @supports not (animation-timeline: scroll(self inline)) {
+    mask: none;
+    animation: none;
+  }
   &:dir(rtl) {
     --fade-dir: left;
     --fade-start-pos: 100%;

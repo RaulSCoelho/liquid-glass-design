@@ -3,10 +3,11 @@
 // it shows is what applications get. Nothing in this folder is imported by the runtime.
 import { mountGlass, materials, glassStats, gpuStats, configureGlass, syncScenes } from '../assets/vanilla/liquid-glass.mjs';
 import { glassTabs, glassGroup, glassMorph, glassSwitch } from '../assets/vanilla/components.mjs';
-import { motionStats, springs } from '../assets/vanilla/motion.mjs';
+import { motionStats, reducedMotion, springs } from '../assets/vanilla/motion.mjs';
 
 const $ = id => document.getElementById(id);
 const form = $('controls');
+const motionPreference = matchMedia('(prefers-reduced-motion: reduce)');
 const MATERIAL_KEYS = ['profile', 'refraction', 'index', 'thickness', 'relief', 'bezel', 'zoom', 'specular', 'lightAngle',
   'saturation', 'blur', 'tintOpacity', 'dispersion', 'fresnel', 'brightness', 'contrast'];
 const CUSTOM_PATH = { type: 'path', fillRule: 'evenodd', d: 'M .04 .15 Q .05 0 .48 .08 L .9 .02 Q 1 0 .97 .42 L .78 .57 L .94 .84 Q .91 1 .55 .97 L .15 .93 Q 0 .89 .08 .58 Z M .36 .42 A .12 .15 0 1 0 .6 .42 A .12 .15 0 1 0 .36 .42 Z' };
@@ -37,36 +38,81 @@ function readConfig() {
   };
 }
 
-// Write a config back into the form (import, and "preset values").
+// Validate into an inert form before changing the live controls or rebuilding the stage.
 function writeConfig(config) {
-  const set = (name, v) => { const field = form.elements[name]; if (!field || v === undefined) return;
-    if (field.type === 'checkbox') field.checked = Boolean(v); else field.value = v; };
-  const s = config.surface ?? {};
-  const material = typeof s.material === 'string' ? { preset: s.material } : s.material ?? {};
+  function object(value, name) {
+    if (value === undefined) return {};
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error(`Objeto inválido: ${name}`);
+    return value;
+  }
+  object(config, 'config');
+  if (config?.format !== 'liquid-glass/config' || config.version !== 1) {
+    throw Error('Esperado liquid-glass/config versão 1.');
+  }
+  const draft = form.cloneNode(true);
+  draft.reset();
+  const set = (name, v) => {
+    if (v === undefined) return;
+    const field = draft.elements[name];
+    if (field.type === 'checkbox' && typeof v === 'boolean') { field.checked = v; return; }
+    if (field.type === 'range' && typeof v === 'number' && Number.isFinite(v)) {
+      field.valueAsNumber = v;
+      if (Math.abs(field.valueAsNumber - v) < 1e-9) return;
+    }
+    if (field instanceof HTMLSelectElement && typeof v === 'string') {
+      field.value = v;
+      if (field.selectedIndex >= 0) return;
+    }
+    throw Error(`Valor inválido: ${name}`);
+  };
+  const s = object(config.surface, 'surface');
+  const material = typeof s.material === 'string' ? { preset: s.material } : object(s.material, 'material');
   set('preset', material.preset ?? 'clear');
-  fillPreset(false);
+  writePreset(draft.elements);
   for (const key of MATERIAL_KEYS) set(key, material[key]);
   const named = ['primary', 'secondary', 'success', 'warning', 'danger', 'info', 'accent'];
-  if (s.color && !named.includes(s.color)) { set('color', 'custom'); set('custom', s.color); } else set('color', s.color ?? '');
-  set('tint', s.tint); set('transmit', s.transmit); set('ink', s.ink); set('elastic', s.elastic); set('dynamic', s.dynamic);
+  if (typeof s.color === 'string' && /^#[a-f\d]{6}$/i.test(s.color)) {
+    set('color', 'custom');
+    draft.elements.custom.value = s.color;
+  } else if (s.color === undefined || named.includes(s.color)) set('color', s.color ?? '');
+  else throw Error('Valor inválido: color');
+  for (const key of ['tint', 'transmit', 'ink', 'elastic', 'dynamic']) set(key, s[key]);
+
   const g = s.geometry;
-  set('shape', typeof g === 'string' ? g : g?.type === 'rounded' ? 'rounded' : g?.type === 'path' ? 'path' : 'pill');
-  if (g?.radius !== undefined) set('radius', g.radius);
-  set('width', s.size?.width); set('height', s.size?.height);
-  const c = config.components ?? {};
-  set('echo', c.tabs?.echoStrength); set('draggable', c.tabs?.draggable ?? true); set('follow', c.tabs?.follow); set('smoothness', c.group?.smoothness); set('spring', c.motion?.spring);
-  set('bg', config.scene?.background); set('backend', config.scene?.backend); set('verified', config.scene?.verified);
-  const v = config.view ?? {};
-  set('compare', v.compare ?? ''); set('theme', v.theme); set('count', v.count); set('animate', v.animate); set('demos', v.demos); set('stretch', v.stretch);
+  if (typeof g === 'string' && g !== 'path') set('shape', g);
+  else if (g?.type === 'rounded') { set('shape', 'rounded'); set('radius', g.radius); }
+  else if (g?.type === 'path' && g.d === CUSTOM_PATH.d && g.fillRule === CUSTOM_PATH.fillRule) set('shape', 'path');
+  else if (g !== undefined) throw Error('Forma fora das opções do playground.');
+  const size = object(s.size, 'size');
+  set('width', size.width); set('height', size.height);
+
+  const c = object(config.components, 'components');
+  const tabs = object(c.tabs, 'tabs');
+  set('echo', tabs.echoStrength); set('draggable', tabs.draggable); set('follow', tabs.follow);
+  set('smoothness', object(c.group, 'group').smoothness); set('spring', object(c.motion, 'motion').spring);
+  const scene = object(config.scene, 'scene');
+  set('bg', scene.background); set('backend', scene.backend); set('verified', scene.verified);
+  const view = object(config.view, 'view');
+  for (const key of ['compare', 'theme', 'count', 'animate', 'demos', 'stretch']) set(key, view[key]);
+  // The format omits false elastic/dynamic flags. Restore their exported meaning for full configs.
+  if (config.view !== undefined) set('elastic', s.elastic ?? false);
+  for (const field of draft.elements) {
+    if (!field.name) continue;
+    const target = form.elements[field.name];
+    if (field.type === 'checkbox') target.checked = field.checked;
+    else target.value = field.value;
+  }
+}
+
+function writePreset(fields) {
+  const base = materials[fields.preset.value];
+  for (const key of MATERIAL_KEYS) {
+    fields[key].value = key === 'profile' ? '' : key === 'lightAngle' ? ((base[key] + 540) % 360) - 180 : base[key];
+  }
 }
 
 function fillPreset(apply = true) {
-  const base = materials[value('preset')];
-  for (const key of MATERIAL_KEYS) {
-    const field = form.elements[key];
-    if (key === 'profile') field.value = '';
-    else field.value = key === 'lightAngle' ? ((base[key] + 540) % 360) - 180 : base[key];
-  }
+  writePreset(form.elements);
   if (apply) update();
 }
 
@@ -76,25 +122,43 @@ function optionsFor(config, source, variant) {
   // Live stretch resizes every frame, also below the nine-slice minimum: dynamic keeps optics shown meanwhile.
   const options = { geometry, material: { ...material }, color, tint, transmit, ink, elastic, dynamic: dynamic || config.view.stretch || undefined };
   const backend = variant?.backend ?? config.scene.backend;
-  if (backend !== 'auto') Object.assign(options, { scene: source, backend });
+  options.scene = backend === 'auto' ? undefined : source;
+  options.backend = backend === 'auto' ? undefined : backend;
   if (variant?.refraction === 0) options.material.refraction = 0;
   return options;
 }
 
 // ---------- Stage ----------
-let panes = [], demos = [], liveSource = null;
+let panes = [], demos = [];
 function makeSource(kind) {
   if (kind === 'photo') { const img = new Image(); img.src = '../scripts/photo.jpg'; img.alt = ''; img.className = 'source'; return img; }
   if (kind === 'canvas' || kind === 'video') {
     const canvas = document.createElement('canvas'); canvas.width = 960; canvas.height = 640; canvas.className = 'source';
-    const g = canvas.getContext('2d'); let t = 0, alive = true;
-    (function paint() { if (!alive) return; t++;
+    const g = canvas.getContext('2d');
+    if (!g) return canvas;
+    let t = 0, frame;
+    function paint() {
+      frame = 0; t++;
       for (let x = -40; x < 1000; x += 20) { g.fillStyle = `hsl(${(x + t * 2) % 360} 70% ${Math.floor((x + t) / 20) % 2 ? 62 : 32}%)`; g.fillRect(x + (t % 20), 0, 20, 640); }
-      g.fillStyle = '#fff'; g.font = 'bold 64px system-ui'; g.fillText('Canvas ' + t, 40 + (t * 2) % 600, 320); requestAnimationFrame(paint); })();
-    canvas.stop = () => { alive = false; };
+      g.fillStyle = '#fff'; g.font = 'bold 64px system-ui'; g.fillText('Canvas ' + t, 40 + (t * 2) % 600, 320);
+      if (!reducedMotion()) frame = requestAnimationFrame(paint);
+    }
+    const resume = () => { if (!frame && !reducedMotion()) frame = requestAnimationFrame(paint); };
+    frame = requestAnimationFrame(paint);
+    motionPreference.addEventListener('change', resume);
+    canvas.stop = () => { cancelAnimationFrame(frame); motionPreference.removeEventListener('change', resume); };
     if (kind === 'canvas' || !('captureStream' in canvas)) return canvas;
     const video = document.createElement('video'); video.muted = true; video.playsInline = true; video.autoplay = true; video.className = 'source';
-    video.srcObject = canvas.captureStream(30); video.stop = canvas.stop; return video;
+    let stream;
+    try { stream = canvas.captureStream(30); } catch { return canvas; }
+    video.srcObject = stream;
+    video.stop = () => {
+      canvas.stop();
+      video.pause();
+      for (const track of stream.getTracks()) track.stop();
+      video.srcObject = null;
+    };
+    return video;
   }
   const div = document.createElement('div'); div.className = 'source'; div.dataset.bg = kind;
   if (kind === 'dom') div.innerHTML = '<h2>Interface real</h2><div class="ui"><div>Vendas</div><div>Clientes</div><div>Pedidos</div><div>Estoque</div><div>Relatórios</div><div>Ajustes</div></div><p><button>Botão real</button> <input placeholder="Campo real"></p>';
@@ -126,7 +190,6 @@ function buildStage(config) {
     stage.append(pane);
     panes.push({ pane, source, layer, variant, surfaces: [] });
   }
-  liveSource = panes[0].source;
   syncSurfaces(config);
   if (config.view.demos) buildDemos(config);
 }
@@ -178,13 +241,23 @@ function buildDemos(config) {
   const toggle = glassSwitch(box.querySelector('[role=switch]'), { color, material });
   const fusionBox = box.querySelector('.fusion');
   const group = glassGroup(fusionBox, { members: ':scope > i', smoothness: config.components.group.smoothness, color, material });
-  let t0 = performance.now(), frame = requestAnimationFrame(function move(now) {
-    fusionBox.lastChild.style.left = (4.2 + 2.4 * Math.sin((now - t0) / 700)) + 'rem'; group.refresh(); frame = requestAnimationFrame(move); });
+  const t0 = performance.now();
+  let frame = 0;
+  function move(now) {
+    frame = 0;
+    if (reducedMotion()) return;
+    fusionBox.lastChild.style.left = (4.2 + 2.4 * Math.sin((now - t0) / 700)) + 'rem';
+    group.refresh();
+    frame = requestAnimationFrame(move);
+  }
+  const start = () => { if (!frame && !reducedMotion()) frame = requestAnimationFrame(move); };
+  motionPreference.addEventListener('change', start);
+  start();
   const button = box.querySelector('.morph > button');
   const morph = glassMorph(button, { color, material, spring: springs[config.components.motion.spring] });
   button.onclick = () => { const open = button.getAttribute('aria-expanded') !== 'true'; button.setAttribute('aria-expanded', open);
     morph.to(open ? { width: 240, height: 110, radius: 18, y: button.offsetTop - 66 } : { width: 44, height: 44, radius: 22, y: button.offsetTop + 66 }); };
-  demos.push(() => { cancelAnimationFrame(frame); tabs.destroy(); toggle.destroy(); group.destroy(); morph.destroy(); box.remove(); });
+  demos.push(() => { motionPreference.removeEventListener('change', start); cancelAnimationFrame(frame); tabs.destroy(); toggle.destroy(); group.destroy(); morph.destroy(); box.remove(); });
 }
 
 // ---------- Update loop ----------
@@ -209,9 +282,9 @@ form.elements.preset.addEventListener('change', () => fillPreset());
 // ---------- Animation (stress test and live stretch) ----------
 const frames = [];
 let previous = performance.now();
-requestAnimationFrame(function loop(now) {
+let animation = requestAnimationFrame(function loop(now) {
   frames.push(now - previous); previous = now; if (frames.length > 240) frames.shift();
-  const animateOn = value('animate'), stretchOn = value('stretch');
+  const animateOn = !reducedMotion() && value('animate'), stretchOn = !reducedMotion() && value('stretch');
   if (animateOn || stretchOn) for (const pane of panes) pane.surfaces.forEach((s, i) => {
     const phase = now / 600 + i * 0.4;
     if (animateOn) s.host.style.left = s.base.left + 24 * Math.sin(phase) + 'px';
@@ -219,7 +292,7 @@ requestAnimationFrame(function loop(now) {
   });
   // JS-driven motion: scene backends (SVG Scene, WebGL2) re-align in the same frame.
   if (animateOn || stretchOn) syncScenes();
-  requestAnimationFrame(loop);
+  animation = requestAnimationFrame(loop);
 });
 
 // ---------- Diagnostics ----------
@@ -235,7 +308,7 @@ const caps = {
   reducedTransparency: matchMedia('(prefers-reduced-transparency: reduce)').matches
 };
 $('caps').textContent = Object.entries(caps).map(([k, v]) => k + ': ' + v).join('\n');
-setInterval(() => {
+const diagnostics = setInterval(() => {
   const sorted = [...frames].sort((a, b) => a - b), at = p => sorted[Math.min(sorted.length - 1, Math.floor(p * sorted.length))] ?? 0;
   const p95 = at(0.95);
   $('frames').innerHTML = `<span>p50</span><span>${at(0.5).toFixed(1)} ms</span><span>p95</span><span class="${p95 > 20 ? 'bad' : 'ok'}">${p95.toFixed(1)} ms</span><span>max</span><span>${at(1).toFixed(1)} ms</span>`;
@@ -258,11 +331,22 @@ $('export').onclick = () => { const config = readConfig(); $('json').value = JSO
 $('copy').onclick = () => navigator.clipboard?.writeText($('json').value);
 $('import').onclick = () => {
   try {
-    const config = JSON.parse($('json').value);
-    if (config.format !== 'liquid-glass/config') throw Error('format must be liquid-glass/config');
-    writeConfig(config); update();
-  } catch (error) { $('json').setCustomValidity(error.message); $('json').reportValidity(); setTimeout(() => $('json').setCustomValidity(''), 2000); }
+    $('json').setCustomValidity('');
+    writeConfig(JSON.parse($('json').value)); update();
+  } catch (error) { $('json').setCustomValidity(error.message); $('json').reportValidity(); }
 };
+$('json').addEventListener('input', () => $('json').setCustomValidity(''));
 window.playground = { readConfig, writeConfig, update, panes: () => panes };
 fillPreset(false);
 update();
+
+// Release media and work when the document is being discarded.
+window.addEventListener('pagehide', event => {
+  clearStage();
+  structure = '';
+  if (!event.persisted) {
+    cancelAnimationFrame(animation);
+    clearInterval(diagnostics);
+  }
+});
+window.addEventListener('pageshow', event => { if (event.persisted) update(); });

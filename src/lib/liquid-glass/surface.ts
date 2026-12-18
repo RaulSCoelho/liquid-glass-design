@@ -6,7 +6,7 @@ import { resolveGeometry, type ElasticPlan, type Shape } from "./geometry";
 import { gpu, gpuShapes, loadGpu } from "./gpu";
 import type { Material } from "./optics";
 import type { MapAsset, MapLease } from "./resources";
-import { requestSceneSync, scenePaint, scenes, watchCssMotion, type SceneEntry, type ScenePaintStyle } from "./scenes";
+import { removeScene, requestSceneSync, scenePaint, scenes, watchCssMotion, type SceneEntry, type ScenePaintStyle } from "./scenes";
 import { acquireClip, releaseClip, releaseFilter, selectFilter, unionClip, type Clip, type Definitions, type Filter, type FilterSpec } from "./svg-defs";
 import type { GpuSurface, PixelSource } from "./webgl";
 
@@ -22,7 +22,7 @@ export type Candidate = {
   maskUrl?: string;
   error?: unknown;
 };
-type Scene = SceneEntry & { node: HTMLSpanElement; key: string; pad: number; side: number };
+type Scene = SceneEntry & { node: HTMLSpanElement; key: string; pad: number; side: number; paint: ScenePaintStyle };
 
 export type SurfaceState = {
   host: HTMLElement;
@@ -58,6 +58,8 @@ export type SurfaceState = {
   progressive?: HTMLSpanElement;
   gpuSurface?: GpuSurface;
   gpuEntry?: SceneEntry;
+  gpuRejectedSource?: Element;
+  sourceWatch?: { element: Element; disconnect(): void };
 };
 
 export const effective = (s: SurfaceState): GlassOptions => ({ ...defaults, ...s.options });
@@ -94,21 +96,43 @@ export function applyClip(s: SurfaceState, source: Shape, maskUrl?: string, shad
   if (s.progressive) for (const name of ["clip-path", "border-radius"]) style(s.progressive, name, layer.style.getPropertyValue(name));
 }
 
+export function trackSource(s: SurfaceState, source: Element | null) {
+  if (s.sourceWatch?.element === source) return;
+  s.sourceWatch?.disconnect();
+  s.sourceWatch = undefined;
+  s.gpuRejectedSource = undefined;
+  if (!source) return;
+  const controller = new AbortController();
+  const invalidate = () => {
+    if (s.stopped || s.sourceWatch?.element !== source) return;
+    s.gpuRejectedSource = undefined;
+    schedule(s.render);
+  };
+  for (const type of ["load", "loadeddata", "emptied", "error"]) source.addEventListener(type, invalidate, { signal: controller.signal });
+  const mutations = new MutationObserver(invalidate);
+  const picture = source.parentElement?.closest("picture");
+  mutations.observe(picture ?? source, { attributes: true, subtree: Boolean(picture), childList: Boolean(picture) });
+  for (let ancestor = (picture ?? source).parentElement; ancestor; ancestor = ancestor.parentElement) {
+    mutations.observe(ancestor, { attributes: true, attributeFilter: ["class", "style", "data-theme", "dir"] });
+  }
+  s.sourceWatch = { element: source, disconnect() { controller.abort(); mutations.disconnect(); } };
+}
+
 export function clearScene(s: SurfaceState) {
   if (!s.scene) return;
-  scenes.delete(s.scene);
+  removeScene(s.scene);
   s.scene.node.remove();
   s.scene = undefined;
 }
 
 export function clearGpu(s: SurfaceState) {
   if (!s.gpuSurface) return;
-  if (s.gpuEntry) scenes.delete(s.gpuEntry);
+  if (s.gpuEntry) removeScene(s.gpuEntry);
   s.gpuSurface.detach();
   s.gpuSurface = s.gpuEntry = undefined;
 }
 
-export function fallback(s: SurfaceState) {
+export function fallback(s: SurfaceState, preserveMask = true) {
   const o = effective(s);
   const { environment, layer, highlight } = s;
   const solid = o.mode === "solid" || environment.reduced.matches || environment.forced.matches || !environment.canBlur;
@@ -121,7 +145,7 @@ export function fallback(s: SurfaceState) {
   releaseFilter(s.scope, s.filter);
   s.filter = undefined;
   // A fused silhouette keeps its coverage mask in fallback; analytic shapes keep their clip.
-  const keepMask = s.shape?.mask && s.active?.maskUrl;
+  const keepMask = preserveMask && s.shape?.mask && s.active?.clipShape === s.shape && s.active.maskUrl;
   if (s.shape) applyClip(s, s.shape, keepMask || undefined);
   if (!keepMask) { s.active?.lease.release(); s.active = undefined; }
 }
@@ -181,42 +205,40 @@ export function ensureProgressive(s: SurfaceState, o: GlassOptions) {
 function ensureScene(s: SurfaceState, source: Element, pad: number, side: number) {
   const { layer, highlight } = s;
   if (s.scene && s.scene.source !== source) clearScene(s);
+  const computed = getComputedStyle(source);
+  const paint: ScenePaintStyle = { objectFit: computed.objectFit, objectPosition: computed.objectPosition,
+    backgroundImage: computed.backgroundImage, backgroundSize: computed.backgroundSize,
+    backgroundPositionX: computed.backgroundPositionX, backgroundPositionY: computed.backgroundPositionY,
+    backgroundRepeat: computed.backgroundRepeat, backgroundColor: computed.backgroundColor };
   if (!s.scene) {
     const node = document.createElement("span");
     node.className = "lg-scene";
     layer.insertBefore(node, highlight);
-    // The square reproduces the source's own painting (read once); refresh with glass.update({scene}).
-    const computed = getComputedStyle(source);
-    const paint: ScenePaintStyle = { objectFit: computed.objectFit, objectPosition: computed.objectPosition,
-      backgroundImage: computed.backgroundImage, backgroundSize: computed.backgroundSize,
-      backgroundPositionX: computed.backgroundPositionX, backgroundPositionY: computed.backgroundPositionY,
-      backgroundRepeat: computed.backgroundRepeat, backgroundColor: computed.backgroundColor };
-    s.scene = { node, source, key: "", pad: NaN, side: NaN,
+    s.scene = { node, source, paint, key: "", pad: NaN, side: NaN,
       measure() {
+        if (!node.isConnected || !s.scene) return null;
         const scene = s.scene;
-        if (!scene || !scene.node.isConnected) return null;
-        const b = scene.source.getBoundingClientRect(), l = layer.getBoundingClientRect();
+        const b = source.getBoundingClientRect(), l = layer.getBoundingClientRect();
         const scaleX = l.width / (layer.offsetWidth || 1) || 1, scaleY = l.height / (layer.offsetHeight || 1) || 1;
+        const image = source instanceof HTMLImageElement ? [source.currentSrc || source.src, source.naturalWidth, source.naturalHeight] : null;
         return () => {
+          if (s.scene !== scene) return;
           const dx = (b.left - l.left) / scaleX + scene.pad, dy = (b.top - l.top) / scaleY + scene.pad;
           const w = b.width / scaleX, h = b.height / scaleY;
-          const key = [dx, dy, w, h, scene.side, scaleX, scaleY].map((v) => v.toFixed(3)).join();
+          const box = [dx, dy, w, h, scene.side, scaleX, scaleY].map((v) => v.toFixed(3));
+          const key = JSON.stringify([box, scene.paint, image]);
           if (key === scene.key) return;
           scene.key = key;
-          const p = scenePaint(scene.source, paint, dx, dy, w, h, scene.side, scaleX, scaleY);
+          const p = scenePaint(source, scene.paint, dx, dy, w, h, scene.side, scaleX, scaleY);
           style(node, "background-image", p.image); style(node, "background-repeat", p.repeat);
           style(node, "background-size", p.size); style(node, "background-position", p.position);
         };
       } };
     scenes.add(s.scene);
     watchCssMotion();
-    // object-fit needs the natural size: re-place once an undecoded image arrives.
-    if (source instanceof HTMLImageElement && !source.naturalWidth) {
-      const owner = s.scene;
-      source.decode().then(() => { if (s.scene === owner) { owner.key = ""; requestSceneSync(); } }, () => {});
-    }
   }
   const scene = s.scene;
+  scene.paint = paint;
   if (scene.pad !== pad || scene.side !== side) {
     scene.pad = pad; scene.side = side; scene.key = "";
     style(scene.node, "left", -pad + "px"); style(scene.node, "top", -pad + "px");
@@ -239,7 +261,21 @@ export function renderGpu(s: SurfaceState, o: GlassOptions, material: Material, 
   clearScene(s);
   if (s.gpuSurface && s.gpuEntry?.source !== source) clearGpu(s);
   if (!s.gpuSurface) {
-    const surface = gpu?.attachGpuSurface(layer, highlight) ?? undefined;
+    setMode(s, "blur");
+    const surface = gpu?.attachGpuSurface(layer, highlight, {
+      ready() {
+        if (s.stopped || s.gpuSurface !== surface || !s.shape) return;
+        applyClip(s, s.shape, undefined, true);
+        setMode(s, "webgl");
+      },
+      failed(error) {
+        if (s.stopped || s.gpuSurface !== surface) return;
+        s.gpuRejectedSource = source;
+        s.issue = error instanceof Error ? error.message : "GPU source could not be rendered";
+        fallback(s, false);
+        schedule(s.render);
+      },
+    }) ?? undefined;
     if (!surface) { fallback(s); return; }
     s.gpuSurface = surface;
     s.gpuEntry = { source, node: layer, measure() {
@@ -258,8 +294,7 @@ export function renderGpu(s: SurfaceState, o: GlassOptions, material: Material, 
   s.gpuSurface.update({ width, height, dpr: s.environment.dpr, ...gpuShapes(s.shape, width, height)!, material, bezel, source, live: o.live,
     glaze: colored ? [...colored, Number.isFinite(o.tint) ? o.tint! : 0.5] : [...tint, material.tintOpacity],
     transmit: colored ? colored.map((c) => 1 + (c - 1) * strength) : [1, 1, 1] });
-  applyClip(s, s.shape!, undefined, true);
-  setMode(s, "webgl");
+  applyClip(s, s.shape!, undefined, s.mode === "webgl");
   s.resolvedMaterial = material;
 }
 

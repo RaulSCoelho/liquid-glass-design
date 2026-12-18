@@ -9,9 +9,9 @@
   :root { font: 13px/1.4 system-ui, sans-serif; }
   :root, [data-theme="light"] { color-scheme: light; --ink: #111827; --page: #f2f4f9; --line: #c9cfdd; }
   [data-theme="dark"] { color-scheme: dark; --ink: #e8ecf8; --page: #0c111d; --line: #2c3550; }
-  body { margin: 0; color: var(--ink); background: var(--page); display: grid; grid-template-columns: 18rem 1fr 17rem; height: 100vh; }
+  body { margin: 0; color: var(--ink); background: var(--page); display: grid; grid-template-columns: 18rem minmax(0, 1fr) 17rem; height: 100vh; }
   aside { overflow: auto; padding: .7rem; border-inline: 1px solid var(--line); }
-  fieldset { border: 1px solid var(--line); border-radius: .5rem; margin: 0 0 .6rem; padding: .4rem .6rem .6rem; display: grid; gap: .3rem; }
+  fieldset { border: 1px solid var(--line); border-radius: .5rem; margin: 0 0 .6rem; min-inline-size: 0; padding: .4rem .6rem .6rem; display: grid; gap: .3rem; }
   legend { font-weight: 600; padding: 0 .3rem; }
   label { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr) auto; gap: .4rem; align-items: center; }
   label output { min-width: 2.6rem; text-align: end; font-variant-numeric: tabular-nums; opacity: .8; }
@@ -30,6 +30,7 @@
   .source[data-bg="gradient"] { background: linear-gradient(115deg, #9e6bd5, #ddbadc, #85cfe1); }
   .source[data-bg="illustration"] { background: url("../assets/vanilla/test-scene.svg") center / cover; }
   .source[data-bg="pattern"] { background: repeating-linear-gradient(110deg, #fff 0 8px, #000 8px 12px); }
+  @media (prefers-reduced-motion: reduce) { .source[data-bg="dynamic"] { animation: none !important; } }
   .source[data-bg="dynamic"] { background: repeating-linear-gradient(110deg, #aae3e2 0 12px, #695780 12px 15px); animation: slide 3s linear infinite; }
   @keyframes slide { to { background-position: 120px 0; } }
   .source[data-bg="dom"], .source[data-bg="text"] { padding: 1.5rem; box-sizing: border-box; background: #fff; color: #111; overflow: hidden; }
@@ -47,6 +48,22 @@
   .demo .morph > button { position: absolute; left: 0; bottom: 0; width: 44px; height: 44px; border-radius: 22px; border: 0; background: none; font: inherit; }
   .meter { display: grid; grid-template-columns: auto 1fr; gap: .1rem .6rem; }
   .bad { color: #c62828; } .ok { color: #2e7d32; }
+  @media (max-width: 62rem) {
+    body { grid-template-columns: 18rem minmax(0, 1fr); height: auto; }
+    aside:first-child { box-sizing: border-box; max-block-size: 100svh; }
+    main + aside { grid-column: 1 / -1; }
+    main { min-block-size: 100svh; }
+    pre { overflow-wrap: anywhere; }
+  }
+  @media (max-width: 46rem) {
+    body { grid-template-columns: minmax(0, 1fr); }
+    aside:first-child { max-block-size: 45svh; border-block-end: 1px solid var(--line); }
+    main { min-block-size: 0; }
+    .stage { position: relative; inset: auto; grid-auto-rows: minmax(24rem, 60svh); }
+    .stage[data-compare] { grid-template-columns: minmax(0, 1fr); }
+    .pane + .pane { border-inline-start: 0; border-block-start: 2px solid var(--line); }
+    .demo { inset-inline-end: 1rem; gap: .5rem; }
+  }
 </style>
 <aside aria-label="Configuração">
   <form id="controls">
@@ -59,7 +76,7 @@
       <label>Relevo <input type="range" name="relief" min="0" max="30" step="1" value="10"><output></output></label>
       <label>Bisel <input type="range" name="bezel" min="2" max="60" step="1" value="18"><output></output></label>
       <label>Magnificação <input type="range" name="zoom" min="1" max="1.5" step=".01" value="1"><output></output></label>
-      <label>Reflexo <input type="range" name="specular" min="0" max="1" step=".02" value=".35"><output></output></label>
+      <label>Reflexo <input type="range" name="specular" min="0" max="1" step=".01" value=".35"><output></output></label>
       <label>Luz (graus) <input type="range" name="lightAngle" min="-180" max="180" step="1" value="-65"><output></output></label>
       <label>Saturação <input type="range" name="saturation" min="0" max="3" step=".01" value="1.4"><output></output></label>
       <label>Blur <input type="range" name="blur" min="0" max="24" step=".1" value="0"><output></output></label>
@@ -78,7 +95,7 @@
       <label>Transmissão <input type="range" name="transmit" min="0" max="1" step=".02" value=".5"><output></output></label>
     </fieldset>
     <fieldset><legend>Geometria</legend>
-      <label>Forma <select name="shape"><option>pill</option><option>circle</option><option value="rounded">rounded</option><option>ellipse</option><option value="path">personalizada</option></select><span></span></label>
+      <label>Forma <select name="shape"><option>pill</option><option>circle</option><option value="rounded">rounded</option><option>ellipse</option><option>squircle</option><option value="path">personalizada</option></select><span></span></label>
       <label>Raio <input type="range" name="radius" min="0" max="60" step="1" value="22"><output></output></label>
       <label>Largura <input type="range" name="width" min="30" max="420" step="1" value="220"><output></output></label>
       <label>Altura <input type="range" name="height" min="30" max="300" step="1" value="96"><output></output></label>

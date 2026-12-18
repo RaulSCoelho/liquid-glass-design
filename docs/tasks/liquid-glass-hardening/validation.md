@@ -17,6 +17,7 @@ node scripts/browser-check.mjs <caminho-do-chromium>
 node scripts/feature-check.mjs
 node scripts/gpu-check.mjs
 node scripts/pages-check.mjs
+node scripts/lifecycle-check.mjs
 ```
 
 Os argumentos opcionais, ambiente Playwright/Chromium, relatórios e runners de benchmark (`benchmark.mjs`, `summarize-bench.mjs`, `bundle-size.mjs` e outros) devem ser conferidos nos scripts e em `references/{validacao,desempenho}.md` atuais antes da execução. Os comandos acima são a baseline conhecida, não presumem browsers/deps instalados. Usar Node compatível, configurar browsers de teste sem adicionar dependências runtime à skill, não usar download ou deploy sem autorização quando implicar custo/serviço externo. Registrar argumentos e código de saída reais. Rodar todos os testes adicionados para os IDs.

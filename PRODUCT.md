@@ -85,7 +85,7 @@ In priority order:
 
 - **Assumption (reversible):** the site is served as a GitHub Pages project page at `https://raulscoelho.github.io/liquid-glass-design/`, so the base path is `/liquid-glass-design`. A custom domain would remove the base path.
 - **Assumption (reversible):** documentation pages are written in English from the skill's Portuguese reference files, which remain the canonical source; the website summarizes and links to them rather than duplicating them verbatim.
-- **Playgrounds:** the site has its own editor for one surface. The complete Vanilla playground is distributed with the skill. Preserve a working entry point in the independent website and direct access in the Pages distribution that includes the Vanilla artefact. See [distribution in the architecture](docs/architecture.md#required-target-architecture-pending-implementation).
+- **Playgrounds:** the site has its own editor for one surface. The complete Vanilla playground is distributed with the skill. Preserve a working entry point in the independent website and direct access in the Pages distribution that includes the Vanilla artefact. See [distribution in the architecture](docs/architecture.md#required-target-architecture).
 - **Pending owner decision:** whether to use a custom domain. The existing [Pages workflow](.github/workflows/deploy-website.yml) reads the base path from GitHub Pages configuration.
 - Published benchmarks identify the project, revision, environment and methodology. The skill and website each use evidence from their own implementation.
 
@@ -134,7 +134,7 @@ Technical setup:
 
 ## Next delivery
 
-LGD-HARDENING-01: comprehensive skill and website hardening, architecture alignment, documented bug fixes and regression prevention. The home page and interactive site already exist; this is a corrective delivery, not another initial home build. See [execution plan](docs/tasks/liquid-glass-hardening/README.md), [findings](docs/tasks/liquid-glass-hardening/findings.md) and [validation gates](docs/tasks/liquid-glass-hardening/validation.md). The documentation has been reviewed. Implementation awaits explicit authorization.
+LGD-HARDENING-01: comprehensive skill and website hardening, architecture alignment, documented bug fixes and regression prevention. The home page and interactive site already exist; this is a corrective delivery, not another initial home build. See [execution plan](docs/tasks/liquid-glass-hardening/README.md), [findings](docs/tasks/liquid-glass-hardening/findings.md) and [validation gates](docs/tasks/liquid-glass-hardening/validation.md). Execution is in progress. The [delivery record](docs/tasks/liquid-glass-hardening/result.md) tracks evidence and open gates.
 
 ## Maintenance
 

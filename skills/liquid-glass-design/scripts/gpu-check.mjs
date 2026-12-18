@@ -66,7 +66,7 @@ async function check(browser, label) {
   // Context loss falls back, restoration returns to the GPU.
   step('loss'); r.lossSupported = await page.evaluate(() => gx.lose());
   if (r.lossSupported) {
-    await page.waitForFunction(() => gx.surfaces.canvas.inspect().mode !== 'webgl', null, { timeout: 3000 });
+    await page.waitForFunction(() => gx.surfaces.canvas.inspect().mode === 'blur' && gx.surfaces.gpu.inspect().mode === 'scene', null, { timeout: 3000 });
     r.duringLoss = await page.evaluate(() => ({ canvas: gx.surfaces.canvas.inspect().mode, img: gx.surfaces.gpu.inspect().mode }));
     await page.waitForFunction(() => gx.surfaces.canvas.inspect().mode === 'webgl', null, { timeout: 5000 });
     r.restored = true;
@@ -81,14 +81,16 @@ async function check(browser, label) {
   assert.equal(r.live.builds, 0, 'fusion over pixels must not build maps');
   assert.ok(r.live.draws > 10);
   assert.equal(r.live.group, 'webgl');
-  assert.equal(r.teardown.surfaces, 0); assert.equal(r.teardown.mounted, 0);
+  for (const key of ['surfaces', 'textures', 'mounted', 'filters']) {
+    assert.equal(r.teardown[key], 0, label + ' teardown ' + key);
+  }
   assert.deepEqual(errors, []);
   return r;
 }
 
 try {
-  const results = [await run(playwright.chromium, chromePath ? { executablePath: chromePath } : {}, 'chromium')];
-  try { results.push(await run(playwright.webkit, {}, 'webkit')); }
-  catch (error) { if (error.code === 'ERR_ASSERTION') throw error; results.push({ browser: 'webkit', unavailable: String(error.message).split('\n')[0] }); }
-  console.log(JSON.stringify(results, null, 1));
+  for (const label of ['chromium', 'firefox', 'webkit']) {
+    const options = label === 'chromium' && chromePath ? { executablePath: chromePath } : {};
+    console.log(JSON.stringify(await run(playwright[label], options, label)));
+  }
 } finally { server.close(); }

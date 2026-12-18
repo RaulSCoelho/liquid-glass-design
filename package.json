@@ -4,20 +4,21 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build && node scripts/publish-skill-playground.mjs",
+    "build": "next build",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "lint:typed": "eslint --config eslint.typed.config.mjs .",
     "lint:rules": "node scripts/verify-quality-rules.mjs ./eslint-rules/index.cjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "pnpm lint && pnpm typecheck && pnpm lint:typed && pnpm lint:rules && pnpm test && pnpm build"
+    "check": "node scripts/verify-site-boundary.mjs && pnpm lint && pnpm typecheck && pnpm lint:typed && pnpm lint:rules && pnpm test && pnpm build"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.5.2",
     "lucide-react": "^1.89.0",
+    "motion": "15.0.2",
     "next": "16.5.1",
     "pino": "^10.4.0",
     "react": "19.3.1",

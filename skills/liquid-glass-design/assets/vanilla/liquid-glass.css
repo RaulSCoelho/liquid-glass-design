@@ -14,6 +14,15 @@
   --lg-focus: var(--lg-theme-focus, #2b56c3);
   color: var(--lg-ink);
 }
+/* Paint a local, opaque pair behind text over unconstrained scene pixels. */
+.lg-contrast-label {
+  color: var(--lg-theme-ink, #101827);
+  background-color: var(--lg-theme-solid, #f0f2fa);
+  padding: .1em .4em;
+  border-radius: .35em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 .lg-layer, .lg-highlight {
   position: absolute;
   inset: 0;
@@ -103,5 +112,6 @@
 }
 @media (forced-colors: active) {
   .lg-host { --lg-solid: Canvas; --lg-ink: CanvasText; --lg-focus: Highlight; border: 1px solid CanvasText; }
+  .lg-contrast-label { color: CanvasText; background-color: Canvas; }
 }
 

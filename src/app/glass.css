@@ -59,7 +59,7 @@
    optional filter transmission, without polling. */
 .lg-layer[data-lg-colored] { color: var(--lg-color); transition: color 1ms step-end; }
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="optical"],
-.lg-host[data-lg-color] .lg-layer[data-lg-mode="scene"] .lg-highlight {
+.lg-host[data-lg-color] .lg-layer[data-lg-mode="scene"]::after {
   background-color: color-mix(in oklab, var(--lg-color) calc(var(--lg-glaze) * 100%), transparent);
 }
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="blur"] {
@@ -73,9 +73,15 @@
   .lg-host[data-lg-color][data-lg-ink="auto"] { --lg-ink: oklch(from var(--lg-color) clamp(0, (0.72 - l) * 1000, 1) 0 0); }
 }
 .lg-layer[data-lg-mode="scene"] { background-color: transparent; }
-.lg-layer[data-lg-mode="scene"] .lg-highlight {
+/* Tint the scene below the rim so specular opacity only affects the reflection. */
+.lg-layer[data-lg-mode="scene"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background-color: color-mix(in srgb, var(--lg-tint) calc(var(--lg-tint-opacity, .18) * 100%), transparent);
 }
+.lg-layer[data-lg-mode="scene"] > .lg-highlight { z-index: 1; }
 .lg-scene { position: absolute; overflow: hidden; pointer-events: none; }
 /* GPU scene: tint and rim are evaluated in the shader, so the CSS decorators step aside. */
 .lg-layer[data-lg-mode="webgl"] { background-color: transparent; }
@@ -102,7 +108,7 @@
     backdrop-filter: none;
   }
   .lg-host[data-lg-color] .lg-layer[data-lg-mode] { background-color: color-mix(in oklab, var(--lg-color) 74%, var(--lg-solid)); }
-  .lg-highlight, .lg-scene, .lg-progressive { display: none; }
+  .lg-highlight, .lg-scene, .lg-progressive, .lg-layer[data-lg-mode="scene"]::after { display: none; }
 }
 @media (forced-colors: active) {
   .lg-host { --lg-solid: Canvas; --lg-ink: CanvasText; --lg-focus: Highlight; border: 1px solid CanvasText; }

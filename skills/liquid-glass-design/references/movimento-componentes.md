@@ -20,7 +20,7 @@ Tudo aqui é **composição** sobre `mountGlass`. Nenhum componente tem óptica 
 | `glassTabs(list, { items, onChange, echo, echoStrength, follow, draggable })` | `role=tablist`/`tab`, `radiogroup`/`radio`, botões com `aria-pressed` ou `nav` com links (`aria-current`) | Active Indicator + Hover Echo; teclado com setas (RTL), Home/End; indicador arrastável (solto escolhe o mais próximo). `follow: true`: a biblioteca é dona da seleção, das teclas e do ARIA; o vidro só lê `aria-selected`/`aria-checked`/`aria-pressed`/`aria-current` e escolhe clicando no item |
 | `glassSwitch(input)` | `label > input[type=checkbox][role=switch]` | estado no input nativo; thumb de vidro elástico e `dynamic`; thumb arrastável: soltar além do meio define o estado e o clique da soltura é descartado |
 | `glassSlider(input)` | wrapper > `input[type=range]`; `aria-orientation=vertical` | thumb de vidro segue o valor; teclado e foco nativos |
-| `glassDraggable(host, { bounds, onMove })` | qualquer host focável | inércia `exp(-4.5·dt)`, elástico nas bordas, mola de volta, setas movem; a velocidade decai com o ponteiro parado |
+| `glassDraggable(host, { bounds, onMove })` | qualquer host focável | inércia `exp(-4.5·dt)`, elástico nas bordas, mola de volta, setas movem; a velocidade decai com o ponteiro parado. Em movimento reduzido, o arraste respeita os limites sem deformação nem inércia. |
 | `glassGroup(container, { members, smoothness })` | membros independentes (botões, links) | uma superfície de união suave sob os membros |
 | `glassMorph(host)` | qualquer host | mola em x, y, largura, altura e raio; contorno e óptica coerentes |
 

@@ -14,6 +14,8 @@ O relatório de desempenho registra a versão atual, com comparações de pixels
 
 ## Evolução: validação de cores, movimento, componentes e backends
 
+Os resultados desta tabela são históricos e descrevem o ambiente da execução original.
+
 | Verificação | Comando | Resultado registrado |
 |---|---|---|
 | Unidades (14) | `node --test scripts/optics.test.mjs scripts/features.test.mjs` | 14/14: molas exatas contra RK4 nos três regimes, independência de frame rate 30–144 Hz, stretch com área preservada, gradiente da união contra diferenças finitas, plano elástico, resolução de cor, decoder PNG |
@@ -25,7 +27,7 @@ O relatório de desempenho registra a versão atual, com comparações de pixels
 Correção encontrada pela validação: no WebKit a camada de cena tinha um filho maior que ela, e `objectBoundingBox` considerava esse transbordamento (refração deslocada; paridade 9,45%). A cena agora pinta a fonte como background próprio (paridade 2,46%). O teste de páginas também expôs que uma união sem máscara pintava o retângulo inteiro; agora recorta pela união simples das caixas.
 
 Limites desta validação, explícitos:
-- **Gecko não validado**: o Firefox do Playwright não inicia nesta máquina sem permissões administrativas. O caminho esperado no Firefox é o fallback (sem `backdrop-filter: url()`) e cena/GPU por `scene`, sem prova por pixels aqui.
+- Na execução histórica em Windows, o Firefox do Playwright não iniciou sem permissões administrativas.
 - **WebKit do Playwright não é Safari físico** (macOS/iOS). Sem `canvas.captureStream` no WebKit Windows: o caso de vídeo é pulado e registrado (`video: false`).
 - Sem dispositivos móveis reais, leitores de tela reais ou auditoria WCAG completa; teclado e ARIA foram verificados por script.
 - Blur da GPU é aproximação por mipmap; a paridade mede o conjunto com blur 0.
@@ -34,6 +36,9 @@ Ensaio de comportamento do agente: ver o relatório técnico (agentes independen
 
 ## Executar
 
+- `feature-check.mjs`, `gpu-check.mjs`, `pages-check.mjs` e `lifecycle-check.mjs` exigem Chromium, Firefox e WebKit. Confira o resultado de cada navegador e os campos `video` e `lossSupported` no runner de GPU para identificar casos condicionais. Uma falha de inicialização ou execução do navegador falha o comando.
+- O runner de features compara pixels de backdrop com ganho 0 e 1 no Firefox e WebKit, verifica blur com o opt-in desligado e mede refração da cena SVG. A execução local com Playwright 1.66.0 comprovou SVG Scene e WebGL nos três navegadores. Firefox e WebKit não produziram deslocamento na sonda de backdrop DOM.
+- Rode `node scripts/lifecycle-check.mjs` com Playwright para seleção em RTL, drag consecutivo, cancelamento, troca de itens, envelope da fusão e desmontagem sem notificações tardias.
 - Siga o [contrato de qualidade](contrato-qualidade.md). Os resultados históricos se aplicam às revisões registradas. Na manutenção da skill, teste a instalação da revisão candidata isolada, núcleo, browsers/pixels, feature, GPU, pages, playground e adaptação em projetos representativos. Confira resultados e skips por navegador e cenário. Valide regressões no consumidor com sua própria suíte.
 - Núcleo: `node --test scripts/optics.test.mjs scripts/features.test.mjs`.
 - Navegador Chromium local: node scripts/browser-check.mjs "caminho/para/chrome". O script cria um servidor de loopback, usa perfil temporário e comanda o navegador via CDP. Requer Node 22+ e Chromium instalado. Informe um segundo argumento com caminho de PNG para guardar a captura da galeria em DPR 2. Um terceiro argumento opcional aceita diretório existente para salvar as quatro densidades.

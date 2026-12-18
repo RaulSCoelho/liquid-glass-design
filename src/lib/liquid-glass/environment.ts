@@ -44,6 +44,35 @@ export const observed = new Map<Element, Handlers>();
 export const defaults: GlassOptions = {};
 const updates = new Map<() => unknown, number>();
 let hub: Hub | undefined, frame = 0, timer: ReturnType<typeof setTimeout> | 0 = 0;
+/** Per scheduled render, the host whose document backdrop it will check (null when it cannot pick it). */
+export const renderHosts = new WeakMap<() => unknown, () => HTMLElement | null>();
+let frameVerdicts: Map<HTMLElement, boolean> | undefined;
+
+// Most website specimens sample content outside their host. An intervening backdrop
+// root changes that source, so leave those contexts in the legible fallback.
+const backdropProperties = new Set(["opacity", "filter", "backdrop-filter", "-webkit-backdrop-filter",
+  "clip-path", "mask", "mask-image", "mask-border", "mask-border-source", "mix-blend-mode"]);
+function backdropParent(node: Element): Element | null {
+  const parent = node.assignedSlot ?? node.parentNode;
+  return parent instanceof ShadowRoot ? parent.host : parent instanceof Element ? parent : null;
+}
+
+function readSamplesDocument(host: HTMLElement) {
+  for (let node: Element | null = host; node && node !== document.documentElement; node = backdropParent(node)) {
+    const style = getComputedStyle(node);
+    const nonempty = (name: string) => {
+      const value = style.getPropertyValue(name);
+      return value && value !== "none";
+    };
+    if (Number(style.opacity) < 1 || style.mixBlendMode !== "normal" ||
+        ["filter", "backdrop-filter", "-webkit-backdrop-filter", "clip-path", "mask-image", "mask-border-source"].some(nonempty) ||
+        style.willChange.split(",").some((name) => backdropProperties.has(name.trim()))) return false;
+  }
+  return true;
+}
+
+/** Whether the host's backdrop reaches the document; inside a flush, the verdict read before any write. */
+export const samplesDocument = (host: HTMLElement) => frameVerdicts?.get(host) ?? readSamplesDocument(host);
 
 export const notifyEnvironment = () => { for (const info of observed.values()) info.environment(); };
 
@@ -78,11 +107,21 @@ export function unschedule(render: () => unknown) {
 function flush() {
   frame = 0;
   const started = performance.now();
+  // Read phase: one style flush for the frame instead of one per surface between writes.
+  frameVerdicts = new Map();
   for (const [render, ready] of updates) {
-    if (ready > started) continue;
-    updates.delete(render);
-    render();
-    if (performance.now() - started >= 6) break;
+    const host = ready <= started ? renderHosts.get(render)?.() : null;
+    if (host?.isConnected) frameVerdicts.set(host, readSamplesDocument(host));
+  }
+  try {
+    for (const [render, ready] of updates) {
+      if (ready > started) continue;
+      updates.delete(render);
+      render();
+      if (performance.now() - started >= 6) break;
+    }
+  } finally {
+    frameVerdicts = undefined;
   }
   requestFlush();
 }

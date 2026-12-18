@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { DocPage } from "@/components/composites/docs/doc-page";
 import { CodeBlock, ReportTable } from "@/components/composites/layout-blocks";
 
@@ -43,7 +44,7 @@ export default function Backends() {
           A square <code>.lg-scene</code> layer (side <code>max(w, h) + 2·pad</code>) paints the source <b>as its own background</b>: <code>{"<img>"}</code> with <code>object-fit</code>/<code>object-position</code> resolved; CSS elements with their background layers repositioned. The background colour becomes a layer limited to the source’s box.
         </li>
         <li>
-          Why square and childless: with <code>filterUnits=objectBoundingBox</code>, WebKit scales per axis and computes the box including descendants that overflow; Blink uses the element’s box. A square with no descendants makes the scale identical in both (measured: SVG×GPU parity 2.18% in Blink, 2.46% in WebKit; 9.45% in WebKit before the fix).
+          Why square and childless: with <code>filterUnits=objectBoundingBox</code>, WebKit scales per axis and computes the box including descendants that overflow. Blink uses the element’s box. See the <Link href="/docs/validation/#evolution">historical parity measurements</Link> for the change to a square with no descendants.
         </li>
         <li>
           Batched alignment on scroll/resize: all reads, then all writes (<code>syncScenes</code>); 0 px drift in the scroll test.
@@ -56,7 +57,7 @@ export default function Backends() {
       <h2 id="webgl2">WebGL2</h2>
       <ul>
         <li>
-          A separate module, <code>webgl.mjs</code> (4.2 KiB gzip), imported through <code>import()</code> only when a surface needs it. Unused, it costs nothing.
+          The separate <code>webgl.mjs</code> module loads through <code>import()</code> when a surface needs it. See <Link href="/performance/#weight">Download weight</Link> for the historical measurement.
         </li>
         <li>
           One shared WebGL2 context; each surface gets a 2D <code>{"<canvas>"}</code> and copies the result with <code>drawImage</code>.

@@ -38,6 +38,7 @@ Tokens padrão ficam em `:where(:root)` (especificidade zero): `--lg-color-prima
 
 - Transparência reduzida e cores forçadas: superfície sólida `color-mix(var(--lg-color) 74%, var(--lg-solid))`; em cores forçadas o sistema prevalece.
 - Verifique contraste do texto sobre o fundo efetivo (glaze + cena), não sobre o token puro. `ink: 'auto'` resolve preto/branco, mas não substitui medir em fundos reais.
+- Em cenas de luminância desconhecida ou extrema, use um par opaco de primeiro plano e fundo atrás do texto, na camada de conteúdo. Na referência, `<span class="lg-contrast-label">Rótulo</span>` usa `--lg-theme-ink` e `--lg-theme-solid` desde o HTML inicial, com cores do sistema em cores forçadas. Adapte ao par acessível do projeto e preserve a refração no restante da superfície. [WCAG 2.2, contraste mínimo](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)
 - Não codifique estado só por cor: badges e toasts levam texto.
 
 ## Exemplos

@@ -50,22 +50,24 @@ export default function GettingStarted() {
         Install with the <a href="https://skills.sh">skills CLI</a>:
       </p>
       <InstallCommand className="mb-4" />
-      <p>Or copy the skill folder into your agent’s skills directory:</p>
-      <CodeBlock code="cp -r skills/liquid-glass-design <your-agent-skills-directory>/" />
+      <p>From the repository root, run this with the path to your agent’s skills directory:</p>
+      <CodeBlock code={`agent_skills_dir="$HOME/.agents/skills"
+mkdir -p "$agent_skills_dir"
+cp -R skills/liquid-glass-design "$agent_skills_dir/"`} copy label="manual install commands" />
       <Callout title="Then ask for it">
         “Add a refractive Liquid Glass button to this page.” · “Convert these tabs to a glass segmented control with a hover echo.” · “Review this component against the Liquid Glass validation checklist.”
       </Callout>
 
       <h2 id="first">Your first glass surface</h2>
       <p>
-        Without a framework, copy <code>liquid-glass.css</code> and the <code>liquid-glass</code>, <code>optics</code>, <code>geometry</code>, <code>maps</code>, <code>resources</code> and <code>webgl</code> modules next to your page, and serve it over HTTP.
+        Without a framework, place the distributed <code>assets/vanilla/</code> directory at <code>./glass/</code> next to your page, keeping its files together, and serve the page over HTTP.
       </p>
       <CodeBlock code={firstSurface} copy label="first glass surface snippet" />
       <FirstSurfaceDemo />
       <p>The surface starts in the shared fallback. Optical rendering is promoted only after it is verified with real pixels on your target browser, in one central place:</p>
       <CodeBlock code="configureGlass({ backdropVerified: true }); // only where real pixels were checked" />
       <Callout title="Where refraction works today">
-        The live-backdrop path renders in Chromium-based browsers. Glass over a known image, canvas or video uses the scene backends, which were also validated in Playwright WebKit. Firefox, physical Safari and mobile devices are not yet validated; they get the fallback.
+        Live DOM backdrop refraction was verified in the Chromium Home specimen and six portaled examples. Playwright Firefox and WebKit used the fallback in those portals. Controlled sources can use SVG Scene or WebGL2 where the runtime and source support them. Physical Safari and mobile devices still need device testing.
       </Callout>
     </DocPage>
   );

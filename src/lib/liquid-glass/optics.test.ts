@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { distanceTransform } from "./distance-transform";
 import { analyticField, resolveGeometry, type GeometryOption } from "./geometry";
-import { mapResolution } from "./maps";
+import { createMaps, mapResolution, type MapArgs } from "./maps";
 import { encodeOffset, interpolate, resolveMaterial, sampleTable, slope, trace } from "./optics";
+import { resourceStats, retainMaps } from "./resources";
 
 describe("optics", () => {
   it("Snell produces signed, finite offsets and neutral transmission", () => {
@@ -102,5 +103,50 @@ describe("optics", () => {
     expect(mapResolution(8000, 8, "high", 3).cols).toBeLessThanOrEqual(1600);
     expect(mapResolution(64, 64, "standard", 1, { bezel: 3 }).cols).toBe(170);
     expect(mapResolution(64, 64, "standard", 1, { radii: [1, 0, 20, 18] }).cols).toBe(192);
+  });
+
+  it("distance transform has no finite distance when the mask has no matching seed", () => {
+    expect([...distanceTransform(new Uint8Array(6), 3, 2, 1, 2, 1)]).toEqual(Array(6).fill(Infinity));
+  });
+
+  it("map leases deduplicate the same key and discard unused jobs independently", async () => {
+    const args = {} as MapArgs;
+    const before = resourceStats();
+    const first = retainMaps({ displacement: "test-displacement-a" }, args, 0);
+    const shared = retainMaps({ displacement: "test-displacement-a" }, args, 0);
+    const distinct = retainMaps({ displacement: "test-displacement-b" }, args, 0);
+    const queued = resourceStats();
+    expect(queued.misses - before.misses).toBe(2);
+    expect(queued.deduplicated - before.deduplicated).toBe(1);
+    expect(queued.queued - before.queued).toBe(2);
+    for (const lease of [first, shared, distinct]) lease.release();
+    const results = await Promise.allSettled([first.ready, shared.ready, distinct.ready]);
+    const reasons = results.map((result) => (result.status === "rejected" ? result.reason : null));
+    expect(reasons.every((reason) => reason?.name === "AbortError")).toBe(true);
+    expect(reasons[0]).toBe(reasons[1]);
+    expect(reasons[0]).not.toBe(reasons[2]);
+    expect(resourceStats().queued).toBe(before.queued);
+  });
+
+  it("analytic circle mask keeps a transparent exterior and partial edge coverage", async () => {
+    let pixels = new Uint8ClampedArray();
+    const canvas = {
+      getContext: () => ({
+        createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+        putImageData: (image: { data: Uint8ClampedArray<ArrayBuffer> }) => { pixels = image.data; },
+      }),
+      convertToBlob: async () => new Blob([pixels]),
+    } as unknown as OffscreenCanvas;
+    const args: MapArgs = { width: 9, height: 9, cols: 9, rows: 9, fieldKey: "test-circle",
+      shape: resolveGeometry("circle", 9, 9), material: resolveMaterial(), mask: true };
+    const { maskBlob } = await createMaps(args, canvas);
+    const rgba = new Uint8Array(await maskBlob!.arrayBuffer());
+    const alpha = (x: number, y: number) => rgba[(y * args.cols + x) * 4 + 3];
+    expect(alpha(0, 0)).toBe(0);
+    expect(alpha(4, 4)).toBe(255);
+    expect(alpha(1, 1)).toBeGreaterThan(0);
+    expect(alpha(1, 1)).toBeLessThan(255);
+    expect(alpha(1, 1)).toBe(alpha(7, 7));
+    await expect(createMaps(args, { getContext: () => null } as unknown as OffscreenCanvas)).rejects.toThrow(/Canvas 2D unavailable/);
   });
 });

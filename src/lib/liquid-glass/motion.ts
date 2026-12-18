@@ -99,6 +99,7 @@ export function animate<T extends Values>(initial: T, { spring = springs.smooth,
     onRest?.(values);
   };
   const step = (dt: number) => {
+    if (reducedMotion()) { settle(); return false; }
     let moving = false;
     for (const key in values) {
       const [x, v] = springStep(values[key] - targets[key], velocities[key], dt, config.stiffness, config.damping, config.mass);

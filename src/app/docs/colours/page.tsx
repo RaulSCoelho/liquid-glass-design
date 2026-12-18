@@ -81,6 +81,9 @@ export default function Colours() {
         <li>
           Check text contrast against the effective background (glaze plus scene), not against the bare token. <code>ink: &apos;auto&apos;</code> resolves black or white, but it does not replace measuring on real backgrounds.
         </li>
+        <li>
+          Over imagery that can vary from black to white, give the label an opaque theme surface and its matching foreground. The specimen captions use <code>bg-case</code> and a theme foreground outside the filtered layer.
+        </li>
         <li>Do not encode state by colour alone: badges and toasts carry text.</li>
       </ul>
 

@@ -1,65 +1,22 @@
 // Optics: material presets and the refraction profile shared by the map generator and the GPU backend.
 
-export type Profile = "circle" | "squircle" | "concave" | "lip";
-
-export type Material = {
-  profile: Profile;
-  index: number;
-  relief: number;
-  thickness: number;
-  bezel: number;
-  refraction: number;
-  zoom: number;
-  specular: number;
-  lightAngle: number;
-  saturation: number;
-  blur: number;
-  tintOpacity: number;
-  dispersion: number;
-  fresnel: number;
-  brightness: number;
-  contrast: number;
-};
-
-export type MaterialOption = string | (Partial<Record<keyof Material, unknown>> & { preset?: string }) | undefined;
+import { materials, type Material, type MaterialOption, type Profile } from "./materials";
+export { materials, type Material, type MaterialOption, type Profile } from "./materials";
 
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 const finite = (value: unknown, fallback: number) => (Number.isFinite(value) ? (value as number) : fallback);
 const range = (value: unknown, fallback: number, min: number, max: number) => clamp(finite(value, fallback), min, max);
 const profiles = new Set<unknown>(["circle", "squircle", "concave", "lip"]);
 
-const clear: Readonly<Material> = Object.freeze({
-  profile: "squircle",
-  index: 1.5,
-  relief: 10,
-  thickness: 22,
-  bezel: 18,
-  refraction: 1,
-  zoom: 1,
-  specular: 0.5,
-  lightAngle: -65,
-  saturation: 1.22,
-  blur: 0.7,
-  tintOpacity: 0.14,
-  // Optional optics. Neutral defaults keep the baseline output and cost unchanged.
-  dispersion: 0,
-  fresnel: 0,
-  brightness: 1,
-  contrast: 1,
-});
-
-export const materials: Readonly<Record<string, Readonly<Material>>> = Object.freeze({
-  clear,
-  frost: Object.freeze({ ...clear, relief: 7, thickness: 15, blur: 7, tintOpacity: 0.36 }),
-  lip: Object.freeze({ ...clear, profile: "lip" as const, bezel: 20, thickness: 18 }),
-  lens: Object.freeze({ ...clear, thickness: 27, zoom: 1.2, blur: 0 }),
-});
+function isPreset(name: unknown): name is keyof typeof materials {
+  return typeof name === "string" && Object.hasOwn(materials, name);
+}
 
 export function resolveMaterial(material: MaterialOption = "clear"): Material {
   const overrides = typeof material === "object" && material !== null ? material : {};
-  const name = typeof material === "string" ? material : (overrides as { preset?: unknown }).preset;
-  const base = typeof name === "string" && Object.hasOwn(materials, name) ? materials[name] : clear;
-  const o = overrides as Partial<Record<keyof Material, unknown>>;
+  const name = typeof material === "string" ? material : overrides.preset;
+  const base = isPreset(name) ? materials[name] : materials.clear;
+  const o = overrides;
   return {
     profile: profiles.has(o.profile) ? (o.profile as Profile) : base.profile,
     index: range(o.index, base.index, 1, 2.5),

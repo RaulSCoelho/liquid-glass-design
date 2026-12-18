@@ -26,41 +26,61 @@ export function requestSceneSync() {
 export function cancelSceneSync() {
   if (sceneFrame) cancelAnimationFrame(sceneFrame);
   sceneFrame = 0;
+  cssWatch?.abort();
+  cssWatch = undefined;
+  cancelAnimationFrame(cssFrame);
+  cssFrame = 0;
+  cssMotion.clear();
 }
 
 // CSS-driven motion (a component library's transitions or keyframes) moves scene hosts without a JS
 // frame callback: while a geometric transition or animation runs on a scene host, its source or an
 // ancestor of either, scenes re-align every frame. JS-driven motion calls syncScenes() itself.
-const cssMotion = new Map<EventTarget, number>();
-let cssFrame = 0, cssWatching = false;
+const cssMotion = new Map<Node, Map<string, number>>();
+let cssFrame = 0, cssWatch: AbortController | undefined;
+let sceneRemoved = false;
+const hasSceneUnder = (target: Node) => [...scenes].some((scene) => target.contains(scene.node) || target.contains(scene.source));
+export function removeScene(entry: SceneEntry) {
+  if (scenes.delete(entry)) sceneRemoved = true;
+}
 function cssMotionLoop() {
   cssFrame = 0;
+  for (const target of cssMotion.keys()) {
+    if (!target.isConnected || (sceneRemoved && !hasSceneUnder(target))) cssMotion.delete(target);
+  }
+  sceneRemoved = false;
+  if (!cssMotion.size || !scenes.size) return;
   syncScenes();
-  for (const target of cssMotion.keys()) if (!(target as Node).isConnected) cssMotion.delete(target);
-  if (cssMotion.size && scenes.size) cssFrame = requestAnimationFrame(cssMotionLoop);
+  cssFrame = requestAnimationFrame(cssMotionLoop);
 }
 export function watchCssMotion() {
-  if (cssWatching || typeof document === "undefined") return;
-  cssWatching = true;
-  type MotionEvent = Event & { propertyName?: string };
-  const moves = (event: MotionEvent) => {
-    const target = event.target as Partial<Node> | null;
-    return !/color|opacity|shadow|outline|filter/.test(event.propertyName ?? "")
-      && [...scenes].some((scene) => target?.contains?.(scene.node) || target?.contains?.(scene.source));
-  };
+  if (cssWatch || typeof document === "undefined") return;
+  cssWatch = new AbortController();
+  const options = { capture: true, signal: cssWatch.signal };
+  type MotionEvent = Event & { propertyName?: string; animationName?: string; pseudoElement?: string };
+  const eventKey = ({ propertyName, animationName, pseudoElement }: MotionEvent) =>
+    `${propertyName ? "transition" : "animation"}:${propertyName ?? animationName}:${pseudoElement ?? ""}`;
   const start = (event: MotionEvent) => {
-    if (!scenes.size || !moves(event) || !event.target) return;
-    cssMotion.set(event.target, (cssMotion.get(event.target) ?? 0) + 1);
+    const target = event.target;
+    if (!(target instanceof Node) || /color|opacity|shadow|outline|filter/.test(event.propertyName ?? "") || !hasSceneUnder(target)) return;
+    const runs = cssMotion.get(target) ?? new Map<string, number>();
+    const key = eventKey(event);
+    runs.set(key, (runs.get(key) ?? 0) + 1);
+    cssMotion.set(target, runs);
     if (!cssFrame) cssFrame = requestAnimationFrame(cssMotionLoop);
   };
-  const end = (event: Event) => {
-    if (!event.target || !cssMotion.has(event.target)) return;
-    const left = cssMotion.get(event.target)! - 1;
-    if (left > 0) cssMotion.set(event.target, left); else cssMotion.delete(event.target);
+  const end = (event: MotionEvent) => {
+    const target = event.target;
+    if (!(target instanceof Node)) return;
+    const runs = cssMotion.get(target);
+    const key = eventKey(event), count = runs?.get(key);
+    if (!runs || !count) return;
+    if (count === 1) runs.delete(key); else runs.set(key, count - 1);
+    if (!runs.size) cssMotion.delete(target);
     requestSceneSync();
   };
-  for (const type of ["transitionrun", "animationstart"]) document.addEventListener(type, start, true);
-  for (const type of ["transitionend", "transitioncancel", "animationend", "animationcancel"]) document.addEventListener(type, end, true);
+  for (const type of ["transitionrun", "animationstart"]) document.addEventListener(type, start, options);
+  for (const type of ["transitionend", "transitioncancel", "animationend", "animationcancel"]) document.addEventListener(type, end, options);
 }
 
 // Scene paint helpers. WebKit sizes objectBoundingBox from overflowing descendants, so the
@@ -78,7 +98,7 @@ const splitLayers = (list: string) => {
   return out;
 };
 // A computed offset as percent + px ("50%", "10px", "calc(100% - 10px)").
-function offsetParts(token: string) {
+export function offsetParts(token: string) {
   let percent = 0, px = 0;
   for (const [, sign, number, unit] of token.matchAll(/([+-]?)\s*([\d.]+)(%|px)/g)) {
     const value = (sign === "-" ? -1 : 1) * Number(number);
@@ -87,7 +107,7 @@ function offsetParts(token: string) {
   return { percent, px };
 }
 
-/** The computed paint of a scene source, read once when its scene is created. */
+/** The computed paint of a scene source, refreshed when the source is invalidated. */
 export type ScenePaintStyle = Pick<CSSStyleDeclaration, "objectFit" | "objectPosition" | "backgroundImage" | "backgroundSize"
   | "backgroundPositionX" | "backgroundPositionY" | "backgroundRepeat" | "backgroundColor">;
 

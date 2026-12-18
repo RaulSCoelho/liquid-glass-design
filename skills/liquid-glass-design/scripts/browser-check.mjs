@@ -196,6 +196,12 @@ try {
   assert.ok(batch.ids.length<24 && batch.hits>0);
   assert.ok(batch.entries<=256 && batch.cacheBytes<=16*1024*1024);
   assert.ok(batch.timings.some(item => item.geometry === 'raster' && item.thread === 'worker'));
+  await js("document.body.style.filter='brightness(1)'; fixture.cardGlass.update({})");
+  await until(() => js("fixture.cardGlass.inspect().mode==='blur'"));
+  assert.equal(await js("document.querySelector('#card > .lg-layer').style.getPropertyValue('--lg-filter')"),'');
+  await js("document.body.style.filter=''; fixture.cardGlass.update({})");
+  await until(() => js("fixture.cardGlass.inspect().mode==='optical'"));
+  assert.equal(await js('fixture.glassStats().displacementBuilds'),batch.displacementBuilds);
   await js('fixture.cardGlass.update({backdropVerified:false})');
   await until(() => js("fixture.cardGlass.inspect().mode==='blur'"));
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-transparency',value:'reduce'}]});

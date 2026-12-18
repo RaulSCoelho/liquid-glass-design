@@ -73,7 +73,7 @@ export default function Home() {
         </div>
       </Room>
 
-      <Room id="report" title="Condition report" intro="Measured with the benchmark that ships with the skill. Windows, Chrome 159 headless, medians of three rounds.">
+      <Room id="report" title="Condition report" intro="Reference benchmark from the skill. Windows, Chrome 159 headless, medians of three rounds.">
         <ReportTable
           head={["Surfaces", "Cold mount", "Remount", "Light change"]}
           numeric={[1, 2, 3]}
@@ -84,7 +84,7 @@ export default function Home() {
           ]}
         />
         <Note>
-          Times are rounded to whole frames because the fixture waits for one animation frame. Engine core: 15.6 KiB gzip; the WebGL2 backend (4.2 KiB) loads only when a surface needs it. Firefox, physical Safari and mobile devices are not yet validated. <Link href="/performance/">Full report</Link>
+          The fixture waits one animation frame. In this baseline, the engine core was 15.6 KiB gzip and the on-demand WebGL2 backend was 4.2 KiB. <Link href="/performance/">Full report</Link>
         </Note>
       </Room>
 

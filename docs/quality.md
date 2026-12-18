@@ -10,7 +10,7 @@
 | `pnpm lint:rules` | Self-check that the local rules in `eslint-rules/` accept valid and reject invalid samples |
 | `pnpm test` | Vitest unit tests in Node for `src/**/*.test.ts` (environment validation, log redaction) |
 | `pnpm build` | Static export to `out/` compiles and prerenders every route |
-| `pnpm check` | All of the above in that order for website implementation and integration changes |
+| `pnpm check` | Runs the site boundary guard, then the lint, type, test and build commands above in order |
 
 Run a scoped test with `pnpm test src/lib/env.test.ts`. Use `pnpm check` for website implementation and integration. For a documentation-only review or edit, verify links, commands, consistency, scope and the diff. Keep the same `PAGES_BASE_PATH` for both build and structural verification. See [onboarding](onboarding.md#first-run) for the preview commands.
 
@@ -27,6 +27,8 @@ The skill's own checks (`skills/liquid-glass-design/scripts/`, for example `feat
 ## Testing strategy
 
 Baseline source inspection (2026-12-10): website unit tests include environment/logger, glass target selection, optics, motion, playground config and docs navigation. Skill has separate unit and browser/feature/GPU/pages runners and historical benchmark evidence. The website deployment workflow exists and runs `pnpm check` plus export verification; the skill workflow checks discovery/install from the remote repository. The runtime suites must run and validate the exact candidate locally or in CI before publication. These are source observations, not fresh passing results. Browser/E2E coverage of all real website interactions, frame-level optical evidence and isolated distribution must be established by the hardening task.
+
+The [candidate workflow](../.github/workflows/validate-skill-candidate.yml) installs the packed skill independently and runs the browser suites without publishing it. The Pages workflow checks the digest before assembly. For a served website export use `node scripts/website-check.mjs <base-url> standalone|assembled` with `LG_PLAYWRIGHT`.
 
 UI checks for each interface change: desktop/mobile and relevant breakpoints, light/dark/system themes, keyboard/touch, visible focus, contrast over the effective background, reduced motion, reduced transparency, forced colors, failure and the fallback with optics unavailable. Use `modern-web-guidance` before/during HTML/CSS/JS work, shadcn registry and React/composition guidance while building, then `web-design-guidelines` plus `impeccable` critique before completion. Use real browser interaction and pixels (including sequences during motion); computed styles, UA and `CSS.supports` are not optical proof. Validate the playground(s), lifecycle and teardown, regressions and actual target contexts.
 

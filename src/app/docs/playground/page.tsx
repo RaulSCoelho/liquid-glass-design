@@ -15,7 +15,7 @@ const exported = `{
   "components": { "tabs": { "echoStrength": 0.42 }, "group": { "smoothness": 18 }, "motion": { "spring": "smooth" } },
   "scene": { "background": "gradient", "backend": "auto", "verified": true },
   "view": { "theme": "light", "count": 1 },
-  "usage": "mountGlass(element, {\\"geometry\\":{…},\\"material\\":{\\"preset\\":\\"clear\\",\\"thickness\\":40},…});"
+  "usage": "mountGlass(element, {\\"geometry\\":{\\"type\\":\\"rounded\\",\\"radius\\":22},\\"material\\":{\\"preset\\":\\"clear\\",\\"thickness\\":40},\\"color\\":\\"success\\",\\"tint\\":0.5,\\"transmit\\":0.5,\\"elastic\\":true});"
 }`;
 
 export default function Playground() {
@@ -49,7 +49,7 @@ export default function Playground() {
           <b>Colour</b>: semantic tokens, custom colour, tint, transmission.
         </li>
         <li>
-          <b>Geometry</b>: pill, circle, rounded (radius), ellipse, custom path; width/height; elastic; live stretch.
+          <b>Geometry</b>: pill, circle, rounded (radius), ellipse, squircle, custom path; width/height; elastic; live stretch.
         </li>
         <li>
           <b>Components</b>: tabs with Hover Echo (strength), fusion (smoothness), morph (spring).
@@ -81,7 +81,7 @@ export default function Playground() {
           <code>components</code> maps to the options of <code>glassTabs</code>, <code>glassGroup</code> and <code>springs[...]</code>.
         </li>
         <li>
-          Import accepts only <code>format: &quot;liquid-glass/config&quot;</code>.
+          Import accepts <code>format: &quot;liquid-glass/config&quot;</code> with <code>version: 1</code> and values represented by the editor controls.
         </li>
       </ul>
       <p>

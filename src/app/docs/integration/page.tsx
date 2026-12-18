@@ -64,7 +64,7 @@ export default function Integration() {
     >
       <h2 id="minimal-html">Minimal HTML</h2>
       <p>
-        Copy <code>liquid-glass.css</code>, <code>liquid-glass.mjs</code>, <code>optics.mjs</code>, <code>geometry.mjs</code>, <code>maps.mjs</code>, <code>resources.mjs</code> <b>and <code>webgl.mjs</code></b> from the <code>assets/vanilla</code> directory. <code>webgl.mjs</code> is only downloaded through <code>import()</code> when a surface uses the GPU, but it must sit alongside the others. Optional: <code>motion.mjs</code> for motion, and <code>components.mjs</code> + <code>components.css</code> for the reference behaviours.
+        Copy <code>liquid-glass.css</code>, <code>liquid-glass.mjs</code>, <code>optics.mjs</code>, <code>geometry.mjs</code>, <code>maps.mjs</code>, <code>resources.mjs</code>, <code>source-position.mjs</code> <b>and <code>webgl.mjs</code></b> from the <code>assets/vanilla</code> directory. <code>webgl.mjs</code> is only downloaded through <code>import()</code> when a surface uses the GPU, but it must sit alongside the others. Optional: <code>motion.mjs</code> for motion, and <code>components.mjs</code> + <code>components.css</code> for the reference behaviours.
       </p>
       <p>
         Serve the files over HTTP (for example, <code>node scripts/serve.mjs</code>). Keep <code>maps.mjs</code> as a Worker entry point in your bundler. Blur mode is available without confirming optical capability. For the full mode, pass the verified capability in one central place after validating pixels on the target.
