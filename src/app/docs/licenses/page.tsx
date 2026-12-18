@@ -40,6 +40,9 @@ export default function Licenses() {
           Test and playground backgrounds: CSS gradients, code-generated canvas and video derived from that canvas (<code>captureStream</code>). No external media.
         </li>
       </ul>
+      <p>
+        This website’s Lens recipe plate (<code>public/plates/waves.jpg</code>, not part of the package): photo by Martin Martz on Unsplash, used under the <a href="https://unsplash.com/license">Unsplash License</a>.
+      </p>
 
       <h2 id="dependencies">Dependencies</h2>
       <p>

@@ -6,6 +6,7 @@ export const plates = {
   target: "/plates/target.svg",
   rays: "/plates/rays.svg",
   photo: "/plates/photo.jpg",
+  waves: "/plates/waves.jpg",
 } as const;
 export type PlateName = keyof typeof plates;
 
@@ -21,9 +22,11 @@ export function Case({
     <figure
       data-case
       // The target and rays plates are light in both themes: their glass and text stay light-themed.
-      data-theme={plate && plate !== "photo" ? "light" : undefined}
+      data-theme={plate === "target" || plate === "rays" ? "light" : undefined}
       className={cn(
         "relative m-0 text-foreground overflow-hidden rounded-2xl bg-case shadow-[inset_0_2px_0_rgb(0_0_0/.05),0_30px_60px_-40px_rgb(0_0_0/.45)]",
+        // The case's own view timeline drives its plate's parallax: the clipping boxes inside it never scroll.
+        plate === "waves" && "[view-timeline:--plate]",
         className,
       )}
       {...props}
@@ -40,7 +43,7 @@ export function Case({
 }
 
 export function Plate({ name }: { name: PlateName }) {
-  return (
+  const image = (
     <Image
       unoptimized
       fill
@@ -50,6 +53,13 @@ export function Plate({ name }: { name: PlateName }) {
       draggable={false}
       className="object-cover select-none"
     />
+  );
+  if (name !== "waves") return image;
+  // A taller plate that drifts with the page scroll, clipped to the case: glass over it stays put while its backdrop moves.
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]">
+      <div className="lg-scroll-parallax absolute inset-x-0 -inset-y-[20%]">{image}</div>
+    </div>
   );
 }
 

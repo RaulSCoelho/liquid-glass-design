@@ -259,3 +259,28 @@
     --fade-end-pos: 0;
   }
 }
+
+/*
+ * Scroll parallax: the element drifts against the page scroll while an ancestor carrying
+ * view-timeline: --plate crosses the viewport (a named timeline, because overflow clips in between are
+ * scroll containers that never scroll). Its box must overhang its clip by at least 12% of its own
+ * height on each side. Static without scroll-driven animations or with reduced motion.
+ */
+@keyframes scroll-parallax {
+  from {
+    translate: 0 12%;
+  }
+  to {
+    translate: 0 -12%;
+  }
+}
+@utility lg-scroll-parallax {
+  animation: scroll-parallax linear both;
+  animation-timeline: --plate;
+  @supports not (view-timeline: --plate) {
+    animation: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}

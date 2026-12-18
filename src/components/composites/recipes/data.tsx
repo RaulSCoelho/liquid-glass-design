@@ -77,7 +77,7 @@ export const families: Family[] = [
     id: "motion-and-shape",
     name: "Motion and shape",
     recipes: [
-      { name: "Lens", plate: "target", allowOvershoot: true, label: ["focusable div", "circle · lens", "drag · arrows"], mount: "glassDraggable(lens, { geometry: 'circle', material: 'lens', bounds: lens.parentElement })", Demo: LensDemo },
+      { name: "Lens", plate: "waves", allowOvershoot: true, label: ["focusable div", "circle · lens", "drag · arrows"], mount: "glassDraggable(lens, { geometry: 'circle', material: 'lens', bounds: lens.parentElement })", Demo: LensDemo },
       { name: "Draggable", plate: "rays", allowOvershoot: true, label: ["div[role=button][tabindex=0]", "pill · frost · inertia", "drag · arrows"], mount: "glassDraggable(handle, { material: 'frost', bounds: handle.parentElement })", Demo: DraggableDemo },
       { name: "Morphing", plate: "target", label: ["details + summary", "rounded · primary · spring"], mount: "const morph = glassMorph(summary, { color: 'primary', tint: 0.85, ink: 'theme' }); morph.to({ width: 240, height: 130, radius: 20 })", Demo: MorphDemo },
       { name: "Fusion", plate: "rays", allowOvershoot: true, label: ["buttons in a group", "smooth union · draggable members"], mount: "const group = glassGroup(row, { members: ':scope > button', smoothness: 22, color: 'primary', tint: 0.6, ink: 'theme' }); for (const b of buttons) glassDraggable(b, { glass: false, bounds: row, onMove: group.refreshNow })", Demo: FusionDemo },
