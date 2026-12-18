@@ -33,10 +33,15 @@ async function check(browser, label) {
   await page.waitForTimeout(800);
   r.recipes = await page.evaluate(() => ({ layers: document.querySelectorAll('.lg-layer').length,
     modes: [...new Set([...document.querySelectorAll('.lg-layer')].map(l => l.dataset.lgMode))] }));
-  const builds = () => page.evaluate(async () => (await import('/assets/vanilla/liquid-glass.mjs')).glassStats().generated);
-  // Measure only after initial generation has settled (counter unchanged for 600 ms).
-  const settle = async () => { let last = -1, now = await builds(); while (now !== last) { last = now; await page.waitForTimeout(600); now = await builds(); } return now; };
+  const stats = () => page.evaluate(async () => (await import('/assets/vanilla/liquid-glass.mjs')).glassStats());
+  const builds = async () => (await stats()).generated;
+  // Measure only after initial generation has settled: nothing queued or building, counter unchanged for 600 ms.
+  const idle = s => !s.queued && !s.running && !s.decoding;
+  const settle = async () => { let last, now = await stats();
+    do { last = now; await page.waitForTimeout(600); now = await stats(); } while (now.generated !== last.generated || !idle(now));
+    return now.generated; };
   const before = await settle();
+  r.recipes.settled = await stats();
   await page.selectOption('#color', 'danger');
   await page.waitForTimeout(400);
   r.recipes.colorBuilds = (await builds()) - before;
@@ -173,7 +178,7 @@ async function check(browser, label) {
   assert.equal(r.playground.tabletDiagnostics, 768, 'diagnostics span both tablet columns');
   r.errors = errors;
   assert.ok(r.recipes.layers >= 25, label + ' recipes mounted');
-  assert.equal(r.recipes.colorBuilds, 0, 'recipe colour change builds no maps');
+  assert.equal(r.recipes.colorBuilds, 0, 'recipe colour change builds no maps; settled ' + JSON.stringify(r.recipes.settled));
   assert.equal(r.recipes.tabs.selected, 't2'); assert.ok(r.recipes.tabs.panel2);
   assert.equal(r.recipes.menubar, 'Editar');
   assert.equal(r.recipes.dropdown.expanded, 'true');
