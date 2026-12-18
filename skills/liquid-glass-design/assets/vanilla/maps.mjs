@@ -1,5 +1,5 @@
 import { analyticField, distanceTransform, distanceTransformSteps } from './geometry.mjs';
-import { clamp, encodeOffset, interpolate, sampleTable, trace } from './optics.mjs';
+import { clamp, encodeOffset, interpolate, offsetTable, sampleTable } from './optics.mjs';
 
 const qualityProfiles = Object.freeze({
   low: { density: 2, budget: 80000 },
@@ -123,7 +123,7 @@ function opticalTables(material, bezel, displacement, highlight) {
     const key = index + ':' + thickness;
     offsets = table.offsets.get(key);
     if (!offsets) {
-      offsets = Float32Array.from(table.grades, grade => trace(grade,index,thickness));
+      offsets = offsetTable(table.grades, index, thickness, bezel);
       if (table.offsets.size >= 8) table.offsets.delete(table.offsets.keys().next().value);
       table.offsets.set(key,offsets);
     }

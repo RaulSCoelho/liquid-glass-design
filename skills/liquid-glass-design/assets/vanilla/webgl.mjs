@@ -2,7 +2,7 @@
 // refracts an explicit pixel source (<video>, <canvas>, or an image under changing geometry).
 // It evaluates the same analytic geometry and the same optics tables (optics.mjs) per pixel,
 // so morphing and fusion need no map generation. It cannot see DOM pixels: none can.
-import { sampleTable, trace } from './optics.mjs';
+import { offsetTable, sampleTable } from './optics.mjs';
 import { offsetParts } from './source-position.mjs';
 
 const MAX_SHAPES = 32;
@@ -171,9 +171,10 @@ function uploadTable(state, material, bezel) {
   gl.bindTexture(gl.TEXTURE_2D, state.lut);
   if (state.lutKey === key) return;
   const grades = sampleTable(material, bezel);
+  const offsets = offsetTable(grades, material.index, material.thickness, bezel);
   const data = new Float32Array(513 * 2);
   for (let i = 0; i <= 512; i++) {
-    data[i] = trace(grades[i], material.index, material.thickness);
+    data[i] = offsets[i];
     data[513 + i] = -grades[i] / Math.hypot(1, grades[i]);
   }
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 513, 2, 0, gl.RED, gl.FLOAT, data);

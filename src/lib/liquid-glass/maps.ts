@@ -2,7 +2,7 @@
 // Runs in the maps Worker (maps-worker.ts) or, without one, on the main thread in time slices.
 import { distanceTransform, distanceTransformSteps } from "./distance-transform";
 import { analyticField, type Shape } from "./geometry";
-import { clamp, encodeOffset, interpolate, sampleTable, trace, type Material } from "./optics";
+import { clamp, encodeOffset, interpolate, offsetTable, sampleTable, type Material } from "./optics";
 
 export type MapArgs = {
   width: number;
@@ -159,7 +159,7 @@ function opticalTables(material: Material, bezel: number, displacement?: boolean
     const key = index + ":" + thickness;
     offsets = table.offsets.get(key);
     if (!offsets) {
-      offsets = Float32Array.from(table.grades, (grade) => trace(grade, index, thickness));
+      offsets = offsetTable(table.grades, index, thickness, bezel);
       if (table.offsets.size >= 8) table.offsets.delete(table.offsets.keys().next().value as string);
       table.offsets.set(key, offsets);
     }

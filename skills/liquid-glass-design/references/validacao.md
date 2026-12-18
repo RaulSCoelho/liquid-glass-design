@@ -31,6 +31,7 @@ Limites desta validação, explícitos:
 - **WebKit do Playwright não é Safari físico** (macOS/iOS). Sem `canvas.captureStream` no WebKit Windows: o caso de vídeo é pulado e registrado (`video: false`).
 - Sem dispositivos móveis reais, leitores de tela reais ou auditoria WCAG completa; teclado e ARIA foram verificados por script.
 - Blur da GPU é aproximação por mipmap; a paridade mede o conjunto com blur 0.
+- O compositor por software do Chromium (SwiftShader, padrão do Playwright sem GPU) corta e espelha a borda inferior/direita de qualquer `backdrop-filter`, inclusive `blur()` CSS, quando o elemento tem `scale` menor que 1 em algum eixo (press, stretch de drag). Com composição por GPU (`--ignore-gpu-blocklist`, até llvmpipe) o mesmo caso renderiza correto. Prova visual de superfície escalada ou em drag exige composição por GPU.
 
 Ensaio de comportamento do agente: ver o relatório técnico (agentes independentes com pedidos simples, sem orientação adicional).
 

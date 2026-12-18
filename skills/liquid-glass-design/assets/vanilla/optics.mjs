@@ -3,6 +3,9 @@ const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
 const range = (value, fallback, min, max) => clamp(finite(value, fallback), min, max);
 const profiles = new Set(['circle', 'squircle', 'concave', 'lip']);
 
+// Largest refraction gain a material accepts; map offsets stay fold-free up to this gain.
+export const maxRefraction = 2;
+
 const clear = Object.freeze({
   profile: 'squircle', index: 1.5, relief: 10, thickness: 22, bezel: 18,
   refraction: 1, zoom: 1, specular: 0.5, lightAngle: -65, saturation: 1.22,
@@ -27,7 +30,7 @@ export function resolveMaterial(material = 'clear') {
     relief: range(overrides.relief, base.relief, 0, 48),
     thickness: range(overrides.thickness, base.thickness, 0, 64),
     bezel: range(overrides.bezel, base.bezel, 1, 96),
-    refraction: range(overrides.refraction, base.refraction, 0, 2),
+    refraction: range(overrides.refraction, base.refraction, 0, maxRefraction),
     zoom: range(overrides.zoom, base.zoom, 1, 1.5),
     specular: range(overrides.specular, base.specular, 0, 1),
     lightAngle: ((finite(overrides.lightAngle, base.lightAngle) % 360) + 360) % 360,
@@ -71,6 +74,16 @@ export function sampleTable(material, bezel, count = 512) {
     table[i] = slope(material.profile, i / count) * material.relief / bezel;
   }
   return table;
+}
+
+// Snell offsets per table entry, from the rim (index 0) to the inner bevel edge. Toward the rim an offset
+// may grow by at most 1 / maxRefraction px per px, so the sampled distance e + gain * offset never
+// decreases: the rim compresses the backdrop up to the outline instead of mirroring it.
+export function offsetTable(grades, index, depth, bezel) {
+  const offsets = Float32Array.from(grades, grade => trace(grade, index, depth));
+  const growth = bezel / (offsets.length - 1) / maxRefraction;
+  for (let i = offsets.length - 2; i >= 0; i--) offsets[i] = Math.min(offsets[i], offsets[i + 1] + growth);
+  return offsets;
 }
 
 export function interpolate(table, u) {
