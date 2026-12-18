@@ -26,8 +26,8 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/lg-browser" --no-audit --no-fund playwright@1.66.0
           "$RUNNER_TEMP/lg-browser/node_modules/.bin/playwright" install --with-deps chromium firefox webkit
-          # GPU-less runners: Firefox needs Mesa's software GL drivers (llvmpipe) for the WebGL backend checks.
-          sudo apt-get install -y --no-install-recommends libgl1-mesa-dri libegl-mesa0 libegl1
+          # Headless Firefox on a display-less runner has no GL; Xvfb gives it Mesa's software WebGL.
+          sudo apt-get install -y --no-install-recommends xvfb
           echo "LG_PLAYWRIGHT=$RUNNER_TEMP/lg-browser/node_modules/playwright" >> "$GITHUB_ENV"
       - name: Package, install and test the exact candidate in isolation
         run: |
@@ -44,7 +44,7 @@ jobs:
           node --test scripts/*.test.mjs
           node scripts/browser-check.mjs "$chromium"
           node scripts/feature-check.mjs
-          node scripts/gpu-check.mjs
+          xvfb-run -a node scripts/gpu-check.mjs
           node scripts/pages-check.mjs
           node scripts/lifecycle-check.mjs
       - name: Save validated skill for Pages assembly

@@ -97,9 +97,7 @@ async function check(browser, label) {
 
 try {
   for (const label of ['chromium', 'firefox', 'webkit']) {
-    // Firefox can block software WebGL on GPU-less hosts; the GPU path under test needs a context.
-    const options = label === 'chromium' && chromePath ? { executablePath: chromePath }
-      : label === 'firefox' ? { firefoxUserPrefs: { 'webgl.force-enabled': true } } : {};
+    const options = label === 'chromium' && chromePath ? { executablePath: chromePath } : {};
     console.log(JSON.stringify(await run(playwright[label], options, label)));
   }
 } finally { server.close(); }
