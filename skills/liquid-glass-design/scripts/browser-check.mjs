@@ -30,9 +30,13 @@ const server = createServer(async (req, res) => {
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = 'http://127.0.0.1:' + server.address().port;
 const profile = await mkdtemp(join(tmpdir(), 'liquid-glass-'));
-const chrome = spawn(executable, ['--headless=new',...(process.env.LG_BENCH_SOFTWARE==='1'?['--disable-gpu']:[]),
+// --no-sandbox matches Playwright's default for the other runners: hosted Ubuntu 24.04
+// can block the Chromium sandbox through AppArmor user-namespace restrictions.
+const chrome = spawn(executable, ['--headless=new','--no-sandbox',...(process.env.LG_BENCH_SOFTWARE==='1'?['--disable-gpu']:[]),
   '--no-first-run','--disable-background-networking',
-  '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'], { stdio:'ignore' });
+  '--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'], { stdio:['ignore','ignore','pipe'] });
+let chromeErrors = '';
+chrome.stderr.on('data', chunk => { chromeErrors = (chromeErrors + chunk).slice(-4000); });
 let socket;
 const pending = new Map();
 let sequence = 0;
@@ -43,7 +47,8 @@ async function until(check) {
     if (value) return value;
     await delay(50);
   }
-  throw new Error('Condition timed out');
+  // Name the condition and keep the browser's own output for runs without a local reproduction.
+  throw new Error('Condition timed out: ' + check.toString().slice(0, 300) + '\nChrome stderr (tail):\n' + chromeErrors.slice(-1500));
 }
 
 try {
