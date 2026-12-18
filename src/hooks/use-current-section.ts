@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-/** Keep a hash target selected until the page settles, then follow the reading position. */
+/**
+ * Keep a hash target selected until the page settles, then follow the reading position. The static HTML cannot know
+ * the restored scroll position, so nothing is current until the client measures it, before its first paint.
+ */
 export function useCurrentSection(items: readonly { id: string }[], anchorLine: number) {
-  const [current, setCurrent] = useState(items[0]?.id);
-  useEffect(() => {
+  const [current, setCurrent] = useState<string>();
+  useLayoutEffect(() => {
     const sections = items.flatMap(({ id }) => {
       const node = document.getElementById(id);
       return node ? [node] : [];
@@ -35,7 +38,7 @@ export function useCurrentSection(items: readonly { id: string }[], anchorLine: 
       navigating = sections.find(({ id }) => location.hash === `#${id}`);
       pinnedAt = undefined;
       if (navigating) setCurrent(navigating.id);
-      queue();
+      update();
     };
     const release = () => { navigating = undefined; pinnedAt = undefined; };
     const finish = () => { if (navigating) { release(); queue(); } };

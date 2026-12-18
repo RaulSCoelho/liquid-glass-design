@@ -55,8 +55,9 @@ export function GlassSwitch({ glass, className, ref: outer, ...props }: Componen
     <Switch
       ref={ref}
       size="lg"
-      // The track colour and the thumb position are driven per frame (switchThumb): no CSS transitions.
-      className={cn("touch-pan-y transition-none", className)}
+      // The track colour and the thumb position are driven per frame (switchThumb): no CSS transitions. Until the engine
+      // mounts, the checked track shows the same ray colour instead of shadcn's ink primary.
+      className={cn("touch-pan-y transition-none data-checked:bg-ray", className)}
       thumbClassName="bg-transparent shadow-[0_1px_3px_rgb(0_0_0/.25)] transition-none dark:data-checked:bg-transparent dark:data-unchecked:bg-transparent"
       {...props}
     />
