@@ -7,7 +7,7 @@ Tudo aqui é **composição** sobre `mountGlass`. Nenhum componente tem óptica 
 - **Um único rAF compartilhado** (`tick`) para todas as animações; para sozinho quando nada se move (`motionStats().running === false`).
 - **Mola amortecida em forma fechada** (`springStep`): sub, crítico e superamortecido, exata para qualquer `dt`. Independe de frame rate (30/60/120/144 Hz chegam ao mesmo estado; teste unitário). `dt` limitado a 64 ms após abas ocultas.
 - `animate(initial, { spring, precision, onFrame, onRest })` → `{ to(next, { velocity, immediate }), jump, setSpring, stop, values, velocities }`. Presets: `springs.snappy | smooth | bouncy | gentle`.
-- `stretch(vx, vy)`: deformação por velocidade com área preservada em qualquer direção e saturação `tanh` (máximo 18%).
+- `stretch(vx, vy)`: alongamento por velocidade na direção do movimento, com saturação `tanh` (máximo 18%). Nenhum eixo fica abaixo de 1: o Chromium corta e espelha o backdrop de qualquer `backdrop-filter` com `scale` menor que 1, então superfícies ópticas nunca encolhem por transform.
 - `onMotionFrame(callback)`: roda depois de cada frame em que uma animação escreveu estilos; components.mjs registra `syncScenes` nele para as cenas acompanharem hosts movidos ou escalados.
 - `pressable(el)`: press, release e seguimento do ponteiro via propriedades individuais `scale`/`translate`, sem tocar no `transform` do autor.
 - **Movimento reduzido**: `reducedMotion()`; componentes saltam ao estado final.
@@ -19,7 +19,7 @@ Tudo aqui é **composição** sobre `mountGlass`. Nenhum componente tem óptica 
 | `glassButton(host)` | `button` nativo | press/stretch; respeita `disabled`/`aria-disabled` |
 | `glassTabs(list, { items, onChange, echo, echoStrength, follow, draggable })` | `role=tablist`/`tab`, `radiogroup`/`radio`, botões com `aria-pressed` ou `nav` com links (`aria-current`) | Active Indicator + Hover Echo; teclado com setas (RTL), Home/End; indicador arrastável (solto escolhe o mais próximo). `follow: true`: a biblioteca é dona da seleção, das teclas e do ARIA; o vidro só lê `aria-selected`/`aria-checked`/`aria-pressed`/`aria-current` e escolhe clicando no item |
 | `glassSwitch(input)` | `label > input[type=checkbox][role=switch]` | estado no input nativo; thumb de vidro elástico e `dynamic`; thumb arrastável: soltar além do meio define o estado e o clique da soltura é descartado |
-| `glassSlider(input)` | wrapper > `input[type=range]`; `aria-orientation=vertical` | thumb de vidro segue o valor; teclado e foco nativos |
+| `glassSlider(input)` | wrapper > `input[type=range]`; `aria-orientation=vertical` | thumb em pílula de material `lens` (lupa limpa: o trilho aparece nítido e ampliado) segue o valor; teclado e foco nativos |
 | `glassDraggable(host, { bounds, onMove })` | qualquer host focável | inércia `exp(-4.5·dt)`, elástico nas bordas, mola de volta, setas movem; a velocidade decai com o ponteiro parado. Em movimento reduzido, o arraste respeita os limites sem deformação nem inércia. |
 | `glassGroup(container, { members, smoothness })` | membros independentes (botões, links) | uma superfície de união suave sob os membros |
 | `glassMorph(host)` | qualquer host | mola em x, y, largura, altura e raio; contorno e óptica coerentes |

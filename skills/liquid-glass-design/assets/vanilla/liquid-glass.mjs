@@ -863,7 +863,10 @@ export function mountGlass(host,options={}) {
       };
       const fitsLayer=({plan:old})=>!old||
         ((!old.sliceX||width>=old.width)&&(!old.sliceY||height>=old.height));
-      if(active&&!fitsLayer(active))fallback(false);
+      // Streaming keeps a nine-slice map that no longer fits on screen, drawn whole and stretched, until the new
+      // width lands: dropping it would flash the blur fallback for a frame (a switch thumb shrinking past 2·cap + span).
+      const shown=candidate=>fitsLayer(candidate)?candidate:{...candidate,plan:null};
+      if(active&&!fitsLayer(active)&&!streaming)fallback(false);
       if(pending&&!fitsLayer(pending))cancelPending();
       if(active?.key===key&&(active.backend?.kind??null)===(nextBackend?.kind??null)){
         cancelPending();
@@ -909,7 +912,7 @@ export function mountGlass(host,options={}) {
         if(streaming&&ready.key!==key)schedule(render);
       }else{
         pending.lease.priority(priority);
-        if(streaming&&active)install(active);
+        if(streaming&&active)install(shown(active));
       }
       if(streaming){clearTimeout(settleTimer);settleTimer=setTimeout(()=>schedule(render),140);}
       if(!active)resolvedMaterial=material;

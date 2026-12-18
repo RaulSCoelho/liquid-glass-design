@@ -89,7 +89,8 @@ export function ModalDemo() {
 function GlassToast({ toast }: Pick<ComponentProps<typeof Toast>, "toast">) {
   const ref = useFrost<HTMLDivElement>(16);
   return (
-    <Toast toast={toast} ref={ref} className={`${clear} border-0`}>
+    // Stacked toasts peek by translate only: a scale below 1 makes Chromium cut and mirror the glass's backdrop.
+    <Toast toast={toast} ref={ref} className={`${clear} border-0 [--scale:1]!`}>
       <ToastContent className="overflow-visible px-4 py-3">
         <ToastTitle className="flex-1" />
         <ToastClose />

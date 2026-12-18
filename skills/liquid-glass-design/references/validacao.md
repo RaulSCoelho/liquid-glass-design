@@ -18,7 +18,7 @@ Os resultados desta tabela são históricos e descrevem o ambiente da execução
 
 | Verificação | Comando | Resultado registrado |
 |---|---|---|
-| Unidades (14) | `node --test scripts/optics.test.mjs scripts/features.test.mjs` | 14/14: molas exatas contra RK4 nos três regimes, independência de frame rate 30–144 Hz, stretch com área preservada, gradiente da união contra diferenças finitas, plano elástico, resolução de cor, decoder PNG |
+| Unidades (14) | `node --test scripts/optics.test.mjs scripts/features.test.mjs` | 14/14: molas exatas contra RK4 nos três regimes, independência de frame rate 30–144 Hz, stretch sem eixo abaixo de 1, gradiente da união contra diferenças finitas, plano elástico, resolução de cor, decoder PNG |
 | Recursos (Chromium + WebKit) | `node scripts/feature-check.mjs [chrome] [dir]` | cor/elástico/dispersão com 0 builds; fusão; cena com refração e deriva 0 no scroll (Blink e WebKit); tabs: eco não seleciona, toque sem hover, teclado; switch, slider, morph; loop de movimento para; teardown limpo |
 | GPU (Chromium + WebKit) | `node scripts/gpu-check.mjs [chrome] [dir]` | paridade SVG×GPU 2,18% (Blink) e 2,46% (WebKit); refração 1114/1108 px; fusão viva com 0 builds; perda e restauração de contexto; teardown sem superfícies/texturas |
 | Páginas (Chromium + WebKit) | `node scripts/pages-check.mjs [chrome] [dir]` | 36 superfícies nas receitas sem erro; cor 0 builds; tabs, menubar e dropdown por teclado; toast; round-trip dos campos de `surface`, exercício de fundos/backends e 60 superfícies |
@@ -31,7 +31,7 @@ Limites desta validação, explícitos:
 - **WebKit do Playwright não é Safari físico** (macOS/iOS). Sem `canvas.captureStream` no WebKit Windows: o caso de vídeo é pulado e registrado (`video: false`).
 - Sem dispositivos móveis reais, leitores de tela reais ou auditoria WCAG completa; teclado e ARIA foram verificados por script.
 - Blur da GPU é aproximação por mipmap; a paridade mede o conjunto com blur 0.
-- O compositor por software do Chromium (SwiftShader, padrão do Playwright sem GPU) corta e espelha a borda inferior/direita de qualquer `backdrop-filter`, inclusive `blur()` CSS, quando o elemento tem `scale` menor que 1 em algum eixo (press, stretch de drag). Com composição por GPU (`--ignore-gpu-blocklist`, até llvmpipe) o mesmo caso renderiza correto. Prova visual de superfície escalada ou em drag exige composição por GPU.
+- O Chromium corta e espelha a borda inferior/direita de qualquer `backdrop-filter`, inclusive `blur()` CSS, quando o elemento tem `scale` menor que 1 em algum eixo. Reproduzido no SwiftShader (padrão do Playwright) e no Chrome com GPU no Windows; o llvmpipe via GL não reproduz. Por isso o stretch só alonga. Prova visual de superfície escalada usa o SwiftShader padrão, que reproduz o defeito.
 
 Ensaio de comportamento do agente: ver o relatório técnico (agentes independentes com pedidos simples, sem orientação adicional).
 

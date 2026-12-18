@@ -65,7 +65,7 @@ export default function Validation() {
         </li>
         <li>No real mobile devices, real screen readers or full WCAG audit; keyboard and ARIA were checked by script.</li>
         <li>GPU blur is a mipmap approximation; parity measures the whole with blur 0.</li>
-        <li>Chromium’s software compositor (SwiftShader, Playwright’s default without a GPU) cuts and mirrors the bottom/right edge of any <code>backdrop-filter</code>, CSS <code>blur()</code> included, when the element has a <code>scale</code> below 1 on either axis (press, drag stretch). With GPU compositing (<code>--ignore-gpu-blocklist</code>, even llvmpipe) the same case renders correctly. Visual proof of a scaled or dragged surface needs GPU compositing.</li>
+        <li>Chromium cuts and mirrors the bottom/right edge of any <code>backdrop-filter</code>, CSS <code>blur()</code> included, when the element has a <code>scale</code> below 1 on either axis. Reproduced in SwiftShader (Playwright’s default) and in GPU Chrome on Windows; llvmpipe through GL does not reproduce it. That is why the stretch only lengthens. Visual proof of a scaled surface uses the default SwiftShader, which reproduces the defect.</li>
       </ul>
       <p>Agent behaviour trial: see the technical report (independent agents with simple requests, no extra guidance).</p>
 

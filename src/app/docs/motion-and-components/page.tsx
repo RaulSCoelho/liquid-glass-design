@@ -23,7 +23,7 @@ const components: React.ReactNode[][] = [
   [<code key="f">glassButton(host)</code>, <>native <code>button</code></>, <>press/stretch; respects <code>disabled</code>/<code>aria-disabled</code></>],
   [<code key="f">{"glassTabs(list, { items, onChange, echo, echoStrength, follow, draggable })"}</code>, <><code>role=tablist</code>/<code>tab</code>, <code>radiogroup</code>/<code>radio</code>, buttons with <code>aria-pressed</code> or <code>nav</code> with links (<code>aria-current</code>)</>, "Active Indicator + Hover Echo; arrow-key navigation (RTL), Home/End; draggable indicator (release picks the nearest item). follow: true when a component library owns selection, keys and ARIA"],
   [<code key="f">glassSwitch(input)</code>, <code key="h">{"label > input[type=checkbox][role=switch]"}</code>, "state on the native input; elastic glass thumb"],
-  [<code key="f">glassSlider(input)</code>, <>wrapper {">"} <code>input[type=range]</code>; <code>aria-orientation=vertical</code></>, "the glass thumb follows the value; native keyboard and focus"],
+  [<code key="f">glassSlider(input)</code>, <>wrapper {">"} <code>input[type=range]</code>; <code>aria-orientation=vertical</code></>, <>a pill thumb in the <code>lens</code> material (a clear magnifier: the track reads sharp and enlarged) follows the value; native keyboard and focus</>],
   [<code key="f">{"glassDraggable(host, { bounds, onMove })"}</code>, "any focusable host", <>inertia <code>exp(-4.5·dt)</code>, elastic at the edges, spring back, arrow keys move it</>],
   [<code key="f">{"glassGroup(container, { members, smoothness })"}</code>, "independent members (buttons, links)", "one smooth-union surface under the members"],
   [<code key="f">glassMorph(host)</code>, "any host", "spring on x, y, width, height and radius; coherent outline and optics"],
@@ -62,7 +62,7 @@ export default function MotionAndComponents() {
           <code>{"animate(initial, { spring, precision, onFrame, onRest })"}</code> returns <code>{"{ to(next, { velocity, immediate }), jump, setSpring, stop, values, velocities }"}</code>. Presets: <code>springs.snappy | smooth | bouncy | gentle</code>.
         </li>
         <li>
-          <code>stretch(vx, vy)</code>: velocity-driven deformation with area preserved across the axes and <code>tanh</code> saturation (18% at most).
+          <code>stretch(vx, vy)</code>: velocity-driven lengthening along the motion with <code>tanh</code> saturation (18% at most). No axis drops below 1: Chromium cuts and mirrors the backdrop of any <code>backdrop-filter</code> scaled below 1, so optical surfaces never shrink through a transform.
         </li>
         <li>
           <code>pressable(el)</code>: press, release and pointer following through the individual <code>scale</code>/<code>translate</code> properties, without touching the author’s <code>transform</code>.

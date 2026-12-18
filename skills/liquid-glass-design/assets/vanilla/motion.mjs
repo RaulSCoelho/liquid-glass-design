@@ -110,16 +110,14 @@ export function animate(initial, { spring = springs.smooth, precision = 0.01, on
   };
 }
 
-// Area-preserving stretch along the motion direction from a velocity in CSS px/s.
+// Stretch along the motion direction from a velocity in CSS px/s. No axis drops below 1:
+// Chromium cuts and mirrors the backdrop of a backdrop-filter scaled below 1, so the stretch only grows.
 export function stretch(vx, vy = 0, { gain = 0.00028, max = 0.18 } = {}) {
   const speed = Math.hypot(vx, vy);
   const amount = max * Math.tanh(speed * gain / max);
   if (amount < 1e-4) return { sx: 1, sy: 1 };
-  const along = 1 + amount, across = 1 / along;
-  // Axis-aligned approximation of the stretch along the motion: exponent cos²θ − sin²θ keeps
-  // sx · sy = 1 at every angle, matches the exact stretch on the axes and is neutral at 45°.
-  const k = (vx * vx - vy * vy) / (speed * speed);
-  return { sx: along ** k, sy: along ** -k };
+  // Axis-aligned approximation of 1 + amount along the motion: cos²θ and sin²θ shares, exact on the axes.
+  return { sx: 1 + amount * vx * vx / (speed * speed), sy: 1 + amount * vy * vy / (speed * speed) };
 }
 
 // Press, release, pointer follow and velocity stretch on any element, applied via

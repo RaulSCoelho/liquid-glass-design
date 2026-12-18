@@ -15,8 +15,13 @@ import { cn } from "@/lib/utils";
 
 type WithGlass = { glass?: GlassOptions };
 
-/** The shared enter/exit keyframes set filter: blur(0), which still creates a Backdrop Root. */
-export const glassPopup = "bg-transparent shadow-none ring-0 overflow-visible text-foreground not-has-[>.lg-layer]:bg-popover filter-none! motion-reduce:animate-none! [--tw-enter-opacity:1]! [--tw-exit-opacity:1]!";
+/**
+ * The shared enter/exit keyframes animate opacity, scale and filter. Chromium treats an element whose keyframes
+ * list opacity as a Backdrop Root (even at a constant 1 under opacity: 1 !important), so the glass child refracts
+ * nothing; filter: blur(0) does the same (hence filter-none!), and a scale below 1 cuts and mirrors the backdrop. Glass popups slide in on translate only
+ * (lg-popup-enter in glass.css) and leave at once.
+ */
+export const glassPopup = "bg-transparent shadow-none ring-0 overflow-visible text-foreground not-has-[>.lg-layer]:bg-popover filter-none! data-open:[animation-name:lg-popup-enter]! data-[state=delayed-open]:[animation-name:lg-popup-enter]! data-closed:animate-none! motion-reduce:animate-none!";
 
 export function useFrostPopup<T extends HTMLElement>(radius: number, elastic?: boolean) {
   return useGlass<T>((popup, g) => g.mountGlass(popup, { geometry: { type: "rounded", radius }, material: "frost", elastic }));
@@ -37,7 +42,7 @@ export function GlassSwitch({ glass, className, ref: outer, ...props }: Componen
   );
 }
 
-/** Slider: Base UI places the thumbs; each thumb is glass that grows on press and stretches with speed. */
+/** Slider: Base UI places the thumbs; each thumb is a clear magnifying pill (lens) that grows on press and stretches with speed. */
 export function GlassSlider({ glass, className, ref: outer, ...props }: ComponentProps<typeof Slider> & WithGlass) {
   const ref = useGlassOptions<HTMLDivElement>(sliderThumbs, () => glass ?? {}, outer);
   return (
@@ -47,7 +52,7 @@ export function GlassSlider({ glass, className, ref: outer, ...props }: Componen
         "[&_[data-slot=slider-range]]:bg-ray data-horizontal:[&_[data-slot=slider-track]]:h-1.5 data-vertical:[&_[data-slot=slider-track]]:w-1.5",
         className,
       )}
-      thumbClassName="size-6.5 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"
+      thumbClassName="h-6 w-10 data-vertical:h-10 data-vertical:w-6 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"
       {...props}
     />
   );

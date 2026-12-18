@@ -41,21 +41,23 @@ describe("motion", () => {
     expect(springStep(0.5, 2, 0, 520, 38)).toEqual([0.5, 2]);
   });
 
-  it("velocity stretch preserves area on axes, saturates, and is neutral at rest", () => {
+  // Chromium cuts and mirrors the backdrop of any backdrop-filter scaled below 1, so the stretch only grows.
+  it("velocity stretch only grows along the motion, saturates, and is neutral at rest", () => {
     expect(stretch(0, 0)).toEqual({ sx: 1, sy: 1 });
     let previous = 1;
     for (const v of [200, 800, 2000, 8000, 1e6]) {
       const { sx, sy } = stretch(v, 0);
-      expect(Math.abs(sx * sy - 1)).toBeLessThan(1e-12);
+      expect(sy).toBe(1);
       expect(sx > previous && sx <= 1.18 + 1e-12).toBe(true);
       previous = sx;
     }
-    for (const [x, y] of [[3000, 1500], [-900, 2400], [700, -700]]) {
+    for (const [x, y] of [[3000, 1500], [-900, 2400], [700, -700], [-1, 0], [0, 1]]) {
       const { sx, sy } = stretch(x, y);
-      expect(Math.abs(sx * sy - 1) < 1e-12 && sx <= 1.18 && sy <= 1.18).toBe(true);
+      expect(sx >= 1 && sy >= 1 && sx <= 1.18 && sy <= 1.18).toBe(true);
+      expect(Math.abs(x) >= Math.abs(y) ? sx >= sy : sy >= sx).toBe(true);
     }
     const vertical = stretch(0, -3000);
-    expect(vertical.sy > 1 && vertical.sx < 1).toBe(true);
+    expect(vertical.sy > 1 && vertical.sx === 1).toBe(true);
   });
 });
 

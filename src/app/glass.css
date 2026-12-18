@@ -113,4 +113,7 @@
 @media (forced-colors: active) {
   .lg-host { --lg-solid: Canvas; --lg-ink: CanvasText; --lg-focus: Highlight; border: 1px solid CanvasText; }
 }
-
+/* Glass popups: translate-only entry (see glassPopup); opacity or filter keyframes would make the popup a Backdrop Root. */
+@keyframes lg-popup-enter {
+  from { transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0); }
+}

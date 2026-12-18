@@ -97,7 +97,10 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
     };
     const fitsLayer = ({ plan: old }: Candidate) => !old ||
       ((!old.sliceX || width >= old.width) && (!old.sliceY || height >= old.height));
-    if (s.active && !fitsLayer(s.active)) fallback(s, false);
+    // Streaming keeps a nine-slice map that no longer fits on screen, drawn whole and stretched, until the new
+    // width lands: dropping it would flash the blur fallback for a frame (a switch thumb shrinking past 2·cap + span).
+    const shown = (candidate: Candidate): Candidate => fitsLayer(candidate) ? candidate : { ...candidate, plan: null };
+    if (s.active && !fitsLayer(s.active) && !streaming) fallback(s, false);
     if (s.pending && !fitsLayer(s.pending)) cancelPending(s);
     if (s.active?.key === key && (s.active.backend?.kind ?? null) === (nextBackend?.kind ?? null)) {
       cancelPending(s);
@@ -146,7 +149,7 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
       if (streaming && ready.key !== key) schedule(s.render);
     } else {
       pending.lease.priority(priority);
-      if ((streaming || circularResize) && s.active) install(s.active);
+      if ((streaming || circularResize) && s.active) install(shown(s.active));
     }
     if (streaming) { clearTimeout(s.settleTimer); s.settleTimer = setTimeout(() => schedule(s.render), 140); }
     if (!s.active) s.resolvedMaterial = material;

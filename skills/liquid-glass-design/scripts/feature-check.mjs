@@ -141,8 +141,14 @@ async function chromium(browser) {
   assert.equal(r.rtl, 1, 'ArrowLeft advances in RTL');
 
   // 7. Switch and slider keep native semantics.
+  // The thumb widens past the nine-slice canonical width and shrinks back: no frame may drop to the fallback.
+  await page.evaluate(() => { const layer = document.querySelector('.lg-switch .lg-layer'); window.__thumbModes = new Set();
+    const t0 = performance.now(); const frame = () => { window.__thumbModes.add(layer.dataset.lgMode); if (performance.now() - t0 < 700) requestAnimationFrame(frame); };
+    requestAnimationFrame(frame); });
   await page.locator('#switch').click();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(700);
+  r.switchModes = await page.evaluate(() => [...window.__thumbModes]);
+  assert.ok(r.switchModes.every((mode) => mode === 'optical' || mode === 'scene'), 'switch thumb stays refractive while toggling: ' + r.switchModes);
   r.switch = await page.evaluate(() => ({ checked: document.getElementById('switch').checked, role: document.getElementById('switch').getAttribute('role'),
     p: getComputedStyle(document.querySelector('.lg-switch')).getPropertyValue('--lg-switch-p').trim() }));
   assert.ok(r.switch.checked && r.switch.role === 'switch' && Number(r.switch.p) > 0.99);

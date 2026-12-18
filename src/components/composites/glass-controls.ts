@@ -17,6 +17,8 @@ const listen = <K extends keyof HTMLElementEventMap>(
 };
 
 const thumbDefaults = { geometry: "pill", elastic: true, dynamic: true, material: "clear" } as const;
+// The slider thumb is a clear magnifier: the track reads sharp and enlarged through it.
+const sliderDefaults = { ...thumbDefaults, material: "lens" } as const;
 
 /** Switch thumb: spring travel, press widening, velocity stretch and drag (release past the middle sets the state). */
 export function switchThumb(root: HTMLElement, g: Glass, options: GlassOptions = {}) {
@@ -122,7 +124,7 @@ export function switchThumb(root: HTMLElement, g: Glass, options: GlassOptions =
 export function sliderThumbs(root: HTMLElement, g: Glass, options: GlassOptions = {}) {
   const vertical = () => root.hasAttribute("data-vertical");
   const attach = (thumb: HTMLElement) => {
-    const surface = g.mountGlass(thumb, { ...thumbDefaults, ...options });
+    const surface = g.mountGlass(thumb, { ...sliderDefaults, ...options });
     // Base UI measures the thumb with getBoundingClientRect (transforms included) to size the travel:
     // a scaled thumb shortens it, so the thumb stops short of the ends. Only the glass layer scales.
     const layer = thumb.querySelector<HTMLElement>(":scope > .lg-layer") ?? thumb;
@@ -165,7 +167,7 @@ export function sliderThumbs(root: HTMLElement, g: Glass, options: GlassOptions 
       }),
     ];
     return {
-      update: (next: GlassOptions) => surface.update({ ...thumbDefaults, ...next }, { replace: true }),
+      update: (next: GlassOptions) => surface.update({ ...sliderDefaults, ...next }, { replace: true }),
       destroy() {
         cleanup.forEach((stop) => stop());
         watch.disconnect();

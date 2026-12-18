@@ -38,21 +38,23 @@ test('spring is frame-rate independent: 30, 60, 120 and 144 Hz reach the same st
   assert.deepEqual(springStep(0.5, 2, 0, 520, 38), [0.5, 2]);
 });
 
-test('velocity stretch preserves area on axes, saturates, and is neutral at rest', () => {
+// Chromium cuts and mirrors the backdrop of any backdrop-filter scaled below 1, so the stretch only grows.
+test('velocity stretch only grows along the motion, saturates, and is neutral at rest', () => {
   assert.deepEqual(stretch(0, 0), { sx: 1, sy: 1 });
   let previous = 1;
   for (const v of [200, 800, 2000, 8000, 1e6]) {
     const { sx, sy } = stretch(v, 0);
-    assert.ok(Math.abs(sx * sy - 1) < 1e-12, 'area');
+    assert.equal(sy, 1, 'across axis untouched');
     assert.ok(sx > previous && sx <= 1.18 + 1e-12, 'monotonic and bounded');
     previous = sx;
   }
-  for (const [x, y] of [[3000, 1500], [-900, 2400], [700, -700]]) {
+  for (const [x, y] of [[3000, 1500], [-900, 2400], [700, -700], [-1, 0], [0, 1]]) {
     const { sx, sy } = stretch(x, y);
-    assert.ok(Math.abs(sx * sy - 1) < 1e-12 && sx <= 1.18 && sy <= 1.18, 'area at any angle');
+    assert.ok(sx >= 1 && sy >= 1 && sx <= 1.18 && sy <= 1.18, 'never below 1 at any angle');
+    assert.ok(Math.abs(x) >= Math.abs(y) ? sx >= sy : sy >= sx, 'longer along the motion');
   }
   const vertical = stretch(0, -3000);
-  assert.ok(vertical.sy > 1 && vertical.sx < 1);
+  assert.ok(vertical.sy > 1 && vertical.sx === 1);
 });
 
 test('union field: gradient matches finite differences and fusion bridges the gap', () => {
