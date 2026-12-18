@@ -40,7 +40,7 @@ const params: React.ReactNode[][] = [
   ["thickness", "22", "0–64 CSS px, effective vertical path."],
   ["bezel", "18", "1–96 CSS px, and limited by the box."],
   ["refraction", "1", "0–2, gain of the whole field."],
-  ["zoom", "1", "1–1.5, scene magnification gain."],
+  ["zoom", "1", "0.5–1.5: above 1 magnifies the scene, below 1 shows a wider field (a glass ball)."],
   ["specular", "0.5", "0–1, highlight opacity."],
   ["lightAngle", "−65°", "Normalized modulo 360, clockwise from +x."],
   ["saturation", "1.22", "0–3, multiplies the backdrop’s saturation."],

@@ -5,9 +5,13 @@ import { useGlass } from "@/hooks/use-glass";
 import { plateOf } from "@/lib/glass";
 import { GlassMorphButton } from "@/components/composites/glass-morph-button";
 
+// A glass ball rather than a magnifier: zoom below 1 shows a wider field, and a concave dome rim pulls the
+// backdrop from beyond the edge, so neighbouring bands curve into the lens.
+const wideLens = { preset: "lens", zoom: 0.7, profile: "concave", bezel: 96, thickness: 48, index: 2, refraction: 1.5 } as const;
+
 export function LensDemo() {
   const ref = useGlass<HTMLDivElement>((lens, glass) =>
-    glass.glassDraggable(lens, { geometry: "circle", material: "lens", bounds: lens.parentElement ?? undefined }),
+    glass.glassDraggable(lens, { geometry: "circle", material: wideLens, bounds: lens.parentElement ?? undefined }),
   );
   return (
     <div

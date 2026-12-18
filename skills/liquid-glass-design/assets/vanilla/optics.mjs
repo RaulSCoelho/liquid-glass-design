@@ -28,7 +28,7 @@ export function resolveMaterial(material = 'clear') {
     thickness: range(overrides.thickness, base.thickness, 0, 64),
     bezel: range(overrides.bezel, base.bezel, 1, 96),
     refraction: range(overrides.refraction, base.refraction, 0, 2),
-    zoom: range(overrides.zoom, base.zoom, 1, 1.5),
+    zoom: range(overrides.zoom, base.zoom, 0.5, 1.5),
     specular: range(overrides.specular, base.specular, 0, 1),
     lightAngle: ((finite(overrides.lightAngle, base.lightAngle) % 360) + 360) % 360,
     saturation: range(overrides.saturation, base.saturation, 0, 3),

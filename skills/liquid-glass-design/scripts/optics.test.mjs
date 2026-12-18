@@ -69,6 +69,9 @@ test('geometry and materials validate and keep independent dimensions', () => {
   assert.throws(() => resolveGeometry({type:'path',d:'<svg>'},100,80));
   assert.ok(!resolveGeometry({type:'rounded',radius:[100,20,60,13]},10,6).path.includes('NaN'));
   assert.equal(resolveMaterial({preset:'lip', thickness:-2, index:NaN}).thickness,0);
+  // Zoom below 1 is a wide field (a glass ball); the range stops at half and one and a half.
+  assert.equal(resolveMaterial({preset:'lens', zoom:0.7}).zoom,0.7);
+  assert.equal(resolveMaterial({preset:'lens', zoom:0.1}).zoom,0.5);
   assert.equal(resolveMaterial({preset:'unknown', index:100}).index,2.5);
 });
 

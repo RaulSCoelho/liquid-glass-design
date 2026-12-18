@@ -58,7 +58,7 @@ mountGlass(host, options) retorna update(partial), inspect() e destroy(). inspec
 | thickness | 22 | 0–64 CSS px, percurso vertical efetivo. |
 | bezel | 18 | 1–96 CSS px e limitado pela caixa. |
 | refraction | 1 | 0–2, ganho do campo total. |
-| zoom | 1 | 1–1,5, ganho de ampliação de cena. |
+| zoom | 1 | 0,5–1,5: acima de 1 amplia a cena; abaixo de 1 mostra um campo mais largo (bola de vidro). |
 | specular | 0,5 | 0–1, opacidade do reflexo. |
 | lightAngle | −65° | Normalizado módulo 360, sentido horário a partir de +x. |
 | saturation | 1,22 | 0–3, multiplica a saturação do backdrop. |

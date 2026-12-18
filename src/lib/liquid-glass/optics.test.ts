@@ -71,6 +71,9 @@ describe("optics", () => {
     expect(resolveGeometry({ type: "rounded", radius: [100, 20, 60, 13] }, 10, 6).path).not.toContain("NaN");
     expect(resolveMaterial({ preset: "lip", thickness: -2, index: NaN }).thickness).toBe(0);
     expect(resolveMaterial({ preset: "unknown", index: 100 }).index).toBe(2.5);
+    // Zoom below 1 is a wide field (a glass ball); the range stops at half and one and a half.
+    expect(resolveMaterial({ preset: "lens", zoom: 0.7 }).zoom).toBe(0.7);
+    expect(resolveMaterial({ preset: "lens", zoom: 0.1 }).zoom).toBe(0.5);
   });
 
   it("analytic circle and mixed rounded corners have correct distances and normals", () => {
