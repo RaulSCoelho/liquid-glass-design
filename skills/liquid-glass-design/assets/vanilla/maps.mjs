@@ -195,8 +195,9 @@ export async function createMaps(args, canvas, checkpoint) {
       if (distance <= -fringe || (distance >= bezel && !zoomPower)) continue;
       const gx = sample[1], gy = sample[2], k = y*cols+x;
       const norm = Math.sqrt(gx*gx + gy*gy);
-      if (norm < 1e-5) continue;
-      const dx = gx/norm, dy = gy/norm;
+      // A vanishing normal (medial axis) only drops the refraction term; zoom does not depend on it, as in the WebGL path.
+      if (norm < 1e-5 && !zoomPower) continue;
+      const dx = norm < 1e-5 ? 0 : gx/norm, dy = norm < 1e-5 ? 0 : gy/norm;
       const edge = clamp(2 + 2*distance/fringe, 0, 1);
       const confidence = clamp(norm / (analytic ? 1 : 0.8), 0, 1) * edge;
       const u = clamp(distance / bezel, 0, 1);

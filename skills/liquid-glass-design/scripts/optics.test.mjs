@@ -165,3 +165,24 @@ test('analytic circle mask keeps a transparent exterior and partial edge coverag
   assert.equal(alpha(1, 1), alpha(7, 7));
   await assert.rejects(createMaps(args, { getContext: () => null }), /Canvas 2D unavailable/);
 });
+
+test('zoom keeps magnifying on the medial axis of a wide rounded box, where the normal vanishes', async () => {
+  let pixels;
+  const canvas = {
+    getContext: () => ({
+      createImageData: (width, height) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+      putImageData: image => { pixels = image.data; }
+    }),
+    convertToBlob: () => new Blob([pixels])
+  };
+  // Odd row count puts a sample row exactly on the horizontal centre line (dy = 0).
+  const args = { width: 47, height: 25, cols: 47, rows: 25, shape: resolveGeometry({ type: 'rounded', radius: 10 }, 47, 25),
+    material: resolveMaterial({ zoom: 1.2, bezel: 6 }), displacement: true };
+  const { displacementBlob } = await createMaps(args, canvas);
+  const rgba = new Uint8Array(await displacementBlob.arrayBuffer());
+  const red = (x, y) => rgba[(y * args.cols + x) * 4];
+  for (const x of [8, 15, 31, 38]) {
+    assert.notEqual(red(x, 12), 128, `centre row x=${x} lost its zoom`);
+    assert.ok(Math.abs(red(x, 12) - red(x, 11)) <= 1, `centre row x=${x} breaks from its neighbour`);
+  }
+});
