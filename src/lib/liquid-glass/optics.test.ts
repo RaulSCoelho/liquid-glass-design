@@ -166,4 +166,24 @@ describe("optics", () => {
     expect(sampled(R)).toBeCloseTo(R, 9);
     expect(zoomFactor(1.2, 0.25, 10, 5)).toBe((1 / 1.2 - 1) * 0.5);
   });
+  it("keeps zoom on the medial axis of a wide rounded box, where the normal vanishes", async () => {
+    let pixels = new Uint8ClampedArray();
+    const canvas = {
+      getContext: () => ({
+        createImageData: (width: number, height: number) => ({ data: new Uint8ClampedArray(4 * width * height) }),
+        putImageData: (image: { data: Uint8ClampedArray<ArrayBuffer> }) => { pixels = image.data; },
+      }),
+      convertToBlob: async () => new Blob([pixels]),
+    } as unknown as OffscreenCanvas;
+    // An odd row count puts a sample row exactly on the horizontal centre line (dy = 0).
+    const args: MapArgs = { width: 47, height: 25, cols: 47, rows: 25, fieldKey: "test-medial-zoom",
+      shape: resolveGeometry({ type: "rounded", radius: 10 }, 47, 25), material: resolveMaterial({ zoom: 1.2, bezel: 6 }), displacement: true };
+    const { displacementBlob } = await createMaps(args, canvas);
+    const rgba = new Uint8Array(await displacementBlob!.arrayBuffer());
+    const red = (x: number, y: number) => rgba[(y * args.cols + x) * 4];
+    for (const x of [8, 15, 31, 38]) {
+      expect(red(x, 12)).not.toBe(128);
+      expect(Math.abs(red(x, 12) - red(x, 11))).toBeLessThanOrEqual(1);
+    }
+  });
 });
