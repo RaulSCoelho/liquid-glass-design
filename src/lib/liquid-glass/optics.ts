@@ -4,8 +4,6 @@ import { materials, type Material, type MaterialOption, type Profile } from "./m
 export { materials, type Material, type MaterialOption, type Profile } from "./materials";
 
 export const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
-/** Largest refraction gain a material accepts; map offsets stay fold-free up to this gain. */
-export const maxRefraction = 2;
 const finite = (value: unknown, fallback: number) => (Number.isFinite(value) ? (value as number) : fallback);
 const range = (value: unknown, fallback: number, min: number, max: number) => clamp(finite(value, fallback), min, max);
 const profiles = new Set<unknown>(["circle", "squircle", "concave", "lip"]);
@@ -25,7 +23,7 @@ export function resolveMaterial(material: MaterialOption = "clear"): Material {
     relief: range(o.relief, base.relief, 0, 48),
     thickness: range(o.thickness, base.thickness, 0, 64),
     bezel: range(o.bezel, base.bezel, 1, 96),
-    refraction: range(o.refraction, base.refraction, 0, maxRefraction),
+    refraction: range(o.refraction, base.refraction, 0, 2),
     zoom: range(o.zoom, base.zoom, 1, 1.5),
     specular: range(o.specular, base.specular, 0, 1),
     lightAngle: ((finite(o.lightAngle, base.lightAngle) % 360) + 360) % 360,
@@ -69,16 +67,6 @@ export function sampleTable(material: Pick<Material, "profile" | "relief">, beze
     table[i] = (slope(material.profile, i / count) * material.relief) / bezel;
   }
   return table;
-}
-
-// Snell offsets per table entry, from the rim (index 0) to the inner bevel edge. Toward the rim an offset
-// may grow by at most 1 / maxRefraction px per px, so the sampled distance e + gain * offset never
-// decreases: the rim compresses the backdrop up to the outline instead of mirroring it.
-export function offsetTable(grades: ArrayLike<number>, index: number, depth: number, bezel: number) {
-  const offsets = Float32Array.from(grades, (grade) => trace(grade, index, depth));
-  const growth = bezel / (offsets.length - 1) / maxRefraction;
-  for (let i = offsets.length - 2; i >= 0; i--) offsets[i] = Math.min(offsets[i], offsets[i + 1] + growth);
-  return offsets;
 }
 
 export function interpolate(table: ArrayLike<number>, u: number) {

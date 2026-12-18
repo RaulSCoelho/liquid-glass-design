@@ -4,7 +4,7 @@
 // so morphing and fusion need no map generation. It cannot see DOM pixels: none can.
 import type { Box } from "./geometry";
 import { offsetParts } from "./scenes";
-import { offsetTable, sampleTable, type Material } from "./optics";
+import { sampleTable, trace, type Material } from "./optics";
 import { fragment, MAX_SHAPES, vertex } from "./webgl-shaders";
 
 export type PixelSource = HTMLImageElement | HTMLVideoElement | HTMLCanvasElement;
@@ -138,10 +138,9 @@ function uploadTable(state: State, material: Material, bezel: number) {
   gl.bindTexture(gl.TEXTURE_2D, state.lut);
   if (state.lutKey === key) return;
   const grades = sampleTable(material, bezel);
-  const offsets = offsetTable(grades, material.index, material.thickness, bezel);
   const data = new Float32Array(513 * 2);
   for (let i = 0; i <= 512; i++) {
-    data[i] = offsets[i];
+    data[i] = trace(grades[i], material.index, material.thickness);
     data[513 + i] = -grades[i] / Math.hypot(1, grades[i]);
   }
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, 513, 2, 0, gl.RED, gl.FLOAT, data);
