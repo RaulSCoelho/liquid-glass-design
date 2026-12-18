@@ -63,7 +63,9 @@
 .lg-host[data-lg-color] { --lg-tint: var(--lg-color); --lg-glaze: .5; }
 /* Track token and theme changes: a computed color change fires transitionrun for the
    optional filter transmission, without polling. */
-.lg-layer[data-lg-colored] { color: var(--lg-color); transition: color 1ms step-end; }
+/* color carries the change detector (its transition); column-rule-color, never drawn without a rule style, gives the
+   engine the resolved color without a transition, so a read in the frame the color is set is not the old value. */
+.lg-layer[data-lg-colored] { color: var(--lg-color); column-rule-color: var(--lg-color); transition: color 1ms step-end; }
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="optical"],
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="scene"] .lg-highlight {
   background-color: color-mix(in oklab, var(--lg-color) calc(var(--lg-glaze) * 100%), transparent);

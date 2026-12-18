@@ -32,6 +32,9 @@ async function until(page, expression, timeout = 8000) {
   await page.waitForFunction(expression, null, { timeout, polling: 50 });
 }
 const frames = page => page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+// Streaming surfaces show a landed draft map first and converge after: wait until no map is queued or building.
+const settle = page => page.waitForFunction(() => new Promise(resolve => { const idle = () => { const s = fx.glassStats(); return !s.queued && !s.running && !s.decoding; };
+  const start = fx.glassStats().generated; setTimeout(() => resolve(idle() && fx.glassStats().generated === start), 300); }), null, { timeout: 8000, polling: 50 });
 async function region(page, clip) {
   return decodePng(await page.screenshot({ clip }));
 }
@@ -43,9 +46,7 @@ async function chromium(browser) {
   await page.goto(origin + '/scripts/features.html');
   await until(page, 'window.fx?.ready()');
   await until(page, "fx.group.surface?.inspect().mode === 'optical'");
-  // Streaming surfaces show a landed draft map first and converge after: wait until no map is queued or building.
-  await page.waitForFunction(() => new Promise(resolve => { const idle = () => { const s = fx.glassStats(); return !s.queued && !s.running && !s.decoding; };
-    const start = fx.glassStats().generated; setTimeout(() => resolve(idle() && fx.glassStats().generated === start), 300); }), null, { timeout: 8000, polling: 50 });
+  await settle(page);
   const r = {};
 
   // 1. Color is composition: changing it, or the token behind it, builds zero maps.
@@ -81,6 +82,25 @@ async function chromium(browser) {
   r.elasticRefracts = compare(flat, await region(page, { x: 20, y: 110, width: 300, height: 120 }), 24).changed;
   assert.ok(r.elasticVsNative.percent < 1, 'elastic vs native differ by more than 1%: ' + JSON.stringify(r.elasticVsNative));
   assert.ok(r.elasticRefracts > 300, 'elastic surface must refract');
+  // At fractional sizes feTile's rounded subregions once wrapped the rim's column into a band: a seam line about a cap
+  // inside the edge. Elastic and native, at the same fractional geometry, must agree column by column inside the rim
+  // (at the rim the shifted canonical map is resampled, a difference the 1% comparison above already bounds).
+  await page.evaluate(() => {
+    for (const id of ['elastic', 'native']) Object.assign(document.getElementById(id).style, { width: '316.8px', left: '20.6px' });
+    fx.surfaces.elastic.update({ material: { tintOpacity: 0, specular: 0, saturation: 1, blur: 0, thickness: 32 } });
+  });
+  await settle(page);
+  const [e, n] = [await region(page, { x: 21, y: 110, width: 316, height: 120 }), await region(page, { x: 21, y: 250, width: 316, height: 120 })];
+  r.elasticSeams = [];
+  for (let x = 8; x < e.width - 8; x++) {
+    let differ = 0;
+    for (let y = 30; y < 90; y++) {
+      const i = 4 * (y * e.width + x);
+      if (Math.max(...[0, 1, 2].map(c => Math.abs(e.data[i + c] - n.data[i + c]))) > 24) differ++;
+    }
+    if (differ > 30) r.elasticSeams.push(x);
+  }
+  assert.deepEqual(r.elasticSeams, [], 'elastic seams at fractional size (columns)');
 
   // 3. Fusion: members apart keep separate outlines; close members fuse into one outline.
   const coverageAt = async (x, y) => page.evaluate(async ([x, y]) => {
@@ -97,6 +117,9 @@ async function chromium(browser) {
   r.fusedMaskBuilds = await page.evaluate(() => fx.glassStats().maskBuilds);
   assert.equal(r.apartGap, 0, 'apart members must not be bridged');
   assert.ok(r.fusedGap > 200, 'close members must fuse: ' + r.fusedGap);
+  // CSS fetches a mask-image URL itself; a fresh blob: URL left the moving group masked out for a frame (a blink on
+  // every reshape). data: URLs load synchronously.
+  assert.ok((await page.evaluate(() => fx.group.surface.inspect().maps.mask)).startsWith('data:'), 'coverage mask must be a data: URL');
 
   // 4. Dispersion: optional; enabling it changes only composition (no maps).
   const d0 = await region(page, { x: 360, y: 20, width: 200, height: 64 });

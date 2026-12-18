@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { distanceTransform } from "./distance-transform";
 import { analyticField, resolveGeometry, type GeometryOption } from "./geometry";
-import { createMaps, mapResolution, type MapArgs } from "./maps";
+import { createMaps, mapResolution, zoomFactor, type MapArgs } from "./maps";
 import { encodeOffset, interpolate, resolveMaterial, sampleTable, slope, trace } from "./optics";
 import { resourceStats, retainMaps } from "./resources";
 
@@ -151,5 +151,19 @@ describe("optics", () => {
     expect(alpha(1, 1)).toBeLessThan(255);
     expect(alpha(1, 1)).toBe(alpha(7, 7));
     await expect(createMaps(args, { getContext: () => null } as unknown as OffscreenCanvas)).rejects.toThrow(/Canvas 2D unavailable/);
+  });
+
+  it("widens the field below zoom 1 without sampling beyond the shape", () => {
+    // A circle of radius 50: the sample radius d (1 + factor) grows with d, is d / Z at the centre and reaches the edge.
+    const R = 50, Z = 0.5, sampled = (d: number) => d * (1 + zoomFactor(Z, 1, d, R - d));
+    expect(zoomFactor(Z, 1, 0, R)).toBe(1 / Z - 1);
+    let last = 0;
+    for (let d = 1; d <= R; d++) {
+      expect(sampled(d)).toBeLessThanOrEqual(R + 1e-9);
+      expect(sampled(d)).toBeGreaterThan(last);
+      last = sampled(d);
+    }
+    expect(sampled(R)).toBeCloseTo(R, 9);
+    expect(zoomFactor(1.2, 0.25, 10, 5)).toBe((1 / 1.2 - 1) * 0.5);
   });
 });

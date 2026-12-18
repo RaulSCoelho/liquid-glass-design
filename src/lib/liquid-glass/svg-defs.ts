@@ -212,9 +212,12 @@ function applyFilter(filter: Filter, spec: FilterSpec) {
       : { from: cap - 1, to: size - cap + 1, shift: 0, tile: [cap, cap + span] };
     for (const slice of filter.slices) {
       const x = band(slice.bx, width, capX, W0), y = band(slice.by, height, capY, H0);
-      // A tiled slice first isolates one invariant period, then repeats it over the band.
-      const source = { x: x.tile ? x.tile[0] : x.from, y: y.tile ? y.tile[0] : y.from,
-        width: x.tile ? span : x.to - x.from, height: y.tile ? span : y.to - y.from };
+      // A tiled slice first isolates one invariant period, then repeats it over the band. feTile repeats on both axes:
+      // across the band the source overhangs it by 2px, so the rounding of fractional subregions cannot wrap the rim's
+      // column or row into the band (a seam line cap px inside the edge).
+      const m = slice.tile ? 2 : 0;
+      const source = { x: x.tile ? x.tile[0] : x.from - m, y: y.tile ? y.tile[0] : y.from - m,
+        width: x.tile ? span : x.to - x.from + 2 * m, height: y.tile ? span : y.to - y.from + 2 * m };
       set(slice.offset, { dx: u(x.shift), dy: u(y.shift), x: at(source.x), y: at(source.y), width: u(source.width), height: u(source.height) });
       if (slice.tile) set(slice.tile, { x: at(x.from), y: at(y.from), width: u(x.to - x.from), height: u(y.to - y.from) });
     }

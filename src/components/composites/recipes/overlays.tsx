@@ -74,7 +74,7 @@ export function ModalDemo() {
   return (
     <Dialog>
       <DialogTrigger render={trigger}>Open modal</DialogTrigger>
-      <DialogContent ref={dialog} className={`${clear} max-w-sm rounded-[22px] p-5`}>
+      <DialogContent ref={dialog} className={`${clear} max-w-sm rounded-[22px] p-5 duration-200 data-open:slide-in-from-bottom-2 data-closed:slide-out-to-bottom-2`}>
         <DialogTitle className="text-lg font-semibold">Confirm</DialogTitle>
         <DialogDescription className="text-foreground">
           Focus stays inside, Escape closes it, and focus returns to the trigger.

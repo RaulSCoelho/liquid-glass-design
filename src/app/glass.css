@@ -57,7 +57,9 @@
 .lg-host[data-lg-color] { --lg-tint: var(--lg-color); --lg-glaze: .5; }
 /* Track token and theme changes: a computed color change fires transitionrun for the
    optional filter transmission, without polling. */
-.lg-layer[data-lg-colored] { color: var(--lg-color); transition: color 1ms step-end; }
+/* color carries the change detector (its transition); column-rule-color, never drawn without a rule style, gives the
+   engine the resolved color without a transition, so a read in the frame the color is set is not the old value. */
+.lg-layer[data-lg-colored] { color: var(--lg-color); column-rule-color: var(--lg-color); transition: color 1ms step-end; }
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="optical"],
 .lg-host[data-lg-color] .lg-layer[data-lg-mode="scene"]::after {
   background-color: color-mix(in oklab, var(--lg-color) calc(var(--lg-glaze) * 100%), transparent);
@@ -113,7 +115,16 @@
 @media (forced-colors: active) {
   .lg-host { --lg-solid: Canvas; --lg-ink: CanvasText; --lg-focus: Highlight; border: 1px solid CanvasText; }
 }
-/* Glass popups: translate-only entry (see glassPopup); opacity or filter keyframes would make the popup a Backdrop Root. */
+/* Glass popups (see glassPopup) move on translate only and fade their children over the popup's own duration:
+   opacity or filter keyframes on the popup would make it a Backdrop Root, while a child's opacity keeps the refraction. */
 @keyframes lg-popup-enter {
   from { transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0); }
 }
+@keyframes lg-popup-exit {
+  to { transform: translate3d(var(--tw-exit-translate-x, 0), var(--tw-exit-translate-y, 0), 0); }
+}
+@keyframes lg-popup-fade-in { from { opacity: 0; } }
+@keyframes lg-popup-fade-out { to { opacity: 0; } }
+.lg-popup:is([data-open], [data-state="delayed-open"]) > * { animation: lg-popup-fade-in ease-out; animation-duration: inherit; }
+.lg-popup[data-closed] > * { animation: lg-popup-fade-out ease-in both; animation-duration: inherit; }
+@media (prefers-reduced-motion: reduce) { .lg-popup > * { animation: none; } }

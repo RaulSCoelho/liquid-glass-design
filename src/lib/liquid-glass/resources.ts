@@ -202,7 +202,9 @@ async function makeReady(record: MapRecord, blob: Blob, metadata: Omit<MapAsset,
   let url: string | undefined;
   try {
     try {
-      url = URL.createObjectURL(blob);
+      // CSS consumes masks and highlights (mask-image, border-image) and fetches a new blob: URL itself: until that
+      // load lands the layer is masked out, or loses its highlight, for a frame. Blink loads data: URLs synchronously.
+      url = record.part === "displacement" ? URL.createObjectURL(blob) : await readDataUrl(blob);
       image.src = url;
       await image.decode();
     } catch {

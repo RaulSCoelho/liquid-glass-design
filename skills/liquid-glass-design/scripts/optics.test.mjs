@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { encodeOffset, resolveMaterial, slope, trace, sampleTable, interpolate } from '../assets/vanilla/optics.mjs';
 import { analyticField, distanceTransform, resolveGeometry } from '../assets/vanilla/geometry.mjs';
-import { createMaps, mapResolution } from '../assets/vanilla/maps.mjs';
+import { createMaps, mapResolution, zoomFactor } from '../assets/vanilla/maps.mjs';
 import { retainMaps, resourceStats } from '../assets/vanilla/resources.mjs';
 
 test('Snell produces signed, finite offsets and neutral transmission', () => {
@@ -73,6 +73,19 @@ test('geometry and materials validate and keep independent dimensions', () => {
   assert.equal(resolveMaterial({preset:'lens', zoom:0.7}).zoom,0.7);
   assert.equal(resolveMaterial({preset:'lens', zoom:0.1}).zoom,0.5);
   assert.equal(resolveMaterial({preset:'unknown', index:100}).index,2.5);
+});
+
+test('zoom below 1 widens the field without sampling beyond the shape', () => {
+  // A circle of radius 50: the sample radius d (1 + factor) grows with d, is d / Z at the centre and reaches the edge.
+  const R = 50, Z = 0.5, sampled = d => d * (1 + zoomFactor(Z, 1, d, R - d));
+  assert.equal(zoomFactor(Z, 1, 0, R), 1/Z - 1);
+  let last = 0;
+  for (let d = 1; d <= R; d++) {
+    assert.ok(sampled(d) <= R + 1e-9 && sampled(d) > last, `d=${d}`);
+    last = sampled(d);
+  }
+  assert.ok(Math.abs(sampled(R) - R) < 1e-9);
+  assert.equal(zoomFactor(1.2, 0.25, 10, 5), (1/1.2 - 1) * 0.5);
 });
 
 test('analytic circle and mixed rounded corners have correct distances and normals', () => {

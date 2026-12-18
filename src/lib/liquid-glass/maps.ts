@@ -41,6 +41,18 @@ const qualityProfiles: Record<string, { density: number; budget: number }> = Obj
   high: { density: 3, budget: 230000 },
 });
 
+/**
+ * Zoom term per unit of (p − centre). Above 1 it magnifies, fading out across the bezel. Below 1 it widens the field
+ * only as far as the shape reaches, since a backdrop has no pixels beyond the element: with t = d / (d + distance) the
+ * position along the ray from the centre to the edge, the sample radius d / (Z + (1 − Z) t) is d / Z at the centre and
+ * meets the edge at t = 1, smoothly and without folds.
+ */
+export function zoomFactor(zoom: number, u: number, d: number, distance: number) {
+  if (zoom >= 1) return (1 / zoom - 1) * Math.min(1, 2 * u);
+  const t = d > 0 ? Math.min(1, d / (d + Math.max(0, distance))) : 0;
+  return 1 / (zoom + (1 - zoom) * t) - 1;
+}
+
 export function mapResolution(width: number, height: number, quality: unknown, dpr = 1,
   { bezel, radii }: { bezel?: number; radii?: number[] } = {}) {
   const { density, budget } = typeof quality === "string" && Object.hasOwn(qualityProfiles, quality)
@@ -224,7 +236,7 @@ export async function createMaps(args: MapArgs, canvas: MapCanvas, checkpoint?: 
       const u = clamp(distance / bezel, 0, 1);
       if (vectors) {
         const offset = interpolate(offsets!, u) * confidence;
-        const zoom = zoomPower * Math.min(1, 2 * u);
+        const zoom = zoomPower ? zoomFactor(material.zoom, u, Math.hypot(px - width / 2, py - height / 2), distance) : 0;
         const vx = clamp(dx * offset + (px - width / 2) * zoom, -64, 64);
         const vy = clamp(dy * offset + (py - height / 2) * zoom, -64, 64);
         vectors[2 * k] = vx;

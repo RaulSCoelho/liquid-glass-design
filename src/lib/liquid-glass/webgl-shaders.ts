@@ -66,8 +66,10 @@ void main(){
   float edge = clamp(2. + 2. * d / fringe, 0., 1.);
   float confidence = clamp(norm, 0., 1.) * edge;
   float u = clamp(d / bezel, 0., 1.);
-  float zoomPower = 1. / zoom - 1.;
-  vec2 offset = clamp(n * table(0, u) * confidence + (p - size * .5) * zoomPower * min(1., 2. * u), -64., 64.);
+  // zoomFactor in the maps: below 1 the field widens only as far as the shape reaches.
+  float r = length(p - size * .5), t = min(1., r / max(1e-5, r + max(d, 0.)));
+  float zoomTerm = zoom >= 1. ? (1. / zoom - 1.) * min(1., 2. * u) : 1. / (zoom + (1. - zoom) * t) - 1.;
+  vec2 offset = clamp(n * table(0, u) * confidence + (p - size * .5) * zoomTerm, -64., 64.);
   vec3 c = sampleAt(p + offset * refraction);
   float l = dot(c, vec3(.213, .715, .072));
   c = mix(vec3(l), c, saturation);

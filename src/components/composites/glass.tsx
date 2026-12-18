@@ -18,10 +18,10 @@ type WithGlass = { glass?: GlassOptions };
 /**
  * The shared enter/exit keyframes animate opacity, scale and filter. Chromium treats an element whose keyframes
  * list opacity as a Backdrop Root (even at a constant 1 under opacity: 1 !important), so the glass child refracts
- * nothing; filter: blur(0) does the same (hence filter-none!), and a scale below 1 cuts and mirrors the backdrop. Glass popups slide in on translate only
- * (lg-popup-enter in glass.css) and leave at once.
+ * nothing; filter: blur(0) does the same (hence filter-none!), and a scale below 1 cuts and mirrors the backdrop. Glass
+ * popups move on translate only (lg-popup-enter/exit) and lg-popup fades their children instead (glass.css).
  */
-export const glassPopup = "bg-transparent shadow-none ring-0 overflow-visible text-foreground not-has-[>.lg-layer]:bg-popover filter-none! data-open:[animation-name:lg-popup-enter]! data-[state=delayed-open]:[animation-name:lg-popup-enter]! data-closed:animate-none! motion-reduce:animate-none!";
+export const glassPopup = "lg-popup bg-transparent shadow-none ring-0 overflow-visible text-foreground not-has-[>.lg-layer]:bg-popover filter-none! data-open:[animation-name:lg-popup-enter]! data-[state=delayed-open]:[animation-name:lg-popup-enter]! data-closed:[animation-name:lg-popup-exit]! motion-reduce:animate-none!";
 
 const frostPopup = (radius: number): GlassOptions => ({ geometry: { type: "rounded", radius }, material: "frost", elastic: true });
 const warmed = new Set<number>();
@@ -63,16 +63,15 @@ export function GlassSwitch({ glass, className, ref: outer, ...props }: Componen
   );
 }
 
-/** Slider: Base UI places the thumbs; each thumb is a clear glass circle, centred on the track ends and larger than the track, whose rim bends the track; it grows on press and stretches with speed. */
+/** Slider: Base UI places the thumbs; each thumb is a clear glass circle larger than the track, whose rim bends the track; it grows on press and stretches with speed. */
 export function GlassSlider({ glass, className, ref: outer, ...props }: ComponentProps<typeof Slider> & WithGlass) {
   const ref = useGlassOptions<HTMLDivElement>(sliderThumbs, () => glass ?? {}, outer);
   return (
     <Slider
       ref={ref}
-      thumbAlignment="center"
       className={cn(
-        // The centred thumb overhangs the track ends by half its size: the margin keeps it off neighbouring content.
-        "[&_[data-slot=slider-range]]:bg-ray data-horizontal:mx-3.5 data-vertical:my-3.5 data-horizontal:[&_[data-slot=slider-track]]:h-2 data-vertical:[&_[data-slot=slider-track]]:w-2",
+        // Edge-aligned thumbs stay inside the control; the track is inset 4px so the thumb overhangs its ends by that much.
+        "[&_[data-slot=slider-range]]:bg-ray data-horizontal:[&_[data-slot=slider-track]]:mx-1 data-horizontal:[&_[data-slot=slider-track]]:h-2 data-vertical:[&_[data-slot=slider-track]]:my-1 data-vertical:[&_[data-slot=slider-track]]:w-2",
         className,
       )}
       thumbClassName="size-7 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"

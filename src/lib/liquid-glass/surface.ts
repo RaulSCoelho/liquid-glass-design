@@ -183,7 +183,7 @@ export function applyColor(s: SurfaceState, o: GlassOptions) {
     if (o.ink === "auto" || o.ink === undefined) host.dataset.lgInk = "auto"; else delete host.dataset.lgInk;
   }
   if (s.color && s.colorDirty) {
-    s.colorRgb = colorToRgb(getComputedStyle(layer).color);
+    s.colorRgb = colorToRgb(getComputedStyle(layer).columnRuleColor);
     s.colorDirty = false;
   }
 }

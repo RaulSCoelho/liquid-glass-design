@@ -178,8 +178,8 @@ async function check(browser) {
     document.body.append(wrapper);
     const slider = glassSlider(input);
     const thumb = wrapper.querySelector('.lg-slider-thumb');
-    // The thumb is centred on the value: at either end its centre sits on the track's edge.
-    const margin = edge => { const t = thumb.getBoundingClientRect(); return Math.abs((t.left + t.right) / 2 - wrapper.getBoundingClientRect()[edge]); };
+    // The thumb stays inside the wrapper: at either end its edge sits on the wrapper's edge.
+    const margin = edge => Math.abs(thumb.getBoundingClientRect()[edge] - wrapper.getBoundingClientRect()[edge]);
     const rtl = margin('right') <= 1;
     input.value = '100';
     input.dispatchEvent(new Event('input'));
