@@ -952,6 +952,11 @@ export function mountGlass(host,options={}) {
         // Maps that already exist for the new size (or a nine-slice stretch) apply in this frame.
         if(o.dynamic||o.elastic||render(true)){render();if(scene)requestSceneSync();return;}
         resizeDeadline=performance.now()+48;
+      }else{
+        // The first size arrives before the first paint, while visibility is still unknown: estimated from the
+        // rect, maps that already exist (a reopened popup) show refraction in that frame instead of the fallback.
+        if(!near&&!visible){const r=layer.getBoundingClientRect();visible=r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth;}
+        if(render(true)){render();if(scene)requestSceneSync();return;}
       }
       cancelPending();fallback();
       schedule(render,changed?48:0);

@@ -70,7 +70,7 @@ export function TooltipDemo() {
 }
 
 export function ModalDemo() {
-  const dialog = useFrost<HTMLDivElement>(22, true);
+  const dialog = useFrost<HTMLDivElement>(22);
   return (
     <Dialog>
       <DialogTrigger render={trigger}>Open modal</DialogTrigger>

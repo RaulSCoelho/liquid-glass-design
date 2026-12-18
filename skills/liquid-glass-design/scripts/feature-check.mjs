@@ -177,6 +177,23 @@ async function chromium(browser) {
   assert.equal(r.morph.mode, 'optical'); assert.equal(r.morph.width, 320);
   assert.equal(r.morph.motion.running, false, 'shared loop stops when everything settles');
 
+  // 8b. A surface remounted over cached maps (a reopened popup) paints refraction in its first frame, not the fallback.
+  r.remount = await page.evaluate(async () => {
+    const { mountGlass } = await import('../assets/vanilla/liquid-glass.mjs');
+    const options = { geometry: { type: 'rounded', radius: 22 }, material: 'frost', elastic: true };
+    const host = () => { const el = document.createElement('div'); el.style.cssText = 'position:fixed;left:40px;top:40px;width:320px;height:110px;border-radius:22px'; document.body.append(el); return el; };
+    const first = host(); const surface = mountGlass(first, options);
+    for (let i = 0; i < 300 && surface.inspect().mode !== 'optical'; i++) await new Promise(requestAnimationFrame);
+    surface.destroy(); first.remove();
+    await new Promise(resolve => setTimeout(resolve, 100));
+    const again = host(); const remounted = mountGlass(again, options);
+    // Sampled after the frame's paint: the state the user saw first.
+    const mode = await new Promise(resolve => requestAnimationFrame(() => setTimeout(() => resolve(again.querySelector('.lg-layer').dataset.lgMode), 0)));
+    remounted.destroy(); again.remove();
+    return mode;
+  });
+  assert.equal(r.remount, 'optical', 'remount over cached maps paints refraction first');
+
   // 9. Teardown.
   await page.evaluate(() => fx.destroyAll());
   r.teardown = await page.evaluate(() => fx.glassStats());

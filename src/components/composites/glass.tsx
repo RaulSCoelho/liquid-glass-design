@@ -3,14 +3,14 @@
 // shadcn/ui components decorated with the skill's glass. The library keeps state, ARIA, keyboard and
 // focus; the engine only mounts glass on the part that shows it (a thumb, the active tab, the surface).
 
-import type { ComponentProps, Ref } from "react";
+import { useEffect, type ComponentProps, type Ref } from "react";
 import { Slider } from "@/components/primitives/slider";
 import { Switch } from "@/components/primitives/switch";
 import { TabsList, TabsTrigger } from "@/components/primitives/tabs";
 import { ToggleGroup, ToggleGroupItem } from "@/components/primitives/toggle-group";
 import { useGlass, useGlassOptions } from "@/hooks/use-glass";
 import { sliderThumbs, switchThumb } from "./glass-controls";
-import { plateOf, type GlassOptions } from "@/lib/glass";
+import { loadGlass, plateOf, type Glass, type GlassOptions } from "@/lib/glass";
 import { cn } from "@/lib/utils";
 
 type WithGlass = { glass?: GlassOptions };
@@ -23,8 +23,29 @@ type WithGlass = { glass?: GlassOptions };
  */
 export const glassPopup = "bg-transparent shadow-none ring-0 overflow-visible text-foreground not-has-[>.lg-layer]:bg-popover filter-none! data-open:[animation-name:lg-popup-enter]! data-[state=delayed-open]:[animation-name:lg-popup-enter]! data-closed:animate-none! motion-reduce:animate-none!";
 
-export function useFrostPopup<T extends HTMLElement>(radius: number, elastic?: boolean) {
-  return useGlass<T>((popup, g) => g.mountGlass(popup, { geometry: { type: "rounded", radius }, material: "frost", elastic }));
+const frostPopup = (radius: number): GlassOptions => ({ geometry: { type: "rounded", radius }, material: "frost", elastic: true });
+const warmed = new Set<number>();
+
+/**
+ * Popups mount only while open, so a first open would show the fallback until its maps exist. Elastic popups of one
+ * radius share a nine-slice map at any size large enough for it: a hidden surface per radius generates and keeps it
+ * from page load, so the popup opens refracting. Smaller popups (a one-line tooltip) still build their own map.
+ */
+function warmFrostPopup(g: Glass, radius: number) {
+  if (warmed.has(radius)) return;
+  warmed.add(radius);
+  const host = document.createElement("span");
+  host.setAttribute("aria-hidden", "true");
+  host.style.cssText = `position:fixed;left:0;top:0;width:96px;height:96px;border-radius:${radius}px;visibility:hidden;pointer-events:none`;
+  document.body.append(host);
+  g.mountGlass(host, frostPopup(radius));
+}
+
+export function useFrostPopup<T extends HTMLElement>(radius: number) {
+  useEffect(() => {
+    loadGlass().then((g) => warmFrostPopup(g, radius), () => {});
+  }, [radius]);
+  return useGlass<T>((popup, g) => g.mountGlass(popup, frostPopup(radius)));
 }
 
 /** Switch: Base UI owns the checked state; the thumb is glass with spring travel, press, stretch and drag. */

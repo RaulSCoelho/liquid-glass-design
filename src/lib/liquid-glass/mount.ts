@@ -64,6 +64,18 @@ export function mountGlass(host: HTMLElement, options: GlassOptions = {}): Surfa
           return;
         }
         s.resizeDeadline = performance.now() + 48;
+      } else {
+        // The first size arrives before the first paint, while visibility is still unknown: estimated from the
+        // rect, maps that already exist (a reopened popup) show refraction in that frame instead of the fallback.
+        if (!s.near && !s.visible) {
+          const r = layer.getBoundingClientRect();
+          s.visible = r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
+        }
+        if (render(s, true)) {
+          render(s);
+          if (s.scene) requestSceneSync();
+          return;
+        }
       }
       cancelPending(s); fallback(s);
       schedule(s.render, changed ? 48 : 0);
