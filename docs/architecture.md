@@ -43,7 +43,7 @@
 
 ## Required target architecture
 
-The preceding map describes the current implementation. LGD-HARDENING-01 tracks verification against the target and records remaining coverage. [Plan](tasks/liquid-glass-hardening/README.md) · [Findings](tasks/liquid-glass-hardening/findings.md) · [Gates](tasks/liquid-glass-hardening/validation.md) · [Execution](tasks/liquid-glass-hardening/result.md).
+The preceding map describes the current implementation. LGD-HARDENING-01 verified it against this target and closed on 2026-12-18; its record lists the support limitations. [Plan](tasks/liquid-glass-hardening/README.md) · [Findings](tasks/liquid-glass-hardening/findings.md) · [Gates](tasks/liquid-glass-hardening/validation.md) · [Execution](tasks/liquid-glass-hardening/result.md).
 
 | Responsibility | Website target |
 |---|---|

@@ -1,6 +1,6 @@
 # LGD-HARDENING-01 — registro de execução
 
-**Estado em 17/12/2026:** incompleto/bloqueado. V3 e V4 (P8 e P9) foram concluídas no Chromium, Firefox e WebKit automatizados. Os gates finais do candidato passaram. Os itens sem disposição final, listados em [Pendências e continuidade](#pendências-e-continuidade), impedem a conclusão `aprovado tecnicamente`. Aplicam-se as disposições do [plano de validação](validation.md).
+**Estado em 18/12/2026:** encerrada, `aprovado tecnicamente` no candidato `5bb37d9`. Ver a [conclusão](#conclusão) e as limitações de suporte. Aplicam-se as disposições do [plano de validação](validation.md).
 
 ## Revisão e ambiente
 
@@ -111,9 +111,9 @@ B = Chromium, G = Firefox, W = WebKit Playwright. O runner de website usa B nas 
 
 | ID | Disposição e evidência |
 |---|---|
-| ARCH-01 | Workflow reutilizável e execução local testam o pacote exato isolado. Discovery remoto continua separado. `skill/status.log` e digest acima. |
-| ARCH-02 | A trilha local agregou suites isoladas e a montagem. O workflow de candidato preserva o pacote pelo digest. Validação remota não foi executada nesta sessão. |
-| ARCH-03 | B, G e W executados; Safari físico, iOS/Android reais, leitor de tela e 120 Hz indisponíveis. Cobertura automatizada por contexto ainda parcial. |
+| ARCH-01 | Corrigido. Workflow reutilizável e execução local testam o pacote exato isolado. O run 50214645250 (`publish-skill.yml`, `5bb37d9`) descobriu e instalou a skill pelo canal público com `skills add`, e `SKILL.md` apareceu na instalação. A instalação vem do mesmo commit cujo `skills/` gerou o pacote validado, por `git archive HEAD skills/liquid-glass-design`. A reindexação de skills.sh não é imediata e não foi medida. |
+| ARCH-02 | Corrigido. Run 50214645504 (`5bb37d9`): o validate-skill hospedado empacotou, conferiu o SHA-256 e passou nos testes unitários e em `browser-check`, `feature-check`, `gpu-check` sob Xvfb, `pages-check` e `lifecycle-check`. O build e o deploy consumiram o artefato pelo digest e passaram. As três execuções anteriores falharam e expuseram problemas do ambiente hospedado, corrigidos e registrados em [Execução hospedada](#execução-hospedada-arch-01-e-arch-02). |
+| ARCH-03 | Lacuna de suporte registrada, conforme V3/V5. Chromium, Firefox e WebKit automatizados foram executados em P5–P10 e no site publicado. Safari físico, iOS/Android reais, leitor de tela e telas de 120 Hz estavam indisponíveis. O suporte a esses ambientes fica fora das alegações de cobertura. |
 | ARCH-04 | Corrigido. A [matriz de paridade](#matriz-de-paridade-entre-motores-arch-04) liga cada contrato a um teste de cada motor. Os três testes unitários que só existiam na skill ganharam equivalentes no Vitest do site. |
 | ARCH-05 | Corrigido. Motion integrado e medido; decisão por gesto documentada. Toque: `retirement.BgYIKC/dnd-comparison/browser-touch.log` passa drop, `touchcancel` e novo gesto nas duas APIs de dnd-kit (Chromium, toque CDP, 390×844 DPR 3). O fixture não tem `touch-action: none` nem página rolável, então não exercita disputa com pan; o resultado não comprova toque de dnd-kit em dispositivo real. Os gestos do site já tinham toque medido em P5–P7. Custo de integração completa: N/A justificado. Nenhum gesto adotou dnd-kit, então essa integração seria uma funcionalidade não autorizada; o custo mínimo medido no fixture (33,25 e 11,92 kB gzip) não altera a decisão, que se baseia em dono semântico e geometria contínua. |
 | ARCH-06 | Fontes responsáveis, referência da skill e status da tarefa atualizados. |
@@ -613,11 +613,30 @@ Os testes são escritos para cada stack. O site não importa testes nem código 
 | Configuração do playground e round-trip | `pages-check`, BUG-24 | `playground/config.test.ts`, P7 |
 | Movimento reduzido | `lifecycle-check`, P7 | BUG-36, P7 |
 
-## Pendências e continuidade
+## Execução hospedada (ARCH-01 e ARCH-02)
 
-P1 a P10 executaram todos os itens locais. Os itens abaixo dependem de recurso externo ou autorização e impedem a conclusão `aprovado tecnicamente`:
+O proprietário autorizou os pushes na `main` em 18/12/2026. Cada push dispara o deploy, que chama `validate-skill-candidate.yml` antes do build, e `publish-skill.yml` quando `skills/` muda.
 
-- **ARCH-02, falhou na primeira execução hospedada.** O push autorizado de `4891d9e` na `main` executou o deploy, que chama `validate-skill-candidate.yml` (run 50212986945). Os 17 testes unitários passaram. `browser-check.mjs` parou com `Condition timed out` cerca de 6 s após iniciar, sem indicar a condição. Build e deploy foram pulados, então o site publicado não mudou. Hipótese, ainda sem confirmação no runner: o script abria o Chrome sem `--no-sandbox`, diferente das suítes via Playwright, e o Ubuntu 24.04 pode bloquear o sandbox por AppArmor. O script agora usa `--no-sandbox` e o timeout informa a condição e o stderr do Chrome. Localmente passou com o mesmo resultado de pixels. No run 50213337574 (`5b136cd`), `browser-check` e `feature-check` passaram no runner, o que confirma a causa do sandbox. `gpu-check` passou em Chromium e falhou no Firefox sem contexto WebGL2 (`"gpu":null`, superfícies GPU em `scene`/`blur`). Como o Firefox local usa WebGL por software e não reproduz a falha, o commit `48f999e` liga `webgl.force-enabled` no Firefox e registra a disponibilidade de WebGL2 e o erro de criação do contexto quando o backend não fica pronto. `gpu-check` passou localmente nos três browsers. No run 50213762667 (`fdac5a6`), o novo diagnóstico mostrou a causa no Firefox: `webgl2:false`, "tryNativeGL () … Exhausted GL driver options (FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS)". O runner não tem driver GL. A máquina local tem `libgl1-mesa-dri`, `libegl-mesa0` e `libegl1`, por isso não reproduzia. O run 50214123803 (`043b27b`) instalou os pacotes, que já estavam presentes (runner Ubuntu 26.04, Mesa 26.2), e o Firefox continuou sem driver. A causa reproduzida localmente é a falta de display: sem `DISPLAY` e `WAYLAND_DISPLAY`, o Firefox headless não cria WebGL2, mesmo com `webgl.force-enabled`. Sob `xvfb-run`, o Firefox usa llvmpipe. O workflow agora instala `xvfb` e roda `gpu-check` sob `xvfb-run`. A preferência `webgl.force-enabled`, que não resolveu, foi retirada; o diagnóstico de contexto permanece. Sem display, `gpu-check` (com Xvfb), `pages-check` e `lifecycle-check` passaram localmente. Ação: enviar à `main` e registrar o run.
-- **ARCH-01, discovery.** O run 50212986860 (`publish-skill.yml`, "Validate skills.sh discovery and install") passou em `4891d9e`. Conferir no próximo run se o conteúdo instalado corresponde ao digest do candidato antes de marcar como corrigido.
-- **ARCH-03, lacuna de suporte registrada.** Safari físico, iOS e Android reais, leitor de tela e telas de 120 Hz não estavam disponíveis. V3/V5 condicionam esses itens à disponibilidade. A cobertura vale para Chromium, Firefox e WebKit automatizados, e o suporte a esses dispositivos não é alegado.
-- **Próximo passo**: obter autorização de push para ARCH-02. Sem ela, a tarefa fica aberta somente por ARCH-01 e ARCH-02.
+| Commit | Run do deploy | Resultado e ação |
+|---|---|---|
+| `4891d9e` | 50212986945 | Falhou em `browser-check`: timeout sem indicação da condição. O script era o único que abria o Chrome sem `--no-sandbox`. Ubuntu 24.04+ pode bloquear o sandbox por AppArmor ([Chromium](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)). `5b136cd` passou a usar `--no-sandbox`, como o Playwright, e a nomear a condição. |
+| `5b136cd` | 50213337574 | `browser-check` e `feature-check` passaram, confirmando a causa. `gpu-check` falhou no Firefox sem WebGL2. `48f999e` acrescentou o diagnóstico do contexto. |
+| `fdac5a6` | 50213762667 | Diagnóstico: `FEATURE_FAILURE_WEBGL_EXHAUSTED_DRIVERS`. A instalação do Mesa em `043b27b` não resolveu: os pacotes já existiam. |
+| `043b27b` | 50214123803 | Mesma falha. Reproduzida localmente sem `DISPLAY` e `WAYLAND_DISPLAY`; sob `xvfb-run`, o Firefox usa llvmpipe. `5bb37d9` roda `gpu-check` sob Xvfb. |
+| `5bb37d9` | 50214645504 | Passou: validação do candidato, build e deploy. `publish-skill` 50214645250 passou. |
+
+O site publicado responde nas rotas principais, no playground montado em `skill/playground/index.html`, em `skill/scripts/photo.jpg` e no módulo Vanilla. `node scripts/website-check.mjs https://raulscoelho.github.io/liquid-glass-design/ assembled` saiu com 0. As 15 rotas passaram em Chromium (claro e escuro, desktop e mobile) e as quatro críticas em Firefox e WebKit. Log em `p10-hosted/live-website-check.log`.
+
+## Conclusão
+
+**Aprovado tecnicamente** em 18/12/2026, no candidato `5bb37d9`. Todos os BUG e ARCH têm disposição final: corrigido, com regressão e evidência, ou N/A justificado. Os gates obrigatórios passaram localmente, no CI hospedado e no site publicado. A revisão independente foi feita e seus achados foram resolvidos.
+
+Limitações:
+
+- O suporte em Safari físico, iOS/Android reais, leitor de tela e 120 Hz não foi verificado (ARCH-03).
+- O CLS foi medido só em Chromium, porque Firefox e WebKit não expõem a API.
+- O toque de dnd-kit foi verificado só em fixture emulado, e a biblioteca não foi adotada.
+- O frio com 100 superfícies ficou 2,1% acima da baseline, com justificativa e correção proposta em P9.
+- A reindexação de skills.sh não foi medida.
+
+Não há defeito conhecido aberto no escopo. Isso não é garantia de ausência de bugs.

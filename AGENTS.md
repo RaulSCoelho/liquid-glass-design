@@ -53,7 +53,7 @@ The skill keeps its own validation runners in `skills/liquid-glass-design/script
 
 ## Active delivery
 
-- Current delivery plan (implement only when explicitly requested): `docs/tasks/liquid-glass-hardening/README.md` (LGD-HARDENING-01). Read its `findings.md`, `validation.md` and evidence index before implementation; complete all applicable gates and record actual results. This is a cross-project exception to the usual one-project edit boundary, not permission to push or publish. After completion update the next delivery and archive/close the task with evidence.
+- No active delivery. The owner defines the next one. LGD-HARDENING-01 closed on 2026-12-18 as technically approved and is archived in `docs/tasks/liquid-glass-hardening/`, with its conclusion in `result.md`. Read it for the current contracts, evidence and support limitations.
 
 ## Working agreements
 

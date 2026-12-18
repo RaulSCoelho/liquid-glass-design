@@ -134,7 +134,7 @@ Technical setup:
 
 ## Next delivery
 
-LGD-HARDENING-01: comprehensive skill and website hardening, architecture alignment, documented bug fixes and regression prevention. The home page and interactive site already exist; this is a corrective delivery, not another initial home build. See [execution plan](docs/tasks/liquid-glass-hardening/README.md), [findings](docs/tasks/liquid-glass-hardening/findings.md) and [validation gates](docs/tasks/liquid-glass-hardening/validation.md). Execution is in progress. The [delivery record](docs/tasks/liquid-glass-hardening/result.md) tracks evidence and open gates.
+To be defined by the owner. LGD-HARDENING-01 (skill and website hardening, architecture alignment, bug fixes and regression prevention) closed on 2026-12-18 as technically approved. See its [conclusion](docs/tasks/liquid-glass-hardening/result.md#conclusão) for evidence and support limitations.
 
 ## Maintenance
 

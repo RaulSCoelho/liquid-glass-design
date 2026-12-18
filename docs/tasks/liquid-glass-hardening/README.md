@@ -1,6 +1,6 @@
 # LGD-HARDENING-01 — revisão integral, correção e consolidação arquitetural
 
-**Estado:** execução autorizada em 12/12/2026. Veja o [registro de execução](result.md) para o candidato, evidências e gates pendentes.
+**Estado:** encerrada e arquivada em 18/12/2026, `aprovado tecnicamente` no candidato `5bb37d9`. Veja a [conclusão](result.md#conclusão), o [parecer e a execução hospedada](result.md#execução-hospedada-arch-01-e-arch-02) e o [índice de evidências](evidence/README.md). As caixas abaixo são o plano original. A aceitação está registrada no resultado.
 **Baseline da análise:** `main` em `d1653b6592244256ab63b6e99e50b5d6ae3d0663`, verificado localmente na revisão documental de 10/12/2026. Revalidar o HEAD e a working tree antes de alterar código.
 **Escopo:** skill distribuída, seus assets, receitas, playground, testes e referências; website inteiro, seu motor independente, componentes, playground, documentação, build e CI; contratos e evidências.
 **Autorização:** este documento não autoriza publicação, push, alteração de serviços externos, gastos ou mudanças fora do escopo. A execução começa somente após solicitação explícita do proprietário.

@@ -4,7 +4,7 @@
 
 **Fontes autoritativas (não copiar regras para cá):** [README](README.md), [findings](findings.md), [validation](validation.md), [result](result.md).
 
-**Estado registrado em 17/12/2026:** incompleto/bloqueado. P1 a P10 concluíram todos os itens executáveis localmente. A tarefa fica aberta só por ARCH-01 e ARCH-02, que exigem push/publicação autorizados. ARCH-03 é lacuna de suporte registrada. Ver [Pendências e continuidade](result.md#pendências-e-continuidade).
+**Estado registrado em 18/12/2026:** encerrada, `aprovado tecnicamente` no candidato `5bb37d9`. Ver a [conclusão](result.md#conclusão). Não há continuação pendente.
 
 ## Como retomar
 
@@ -28,7 +28,7 @@ Marcadores: `[ ]` pendente · `[~]` em andamento · `[x]` concluído com evidên
 - [x] **P7 — Motion, playgrounds e docs** (V3, linhas 83–86): motion/shape, playground do site, playground Vanilla, docs/performance. Evidências em [result.md](result.md#retomada-p7--motion-playgrounds-e-docs).
 - [x] **P8 — Prova óptica** (V4, linhas 92–94): cenas constantes, sequências de frames, refração e contraste. Evidências em [result.md](result.md#retomada-p8--prova-óptica) e no [complemento](result.md#complemento-de-p8--export-de-produção-e-contraste).
 - [x] **P9 — Desempenho e teardown** (V4, linhas 95–96): ≥30 transições cold/warm, stress e recursos no teardown. Evidências em [result.md](result.md#retomada-p9--desempenho-e-teardown).
-- [~] **P10 — Fechamento** (V5/V6, linhas 110–111 e relatório final): skills de revisão, achados resolvidos, novo parecer para partes alteradas, relatório final. Gates e pareceres do candidato final em [result.md](result.md#retomada-p10--fechamento); itens locais finais (BUG-01, BUG-11, ARCH-04/05/14) em [result.md](result.md#itens-locais-finais); conclusão bloqueada por ARCH-01/02.
+- [x] **P10 — Fechamento** (V5/V6, linhas 110–111 e relatório final): skills de revisão, achados resolvidos, novo parecer para partes alteradas, relatório final. Gates e pareceres do candidato final em [result.md](result.md#retomada-p10--fechamento); itens locais finais (BUG-01, BUG-11, ARCH-04/05/14) em [result.md](result.md#itens-locais-finais); conclusão bloqueada por ARCH-01/02.
 
 Nota: `README.md` tem 34 itens não marcados e `validation.md` tem 28. Usar `validation.md` como referência de aceite.
 
@@ -50,3 +50,4 @@ Nota: `README.md` tem 34 itens não marcados e `validation.md` tem 28. Usar `val
 | 15–17/12/2026 | P9 — Desempenho e teardown | Concluído. 30 pares por cenário, stress GPU, primeiro pixel equivalente, teardown em B/G/W e Strict Mode. BUG-38 e BUG-39 corrigidos nos dois motores. Evidências em `p9.Zc3ewo/final2/`, `teardown-final2/` e `strict-final2.log`. | Frio +2,1% com 100 superfícies, justificado, com correção proposta. |
 | 17/12/2026 | P10 — Fechamento | Parcial. BUG-37 corrigido no patch da Base UI. Gates finais com saída 0 em `close.ZIAX3h/final-fix/`, auditorias sem advisories e dois pareceres independentes sem achados críticos ou importantes. | BUG-01 (CLS), BUG-11 (teardown do site), ARCH-04/05/14 executáveis; ARCH-01/02/03 bloqueados. Próximo passo em `result.md`. |
 | 17/12/2026 | P10 — Itens locais finais | Concluído. CLS pareado em 180 carregamentos (máx. 0,0005), teardown do site 30/30 em B/G/W com controles negativos, toque dnd-kit, matriz de paridade e três testes Vitest. `pnpm check` 26/26. Revisão read-only incorporada. Evidência em `p10-cls/` e `p10-teardown-site/`. | ARCH-02 (push) e ARCH-01 (publicação) aguardam autorização. ARCH-03 sem hardware. |
+| 18/12/2026 | P10 — Execução hospedada e encerramento | Concluído. Pushes autorizados. Três falhas do ambiente hospedado foram corrigidas: sandbox, diagnóstico de WebGL e Xvfb. Deploy e publish-skill passaram em `5bb37d9`, e o `website-check` passou no site publicado. Tarefa encerrada. | Nenhuma. ARCH-03 é lacuna de suporte registrada. |

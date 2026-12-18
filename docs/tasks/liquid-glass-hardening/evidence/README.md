@@ -21,3 +21,7 @@ Relato, hipóteses e critérios por ID: [findings.md](../findings.md). Na execu�
 ## Evidências de execução
 
 O [registro de execução](../result.md) identifica os manifestos, pacotes, logs e capturas locais para a baseline e os candidatos, com o vínculo aos IDs, às variantes de export e aos browsers. O registro também indica os cenários com cobertura parcial. As evidências da sessão foram preservadas em `~/.local/share/liquid-glass-design/hardening-7417bc5/`.
+
+## Resultado
+
+A tarefa foi encerrada em 18/12/2026. O [registro de execução](../result.md) indexa as evidências de execução: logs locais em `~/.local/share/liquid-glass-design/hardening-7417bc5/`, runs hospedados por ID e a [conclusão](../result.md#conclusão).

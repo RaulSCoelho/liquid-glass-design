@@ -106,7 +106,7 @@ Website documentation:
 - [Agent instructions](AGENTS.md)
 - [Setup and evidence](docs/setup.md)
 
-Next delivery: [LGD-HARDENING-01](docs/tasks/liquid-glass-hardening/README.md), the reviewed plan for hardening the skill and its independent demonstration website. Follow the [execution record](docs/tasks/liquid-glass-hardening/result.md) for evidence and open gates.
+Next delivery: to be defined. [LGD-HARDENING-01](docs/tasks/liquid-glass-hardening/README.md) hardened the skill and its independent demonstration website. It closed on 2026-12-18; see its [conclusion](docs/tasks/liquid-glass-hardening/result.md#conclusão).
 
 ## License
 
