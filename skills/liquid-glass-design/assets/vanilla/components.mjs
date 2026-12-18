@@ -347,8 +347,10 @@ export function glassSlider(input, { color, material, vertical = input.getAttrib
   wrap.classList.add('lg-slider');
   if (vertical) wrap.classList.add('lg-slider-vertical');
   const thumb = decorator(wrap, 'lg-slider-thumb');
-  // A clear magnifier: the track reads sharp and enlarged through the thumb.
-  const surface = mountGlass(thumb, { geometry: 'pill', elastic: true, color, material: material ?? 'lens', ...glass });
+  // Clear and sharp: the track reads unchanged through the centre and bends at the rim. A thin, shallow bezel keeps
+  // the rim from pulling the 8 px track up to the 28 px thumb's edge.
+  const surface = mountGlass(thumb, { geometry: 'pill', elastic: true, color,
+    material: material ?? { preset: 'clear', blur: 0, bezel: 7, thickness: 8 }, ...glass });
   const ratio = () => (Number(input.value) - Number(input.min || 0)) / ((Number(input.max || 100) - Number(input.min || 0)) || 1);
   const motion = animate({ p: ratio(), press: 0 }, { spring: { stiffness: 900, damping: 52 }, onFrame(values, velocity) {
     const { sx, sy } = stretch(velocity.p * 900, 0, { max: 0.22 });

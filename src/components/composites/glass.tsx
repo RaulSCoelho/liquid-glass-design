@@ -42,17 +42,19 @@ export function GlassSwitch({ glass, className, ref: outer, ...props }: Componen
   );
 }
 
-/** Slider: Base UI places the thumbs; each thumb is a clear magnifying pill (lens) that grows on press and stretches with speed. */
+/** Slider: Base UI places the thumbs; each thumb is a clear glass circle, centred on the track ends and larger than the track, whose rim bends the track; it grows on press and stretches with speed. */
 export function GlassSlider({ glass, className, ref: outer, ...props }: ComponentProps<typeof Slider> & WithGlass) {
   const ref = useGlassOptions<HTMLDivElement>(sliderThumbs, () => glass ?? {}, outer);
   return (
     <Slider
       ref={ref}
+      thumbAlignment="center"
       className={cn(
-        "[&_[data-slot=slider-range]]:bg-ray data-horizontal:[&_[data-slot=slider-track]]:h-1.5 data-vertical:[&_[data-slot=slider-track]]:w-1.5",
+        // The centred thumb overhangs the track ends by half its size: the margin keeps it off neighbouring content.
+        "[&_[data-slot=slider-range]]:bg-ray data-horizontal:mx-3.5 data-vertical:my-3.5 data-horizontal:[&_[data-slot=slider-track]]:h-2 data-vertical:[&_[data-slot=slider-track]]:w-2",
         className,
       )}
-      thumbClassName="h-6 w-10 data-vertical:h-10 data-vertical:w-6 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"
+      thumbClassName="size-7 border-0 bg-background ring-0 has-[>.lg-layer]:bg-transparent [&>.lg-layer]:shadow-[0_1px_3px_rgb(0_0_0/.25)] hover:ring-0 active:ring-0 focus-visible:ring-3"
       {...props}
     />
   );

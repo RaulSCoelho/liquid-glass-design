@@ -34,25 +34,25 @@
 .lg-switch:has(> input:focus-visible) > .lg-switch-track { outline: 3px solid var(--lg-focus, #2b56c3); outline-offset: 3px; }
 .lg-switch:has(> input:disabled) { opacity: .55; cursor: not-allowed; }
 
-/* Slider: wrapper > input[type=range]; the thumb is a decorator synced to --progress, a pill long along the travel */
-.lg-slider { --thumb: 24px; --thumb-long: 40px; position: relative; display: inline-block; width: 10rem; height: var(--thumb); vertical-align: middle; }
+/* Slider: wrapper > input[type=range]; the wrapper is the track. The thumb is a clear circle larger than the track,
+   centred on the value, so it overhangs the ends by half its size; the input extends as far so its native thumb matches. */
+.lg-slider { --thumb: 28px; --track: 8px; position: relative; display: inline-block; width: 10rem; height: var(--thumb);
+  margin-inline: calc(var(--thumb) / 2); vertical-align: middle; }
 .lg-slider:not(.lg-slider-vertical):dir(rtl) { --lg-slider-fill-angle: 270deg; }
-.lg-slider::before { content: ""; position: absolute; inset: calc(var(--thumb) / 2 - 3px) 0; border-radius: 3px;
+.lg-slider::before { content: ""; position: absolute; inset: calc(var(--thumb) / 2 - var(--track) / 2) 0; border-radius: calc(var(--track) / 2);
   background: linear-gradient(var(--lg-slider-fill-angle, 90deg), var(--lg-slider-fill, var(--lg-color-primary)) calc(var(--progress, .5) * 100%), rgb(120 128 150 / .4) 0); }
-.lg-slider > input { position: absolute; z-index: 1; inset: 0; margin: 0; width: 100%; height: 100%; appearance: none; background: transparent; cursor: ew-resize; }
-.lg-slider > input::-webkit-slider-thumb { appearance: none; width: var(--thumb-long); height: var(--thumb); background: transparent; }
-.lg-slider > input::-moz-range-thumb { width: var(--thumb-long); height: var(--thumb); background: transparent; border: 0; }
-.lg-slider > .lg-slider-thumb { position: absolute; inset-inline-start: calc((100% - var(--thumb-long)) * var(--progress, .5)); top: 0;
-  width: var(--thumb-long); height: var(--thumb); border-radius: 999px; pointer-events: none; }
+.lg-slider > input { position: absolute; z-index: 1; inset: 0 calc(var(--thumb) / -2); margin: 0; width: calc(100% + var(--thumb)); height: 100%;
+  appearance: none; background: transparent; cursor: ew-resize; }
+.lg-slider > input::-webkit-slider-thumb { appearance: none; width: var(--thumb); height: var(--thumb); background: transparent; }
+.lg-slider > input::-moz-range-thumb { width: var(--thumb); height: var(--thumb); background: transparent; border: 0; }
+.lg-slider > .lg-slider-thumb { position: absolute; inset-inline-start: calc(100% * var(--progress, .5) - var(--thumb) / 2); top: 0;
+  width: var(--thumb); height: var(--thumb); border-radius: 50%; pointer-events: none; }
 .lg-slider:has(> input:focus-visible) > .lg-slider-thumb { outline: 3px solid var(--lg-focus, #2b56c3); outline-offset: 2px; }
-.lg-slider-vertical { width: var(--thumb); height: 10rem; }
-.lg-slider-vertical::before { inset: 0 calc(var(--thumb) / 2 - 3px);
+.lg-slider-vertical { width: var(--thumb); height: 10rem; margin-inline: 0; margin-block: calc(var(--thumb) / 2); }
+.lg-slider-vertical::before { inset: 0 calc(var(--thumb) / 2 - var(--track) / 2);
   background: linear-gradient(0deg, var(--lg-slider-fill, var(--lg-color-primary)) calc(var(--progress, .5) * 100%), rgb(120 128 150 / .4) 0); }
-.lg-slider-vertical > input { writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
-.lg-slider-vertical > input::-webkit-slider-thumb { width: var(--thumb); height: var(--thumb-long); }
-.lg-slider-vertical > input::-moz-range-thumb { width: var(--thumb); height: var(--thumb-long); }
-.lg-slider-vertical > .lg-slider-thumb { inset-inline-start: 0; top: auto; bottom: calc((100% - var(--thumb-long)) * var(--progress, .5));
-  width: var(--thumb); height: var(--thumb-long); }
+.lg-slider-vertical > input { inset: calc(var(--thumb) / -2) 0; width: 100%; height: calc(100% + var(--thumb)); writing-mode: vertical-lr; direction: rtl; cursor: ns-resize; }
+.lg-slider-vertical > .lg-slider-thumb { inset-inline-start: 0; top: auto; bottom: calc(100% * var(--progress, .5) - var(--thumb) / 2); }
 
 /* Glass Effect Container: one shared union surface under independent members */
 .lg-group { position: relative; isolation: isolate; }

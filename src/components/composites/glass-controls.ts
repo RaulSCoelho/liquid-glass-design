@@ -17,8 +17,9 @@ const listen = <K extends keyof HTMLElementEventMap>(
 };
 
 const thumbDefaults = { geometry: "pill", elastic: true, dynamic: true, material: "clear" } as const;
-// The slider thumb is a clear magnifier: the track reads sharp and enlarged through it.
-const sliderDefaults = { ...thumbDefaults, material: "lens" } as const;
+// The slider thumb is clear and sharp: the track reads unchanged through its centre and bends at its rim.
+// A thin bezel with shallow depth keeps the rim from pulling the 8 px track up to the 28 px thumb's edge.
+const sliderDefaults = { ...thumbDefaults, material: { preset: "clear", blur: 0, bezel: 7, thickness: 8 } } as const;
 
 /** Switch thumb: spring travel, press widening, velocity stretch and drag (release past the middle sets the state). */
 export function switchThumb(root: HTMLElement, g: Glass, options: GlassOptions = {}) {
