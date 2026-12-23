@@ -830,7 +830,8 @@ export function mountGlass(host,options={}) {
       if(!peekOnly)trackSource(source);
       const nextBackend=selectBackend(o,source);
       if(nextBackend?.kind==='webgl'){if(!peekOnly)renderGpu(o,material,nextBackend.source);return true;}
-      if(gpuSurface)clearGpu();
+      // Out of the GPU, the fallback shows until the new maps land.
+      if(gpuSurface)fallback(false);
       const streaming=Boolean(o.dynamic||shape?.mask);
       if(!nextBackend&&!(shape?.mask&&width&&height&&(near||visible)&&!document.hidden&&!(o.mode==='solid'||environment.reduced.matches||environment.forced.matches))){
         if(peekOnly)return false;
@@ -911,7 +912,8 @@ export function mountGlass(host,options={}) {
         });
       }
       if(pending.error){
-        if(pending.error.name==='AbortError'){cancelPending();schedule(render);return true;}
+        // NotSupportedError: the worker failed, once and for good, and the next request runs on the main thread.
+        if(['AbortError','NotSupportedError'].includes(pending.error.name)){cancelPending();schedule(render);return true;}
         throw pending.error;
       }
       if(pending.pack){

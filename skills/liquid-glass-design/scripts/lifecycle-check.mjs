@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
+import { compare, decodePng } from './compare-pixels.mjs';
 
 const pw = process.env.LG_PLAYWRIGHT ? createRequire(import.meta.url)(process.env.LG_PLAYWRIGHT) : await import('playwright');
 const server = spawn(process.execPath, [fileURLToPath(new URL('./serve.mjs', import.meta.url)), '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
@@ -156,7 +157,26 @@ async function check(browser) {
   });
   await page.mouse.up();
   assert.deepEqual(await page.evaluate(() => window.freeDrag.position()), { x: 0, y: 0 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.waitForFunction(async () => !(await import('/assets/vanilla/motion.mjs')).reducedMotion());
+  await page.mouse.move(freeDragStart.x, freeDragStart.y);
+  await page.mouse.down();
+  await page.mouse.move(freeDragStart.x + 60, freeDragStart.y, { steps: 6 });
+  await page.evaluate(() => {
+    window.fling = new Promise(resolve => window.addEventListener('pointerup', () => {
+      const released = window.freeDrag.position().x, start = performance.now();
+      let furthest = released;
+      requestAnimationFrame(function sample() {
+        furthest = Math.max(furthest, window.freeDrag.position().x);
+        if (performance.now() - start < 600) requestAnimationFrame(sample); else resolve(furthest - released);
+      });
+    }, { once: true }));
+  });
+  await page.mouse.up();
+  assert.ok(await page.evaluate(() => window.fling) > 10, 'a released drag keeps its velocity');
   await page.evaluate(() => window.freeDrag.destroy());
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForFunction(async () => (await import('/assets/vanilla/motion.mjs')).reducedMotion());
 
   const extended = await page.evaluate(async () => {
     const { mountGlass, gpuStats } = await import('/assets/vanilla/liquid-glass.mjs');
@@ -288,7 +308,11 @@ async function check(browser) {
       await until(() => colorAtCenter()[0] > 200 && colorAtCenter()[2] < 100);
       image.style.objectPosition = 'right center';
       await until(() => colorAtCenter()[2] > 200 && colorAtCenter()[0] < 100);
-      gpu = 'live-stop, same-image refresh and object-position passed';
+      surface.update({ backend: 'svg', material: { thickness: 30 } });
+      await until(() => !host.querySelector('.lg-gpu'));
+      if (surface.inspect().mode === 'webgl') throw Error('A surface that left the GPU has neither its canvas nor the fallback');
+      await until(() => surface.inspect().mode === 'scene');
+      gpu = 'live-stop, same-image refresh, object-position and exit to SVG passed';
     }
     surface.destroy();
     slider.destroy();
@@ -298,7 +322,67 @@ async function check(browser) {
   });
   assert.deepEqual(errors, []);
   await page.close();
+  await workerFailure(browser);
+  for (const scale of [1.25, 1.5]) await lensPixels(browser, scale);
   return { ...resources, ...extended };
+}
+
+// A worker that fails after taking a job must not leave its surface on the fallback: the main thread builds the maps.
+async function workerFailure(browser) {
+  for (const failure of ['unavailable', 'error']) {
+    const page = await browser.newPage();
+    await page.addInitScript(failure => {
+      window.Worker = class {
+        postMessage() {
+          setTimeout(() => failure === 'error' ? this.onerror(new Event('error', { cancelable: true })) : this.onmessage({ data: { unavailable: true } }));
+        }
+        terminate() {}
+      };
+    }, failure);
+    await page.route(origin + '/worker', route => route.fulfill({ contentType: 'text/html', body: fixture +
+      '<div id="scene" style="background:red;width:200px;height:120px"></div><div id="host" style="width:100px;height:64px"></div>' }));
+    await page.goto(origin + '/worker');
+    await page.evaluate(async () => {
+      const { mountGlass } = await import('/assets/vanilla/liquid-glass.mjs');
+      window.surface = mountGlass(document.querySelector('#host'), { scene: document.querySelector('#scene'), backend: 'svg' });
+    });
+    await page.waitForFunction(() => window.surface.inspect().mode === 'scene', null, { timeout: 5000 })
+      .catch(async () => assert.fail(`worker ${failure}: ` + JSON.stringify(await page.evaluate(() => window.surface.inspect().issue))));
+    await page.close();
+  }
+}
+
+// At fractional scales a lens at rest must land on the layout's pixels, wherever its control sits: the tabs indicator
+// on its item, and the slider thumb where it paints without any transform.
+async function lensPixels(browser, deviceScaleFactor) {
+  const page = await browser.newPage({ viewport: { width: 400, height: 420 }, deviceScaleFactor, reducedMotion: 'reduce' });
+  await page.route(origin + '/pixels', route => route.fulfill({ contentType: 'text/html', body: '<meta charset="utf-8">' +
+    '<link rel="stylesheet" href="/assets/vanilla/liquid-glass.css"><link rel="stylesheet" href="/assets/vanilla/components.css">' +
+    '<style>body{margin:0;background:#fff}.lg-host{box-shadow:none!important;border-radius:0!important}.lg-highlight{display:none}' +
+    '.lg-layer{background:#000!important;box-shadow:none!important;border-radius:0!important;clip-path:none!important}' +
+    '.lg-tabs{position:absolute;padding:3px}.lg-tabs button{all:unset;width:61px;height:27px}' +
+    '.items .lg-tabs-indicator{visibility:hidden}' +
+    '.untransformed .lg-slider-thumb{scale:none!important}.items [aria-selected=true]{background:#000}</style>' + [0, .2, .3, .5, .7, .9].map((part, i) =>
+      `<div role="tablist" style="left:${10 + part}px;top:${10 + 60 * i + part}px">` +
+      '<button role="tab"></button><button role="tab" aria-selected="true"></button><button role="tab"></button></div>' +
+      `<span style="position:absolute;left:${220 + part}px;top:${10 + 60 * i + part}px"><input type="range" value="${20 * i}"></span>`).join('') }));
+  await page.goto(origin + '/pixels');
+  await page.evaluate(async () => {
+    const { glassSlider, glassTabs } = await import('/assets/vanilla/components.mjs');
+    for (const list of document.querySelectorAll('[role=tablist]')) glassTabs(list, { echo: false });
+    for (const input of document.querySelectorAll('input')) glassSlider(input);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  // One state at a time: hiding the indicators recomposites the page, which repaints the slider tracks in Chromium.
+  for (const [state, x] of [['untransformed', 210], ['items', 0]]) {
+    const clip = { x, y: 0, width: x ? 190 : 210, height: 420 };
+    const lenses = decodePng(await page.screenshot({ clip }));
+    await page.evaluate(state => document.body.classList.add(state), state);
+    const layout = decodePng(await page.screenshot({ clip }));
+    assert.ok(layout.data.some((value, i) => i % 4 === 0 && value === 0), state + ' is painted');
+    assert.equal(compare(lenses, layout).changed, 0, `lenses are off the layout's pixels at ${deviceScaleFactor}x: ${state}`);
+  }
+  await page.close();
 }
 
 try {
