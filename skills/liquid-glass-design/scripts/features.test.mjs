@@ -2,6 +2,12 @@
 // resolution and the dependency-free PNG decoder. Run: node --test scripts/
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import { springStep, stretch } from '../assets/vanilla/motion.mjs';
 import { unionField, elasticPlan, resolveGeometry } from '../assets/vanilla/geometry.mjs';
@@ -121,4 +127,22 @@ test('PNG decoder round-trips pixels and compare counts differences above tolera
   const result = compare(a, b, 4);
   assert.equal(result.changed, 1); assert.equal(result.total, 15);
   assert.equal(compare(a, b, 0).changed, 4);
+});
+
+test('development server refuses an encoded absolute path and still serves the skill', async () => {
+  const server = spawn(process.execPath, [fileURLToPath(new URL('./serve.mjs', import.meta.url)), '0'], { stdio: ['ignore', 'pipe', 'inherit'] });
+  try {
+    const [line] = await once(server.stdout, 'data');
+    const status = async path => (await fetch(new URL(path, String(line).trim()))).status;
+    assert.equal(await status('/%2F' + fileURLToPath(import.meta.url).replace(/^\//, '')), 400);
+    assert.equal(await status('/scripts/features.html'), 200);
+  } finally { server.kill(); }
+});
+
+test('pixel comparison fails when there is nothing to compare', () => {
+  const empty = mkdtempSync(join(tmpdir(), 'lg-compare-'));
+  try {
+    const run = spawnSync(process.execPath, [fileURLToPath(new URL('./compare-pixels.mjs', import.meta.url)), empty, empty]);
+    assert.equal(run.status, 1);
+  } finally { rmSync(empty, { recursive: true }); }
 });
