@@ -89,9 +89,11 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
     const length = Math.max(1, to - from).toFixed(2) + 'px';
     node.style.width = vertical ? rect.width + 'px' : length;
     node.style.height = vertical ? length : rect.height + 'px';
-    // By the layout, not translate, which the browser rounds apart from the list at fractional scales.
-    node.style.left = vertical ? rect.left + 'px' : from.toFixed(2) + 'px';
-    node.style.top = vertical ? from.toFixed(2) + 'px' : rect.top + 'px';
+    const x = vertical ? rect.left + 'px' : from.toFixed(2) + 'px', y = vertical ? from.toFixed(2) + 'px' : rect.top + 'px';
+    // The lens by the layout: the browser rounds a translate apart from the list at fractional scales.
+    // The echo refracts nothing and follows the pointer, where moving by the layout would count as layout shift (CLS).
+    if (node === echoNode) node.style.translate = x + ' ' + y;
+    else { node.style.left = x; node.style.top = y; }
   };
   let indicatorRect;
   const active = edgePair((left, right) => { indicatorRect = rects[current]; place(indicator, left, right, rects[current]); });
