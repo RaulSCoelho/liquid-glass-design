@@ -138,6 +138,12 @@ async function chromium(browser) {
   // 6. Tabs: hover projects an echo but never selects; selection moves the indicator.
   const tab = i => page.locator('#tabs [role=tab]').nth(i);
   const box2 = await tab(2).boundingBox();
+  await page.evaluate(() => {
+    window.echoShifts = 0;
+    new PerformanceObserver(list => {
+      for (const entry of list.getEntries()) if (entry.sources.some(({ node }) => node?.matches?.('.lg-tabs-echo'))) echoShifts++;
+    }).observe({ type: 'layout-shift' });
+  });
   await page.mouse.move(box2.x + box2.width / 2, box2.y + box2.height / 2);
   await page.waitForTimeout(600);
   r.hover = await page.evaluate(() => ({ ...fx.tabs.state(), selected0: document.querySelectorAll('#tabs [role=tab]')[0].getAttribute('aria-selected'),
@@ -146,6 +152,7 @@ async function chromium(browser) {
   assert.equal(r.hover.selected, 0); assert.equal(r.hover.hovered, 2);
   assert.equal(r.hover.selected0, 'true'); assert.equal(r.hover.selected2, 'false');
   assert.ok(r.hover.echoOpacity > 0.3, 'echo visible on hover');
+  assert.equal(await page.evaluate(() => window.echoShifts), 0, 'the hover echo must not count as layout shift');
   await page.mouse.move(5, 790);
   await page.waitForTimeout(700);
   r.leave = await page.evaluate(() => fx.tabs.state());
