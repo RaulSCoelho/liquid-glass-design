@@ -56,7 +56,9 @@ if (process.argv[1]?.endsWith('compare-pixels.mjs')) {
   const option = name => { const i = process.argv.indexOf(name); return i > 0 ? Number(process.argv[i + 1]) : 0; };
   const limit = option('--max-changed-percent'), tolerance = option('--tolerance');
   let changed = 0, total = 0, failed = false;
-  for (const name of readdirSync(before).filter(file => file.endsWith('.png')).sort()) {
+  const names = readdirSync(before).filter(file => file.endsWith('.png')).sort();
+  if (!names.length) { console.error('No PNG to compare in ' + before); failed = true; }
+  for (const name of names) {
     const result = compare(decodePng(readFileSync(join(before, name))), decodePng(readFileSync(join(after, name))), tolerance);
     changed += result.changed; total += result.total;
     const percent = 100 * result.changed / result.total;

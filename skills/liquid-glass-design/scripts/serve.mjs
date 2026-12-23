@@ -14,7 +14,7 @@ const server = createServer(async (req, res) => {
   catch { return res.writeHead(400).end(); }
   if (!path) return res.writeHead(302, { Location: '/assets/vanilla/index.html' }).end();
   // Only plain relative paths inside the skill folder.
-  if (!/^[\w./-]+$/.test(path) || path.split('/').includes('..')) return res.writeHead(400).end();
+  if (!/^[\w./-]+$/.test(path) || path.startsWith('/') || path.split('/').includes('..')) return res.writeHead(400).end();
   try {
     const body = await readFile(new URL(path, root));
     res.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream' }).end(body);
