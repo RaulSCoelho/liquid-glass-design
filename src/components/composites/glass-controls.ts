@@ -37,9 +37,10 @@ export function switchThumb(root: HTMLElement, g: Glass, options: GlassOptions =
         // A real width change (exact nine-slice optics), not a scale.
         const width = size + values.press * 10 + Math.min(10, Math.abs(velocity.p) * 1.2);
         const travel = Math.max(0, root.clientWidth - 2 - width);
-        const x = (1 + values.p * travel) * (getComputedStyle(root).direction === "rtl" ? -1 : 1);
         thumb.style.width = `${width.toFixed(2)}px`;
-        thumb.style.translate = `${x.toFixed(2)}px 0`;
+        // By layout: browsers round a translated thumb apart from its track at fractional scales.
+        thumb.style.translate = "none";
+        thumb.style.insetInlineStart = `${(1 + values.p * travel).toFixed(2)}px`;
         // The spring overshoots past 0 and 1; color-mix rejects percentages outside 0–100% (the track would blank).
         const mix = Math.min(100, Math.max(0, values.p * 100));
         root.style.backgroundColor = `color-mix(in oklab, var(--ray) ${mix.toFixed(1)}%, var(--input))`;
@@ -115,7 +116,7 @@ export function switchThumb(root: HTMLElement, g: Glass, options: GlassOptions =
       watch.disconnect();
       motion.stop();
       surface.destroy();
-      for (const name of ["width", "translate"]) thumb.style.removeProperty(name);
+      for (const name of ["width", "translate", "inset-inline-start"]) thumb.style.removeProperty(name);
       root.style.removeProperty("background-color");
     },
   };

@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { checkLensResize, checkSliderTouch } from "./website-gestures.mjs";
+import { checkFling, checkGpuExit, checkLensPixels, checkWorkerFailure } from "./website-regressions.mjs";
 
 const [url, variant = "standalone", captures] = process.argv.slice(2);
 if (!url || !["standalone", "assembled"].includes(variant)) {
@@ -275,6 +276,11 @@ if (captures) await mkdir(captures, { recursive: true });
 for (const kind of ["chromium", "firefox", "webkit"]) {
   const browser = await pw[kind].launch();
   try {
+    await checkFling(browser, root);
+    await checkWorkerFailure(browser, root);
+    const gpuExit = await checkGpuExit(browser, root);
+    for (const scale of [1.25, 1.5]) await checkLensPixels(browser, root, scale);
+    console.log(JSON.stringify({ browser: kind, regressions: "passed", gpuExit: gpuExit ? "passed" : "no WebGL2" }));
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
       for (const colorScheme of kind === "chromium" ? ["light", "dark"] : ["light"]) {
         const page = await browser.newPage({ viewport, colorScheme, hasTouch: viewport.width < 500,

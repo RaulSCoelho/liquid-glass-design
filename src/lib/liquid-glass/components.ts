@@ -65,7 +65,6 @@ export function glassDraggable(host: HTMLElement, { bounds, onMove, glass = true
     limits = computeLimits();
     if (reducedMotion()) { const c = clampInto(); x = c.x; y = c.y; vx = vy = 0; write(); return; }
     // Exponential glide, then a spring back inside the bounds carrying the remaining velocity.
-    settle.jump({ x, y });
     let frame = 0;
     glide = () => cancelAnimationFrame(frame);
     let previous = performance.now();
@@ -80,7 +79,9 @@ export function glassDraggable(host: HTMLElement, { bounds, onMove, glass = true
       vx *= decay; vy *= decay; x += vx * dt; y += vy * dt;
       const c = clampInto();
       if (c.x !== x || c.y !== y || Math.hypot(vx, vy) < 12) {
-        settle.jump({ x, y }); settle.to(c, { velocity: { x: vx, y: vy } }); glide = null; return;
+        // Not jump(): its frame callback would zero the velocity handed to the spring.
+        Object.assign(settle.values, { x, y });
+        settle.to(c, { velocity: { x: vx, y: vy } }); glide = null; write(); return;
       }
       write(); frame = requestAnimationFrame(stepGlide);
     };

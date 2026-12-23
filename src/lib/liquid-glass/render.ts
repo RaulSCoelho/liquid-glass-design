@@ -6,7 +6,7 @@ import { mapResolution } from "./maps";
 import { resolveMaterial, type Material } from "./optics";
 import { effectiveResolution, peekMaps, retainMaps } from "./resources";
 import {
-  applyClip, applyColor, applyOptics, cancelPending, clearGpu, effective, ensureProgressive, fallback, prepareShape, renderGpu, style, trackSource,
+  applyClip, applyColor, applyOptics, cancelPending, effective, ensureProgressive, fallback, prepareShape, renderGpu, style, trackSource,
   type Backend, type Candidate, type SurfaceState,
 } from "./surface";
 import type { PixelSource } from "./webgl";
@@ -59,7 +59,8 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
     if (!peekOnly) trackSource(s, source);
     const nextBackend = selectBackend(s, o, source);
     if (nextBackend?.kind === "webgl") { if (!peekOnly) renderGpu(s, o, material, nextBackend.source as PixelSource); return true; }
-    if (s.gpuSurface) clearGpu(s);
+    // Out of the GPU, the fallback shows until the SVG maps land.
+    if (s.gpuSurface) fallback(s, false);
     const shape = s.shape!;
     const streaming = Boolean(o.dynamic || shape?.mask);
     if (!nextBackend && !(shape?.mask && width && height && (s.near || s.visible) && !document.hidden
@@ -145,7 +146,8 @@ export function render(s: SurfaceState, peekOnly = false): boolean {
     }
     const pending = s.pending!;
     if (pending.error) {
-      if ((pending.error as { name?: unknown }).name === "AbortError") { cancelPending(s); schedule(s.render); return true; }
+      // NotSupportedError: the workers failed, once and for good; the next request builds the maps on the main thread.
+      if (["AbortError", "NotSupportedError"].includes((pending.error as Error).name)) { cancelPending(s); schedule(s.render); return true; }
       throw pending.error;
     }
     if (pending.pack) {

@@ -114,7 +114,11 @@ export function glassTabs(list: HTMLElement, { items: itemSelector = ':scope > [
     const length = Math.max(1, to - from).toFixed(2) + "px";
     node.style.width = vertical ? rect.width + "px" : length;
     node.style.height = vertical ? length : rect.height + "px";
-    node.style.translate = vertical ? rect.left + "px " + from.toFixed(2) + "px" : from.toFixed(2) + "px " + rect.top + "px";
+    const x = vertical ? rect.left + "px" : from.toFixed(2) + "px", y = vertical ? from.toFixed(2) + "px" : rect.top + "px";
+    // The echo moves by translate, since moving it by layout on hover counts as layout shift. The indicator moves by
+    // layout, since browsers round a translated element apart from the list at fractional scales.
+    if (node === echoNode) node.style.translate = x + " " + y;
+    else Object.assign(node.style, { left: x, top: y });
   };
   let indicatorRect: Rect | undefined;
   const active = edgePair((left, right) => { indicatorRect = rects[current]; place(indicator, left, right, rects[current]); });
