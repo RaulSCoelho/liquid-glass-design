@@ -89,7 +89,9 @@ export function glassTabs(list, { items: itemSelector = ':scope > [role="tab"], 
     const length = Math.max(1, to - from).toFixed(2) + 'px';
     node.style.width = vertical ? rect.width + 'px' : length;
     node.style.height = vertical ? length : rect.height + 'px';
-    node.style.translate = vertical ? rect.left + 'px ' + from.toFixed(2) + 'px' : from.toFixed(2) + 'px ' + rect.top + 'px';
+    // By the layout, not translate, which the browser rounds apart from the list at fractional scales.
+    node.style.left = vertical ? rect.left + 'px' : from.toFixed(2) + 'px';
+    node.style.top = vertical ? from.toFixed(2) + 'px' : rect.top + 'px';
   };
   let indicatorRect;
   const active = edgePair((left, right) => { indicatorRect = rects[current]; place(indicator, left, right, rects[current]); });
@@ -356,7 +358,9 @@ export function glassSlider(input, { color, material, vertical = input.getAttrib
     const { sx, sy } = stretch(velocity.p * 900, 0, { max: 0.22 });
     wrap.style.setProperty('--progress', values.p.toFixed(4));
     wrap.style.setProperty('--lg-slider-press', values.press.toFixed(4));
-    thumb.style.scale = vertical ? (sy * (1 + values.press * 0.35)).toFixed(4) + ' ' + (sx * (1 + values.press * 0.35)).toFixed(4)
+    // Even an identity scale makes the browser round the thumb apart from the track: none at rest.
+    if (!values.press && sx === 1 && sy === 1) thumb.style.removeProperty('scale');
+    else thumb.style.scale = vertical ? (sy * (1 + values.press * 0.35)).toFixed(4) + ' ' + (sx * (1 + values.press * 0.35)).toFixed(4)
       : (sx * (1 + values.press * 0.35)).toFixed(4) + ' ' + (sy * (1 + values.press * 0.35)).toFixed(4);
   } });
   motion.jump({ p: ratio() });
@@ -467,7 +471,6 @@ export function glassDraggable(host, { bounds, onMove, glass = true, ...options 
     pointer = null; clearTimeout(idle); limits = computeLimits();
     if (reducedMotion()) { const c = clampInto(); x = c.x; y = c.y; vx = vy = 0; write(); return; }
     // Exponential glide, then a spring back inside the bounds carrying the remaining velocity.
-    settle.jump({ x, y });
     let glideFrame;
     glide = () => cancelAnimationFrame(glideFrame);
     let previous = performance.now();
@@ -482,7 +485,9 @@ export function glassDraggable(host, { bounds, onMove, glass = true, ...options 
       vx *= decay; vy *= decay; x += vx * dt; y += vy * dt;
       const c = clampInto();
       if (c.x !== x || c.y !== y || Math.hypot(vx, vy) < 12) {
-        settle.jump({ x, y }); settle.to(c, { velocity: { x: vx, y: vy } }); glide = null; return;
+        // Not jump(): its frame callback would zero the velocity handed to the spring.
+        Object.assign(settle.values, { x, y });
+        settle.to(c, { velocity: { x: vx, y: vy } }); glide = null; write(); return;
       }
       write(); glideFrame = requestAnimationFrame(stepGlide);
     };

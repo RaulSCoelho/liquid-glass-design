@@ -142,7 +142,7 @@ async function chromium(browser) {
   await page.waitForTimeout(600);
   r.hover = await page.evaluate(() => ({ ...fx.tabs.state(), selected0: document.querySelectorAll('#tabs [role=tab]')[0].getAttribute('aria-selected'),
     selected2: document.querySelectorAll('#tabs [role=tab]')[2].getAttribute('aria-selected'),
-    indicatorX: parseFloat(document.querySelector('#tabs .lg-tabs-indicator').style.translate) }));
+    indicatorX: parseFloat(document.querySelector('#tabs .lg-tabs-indicator').style.left) }));
   assert.equal(r.hover.selected, 0); assert.equal(r.hover.hovered, 2);
   assert.equal(r.hover.selected0, 'true'); assert.equal(r.hover.selected2, 'false');
   assert.ok(r.hover.echoOpacity > 0.3, 'echo visible on hover');
