@@ -59,11 +59,14 @@ async function checkNavigation(page) {
     const end = await nav.getByRole("link", { name: to }).boundingBox();
     assert.ok(start && end);
     await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    // Firefox numbers the mouse pointer anew on each page of a browser.
+    await nav.evaluate((node) => node.addEventListener("pointerdown", (event) => { node.dataset.pointer = event.pointerId; }, { once: true }));
     await page.mouse.down();
     await page.mouse.move(end.x + end.width / 2, end.y + end.height / 2, { steps: 8 });
     if (cancel) {
       await nav.getByRole("link", { name: from }).evaluate((item) => {
-        item.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 1 }));
+        const pointerId = Number(item.closest("nav").dataset.pointer);
+        item.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId }));
       });
     }
     await page.mouse.up();
