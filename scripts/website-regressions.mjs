@@ -102,7 +102,7 @@ export async function checkLensPixels(browser, root, deviceScaleFactor) {
     [data-lens], [data-lens] * { box-shadow: none !important; outline: none !important; }
     [data-lens] > .lg-layer { visibility: visible !important; background: #000 !important; backdrop-filter: none !important;
       clip-path: none !important; mask: none !important; border-radius: 0 !important; }
-    [data-lens] > .lg-layer > * { display: none !important; }
+    [data-lens] > .lg-layer > *, [data-lens] > .lg-layer::before, [data-lens] > .lg-layer::after { display: none !important; }
     [data-lens][data-layout]:not([data-slot="slider-thumb"]) { translate: none !important; }
     [data-lens][data-layout] > .lg-layer { scale: none !important; }` });
   // CSS selectors: the hidden page has no roles.
